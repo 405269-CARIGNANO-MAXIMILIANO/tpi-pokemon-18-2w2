@@ -1,93 +1,95 @@
-# FE
+# FE — Pokémon TCG Frontend
 
-This project was generated using [Angular CLI](https://github.com/angular/angular-cli) version 20.3.22.
+Angular 20+ single-page application for the Pokémon TCG TPI.
 
-## Base folder structure (feature-driven)
+## Tech stack
+
+| Technology | Version | Role |
+|---|---|---|
+| Angular | 20+ | SPA framework |
+| TypeScript | 5.x | Language |
+| Angular Signals | built-in | State management |
+| RxJS | 7.x | Async / WebSocket streams |
+| Angular Router | built-in | Lazy-loaded routes |
+| Karma + Jasmine | built-in | Unit tests |
+
+## Architecture: feature-driven
 
 ```text
 src/app/
   core/
-    constants/
-    guards/
-    interceptors/
-    services/
+    constants/          — API base URL, game constants
+    guards/             — Route guards (e.g., player-exists.guard.ts)
+    interceptors/       — HTTP interceptors (error handling)
+    services/           — Global singletons (WebSocket connection)
   shared/
-    components/
-    directives/
-    models/
-    pipes/
-    ui/
+    components/         — Generic UI components (card-display, spinner, button)
+    directives/         — Custom directives
+    models/             — Shared TypeScript interfaces
+    pipes/              — Shared pipes
+    ui/                 — Base style tokens / layout helpers
   features/
-    pokedex/
-      components/
-      data-access/services/
-      domain/models/
-      pages/pokedex-page/
+    lobby/              — Home: create / join a game
+    game/               — Active match board, hand, and action panel
+    deck-builder/       — Create and manage 60-card decks
+    player/             — Registration and player profile
   app.config.ts
-  app.routes.ts
+  app.routes.ts         — Lazy-loaded entry routes only
 ```
 
-How it works:
+**Rule of thumb**: code that belongs to one domain → inside that feature. Generic and reusable → `shared`. Global infrastructure → `core`.
 
-- `core`: singleton services and cross-app technical concerns.
-- `shared`: reusable UI and utilities with no business ownership.
-- `features`: business domains; each feature owns routes, pages, components, models, and data access.
-- `app.routes.ts`: only entry routes/lazy loading for features.
+## Feature map
 
-Rule of thumb: if code belongs to one domain, put it inside that feature; if it is generic and reusable, move it to `shared`; if it is global infrastructure, place it in `core`.
+| Feature | Routes | README |
+|---|---|---|
+| `lobby` | `/` | [features/lobby/README.md](src/app/features/lobby/README.md) |
+| `game` | `/game/:id` | [features/game/README.md](src/app/features/game/README.md) |
+| `deck-builder` | `/decks`, `/decks/new`, `/decks/:id/edit` | [features/deck-builder/README.md](src/app/features/deck-builder/README.md) |
+| `player` | `/register`, `/player/:id` | [features/player/README.md](src/app/features/player/README.md) |
+
+## Internal structure per feature
+
+Every feature follows the same layout:
+
+```text
+feature-name/
+  components/         — Presentational (dumb) components — input()/output() only
+  pages/              — Smart containers — own services and router navigation
+    feature-page/
+  data-access/
+    services/         — HTTP + WebSocket calls for this feature
+  domain/
+    models/           — TypeScript interfaces and enums
+  README.md           — What goes here and feature-specific rules
+```
+
+## Component rules (see AGENTS.md for full list)
+
+- `ChangeDetectionStrategy.OnPush` on every component
+- Signals for local state — `signal()`, `computed()`, `effect()`
+- `input()` / `output()` functions — no `@Input` / `@Output` decorators
+- Native control flow: `@if`, `@for`, `@switch` — no structural directives
+- Standalone components only — no `NgModule`
+
+## API base URL
+
+```
+http://localhost:8080/api/v1
+```
+
+Configure via `core/constants/api.ts`. The BE runs on port `8080` by default.
 
 ## Development server
-
-To start a local development server, run:
 
 ```bash
 ng serve
 ```
 
-Once the server is running, open your browser and navigate to `http://localhost:4200/`. The application will automatically reload whenever you modify any of the source files.
-
-## Code scaffolding
-
-Angular CLI includes powerful code scaffolding tools. To generate a new component, run:
-
-```bash
-ng generate component component-name
-```
-
-For a complete list of available schematics (such as `components`, `directives`, or `pipes`), run:
-
-```bash
-ng generate --help
-```
-
-## Building
-
-To build the project run:
-
-```bash
-ng build
-```
-
-This will compile your project and store the build artifacts in the `dist/` directory. By default, the production build optimizes your application for performance and speed.
+Navigate to `http://localhost:4200/`. Hot reload is enabled.
 
 ## Running unit tests
-
-To execute unit tests with the [Karma](https://karma-runner.github.io) test runner, use the following command:
 
 ```bash
 ng test
 ```
-
-## Running end-to-end tests
-
-For end-to-end (e2e) testing, run:
-
-```bash
-ng e2e
-```
-
-Angular CLI does not come with an end-to-end testing framework by default. You can choose one that suits your needs.
-
-## Additional Resources
-
-For more information on using the Angular CLI, including detailed command references, visit the [Angular CLI Overview and Command Reference](https://angular.dev/tools/cli) page.

@@ -1,0 +1,37 @@
+package ar.edu.utn.frc.tup.piii.engine;
+
+import org.springframework.stereotype.Service;
+
+/**
+ * Facade for the entire Game Engine.
+ *
+ * This is the only entry point for game logic. Services must call this class,
+ * never the individual engine components directly.
+ *
+ * Coordinates: RuleValidator, DamageCalculator, StatusEffectManager,
+ * VictoryConditionChecker, and TurnManager.
+ */
+@Service
+public class GameEngine {
+
+    private final RuleValidator ruleValidator;
+    private final DamageCalculator damageCalculator;
+    private final StatusEffectManager statusEffectManager;
+    private final VictoryConditionChecker victoryConditionChecker;
+    private final TurnManager turnManager;
+
+    public GameEngine(
+            RuleValidator ruleValidator,
+            DamageCalculator damageCalculator,
+            StatusEffectManager statusEffectManager,
+            VictoryConditionChecker victoryConditionChecker,
+            TurnManager turnManager) {
+        this.ruleValidator = ruleValidator;
+        this.damageCalculator = damageCalculator;
+        this.statusEffectManager = statusEffectManager;
+        this.victoryConditionChecker = victoryConditionChecker;
+        this.turnManager = turnManager;
+    }
+
+    // TODO: implement game action methods (executeAttack, playCard, attachEnergy, retreat, etc.)
+}
