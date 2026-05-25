@@ -92,8 +92,16 @@
 
         <!-- FlyWay y PostgreSQL -->
         <dependency>
+            <groupId>org.springframework.boot</groupId>
+            <artifactId>spring-boot-starter-flyway</artifactId>
+        </dependency>
+        <dependency>
             <groupId>org.flywaydb</groupId>
             <artifactId>flyway-core</artifactId>
+        </dependency>
+        <dependency>
+            <groupId>org.flywaydb</groupId>
+            <artifactId>flyway-database-postgresql</artifactId>
         </dependency>
         <dependency>
             <groupId>org.postgresql</groupId>
@@ -160,6 +168,36 @@
                     <source>21</source>
                     <reportOutputDirectory>./docs/java_doc</reportOutputDirectory>
                 </configuration>
+            </plugin>
+            <plugin>
+                <groupId>org.codehaus.mojo</groupId>
+                <artifactId>exec-maven-plugin</artifactId>
+                <executions>
+                    <execution>
+                        <id>docker-compose-up</id>
+                        <phase>validate</phase>
+                        <goals>
+                            <goal>exec</goal>
+                        </goals>
+                        <configuration>
+                            <executable>docker</executable>
+                            <environmentVariables>
+                                <PROJECT_NAME>tpi-pokemon</PROJECT_NAME>
+                                <DB_USER>postgres</DB_USER>
+                                <DB_PASSWORD>postgres</DB_PASSWORD>
+                                <DB_NAME>pokemon_db</DB_NAME>
+                                <DB_PORT>5432</DB_PORT>
+                                <PGADMIN_PORT>5050</PGADMIN_PORT>
+                            </environmentVariables>
+                            <arguments>
+                                <argument>compose</argument>
+                                <argument>up</argument>
+                                <argument>-d</argument>
+                            </arguments>
+                            <workingDirectory>${project.basedir}/..</workingDirectory>
+                        </configuration>
+                    </execution>
+                </executions>
             </plugin>
         </plugins>
     </build>
