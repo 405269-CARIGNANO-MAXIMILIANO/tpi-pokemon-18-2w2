@@ -1,0 +1,12 @@
+COMMENT ON TABLE players              IS 'Usuarios registrados del juego con sus credenciales de acceso.';
+COMMENT ON TABLE player_progress      IS 'Nivel, experiencia y modos desbloqueados de cada jugador.';
+COMMENT ON TABLE player_collection    IS 'Cartas Pokemon que posee cada jugador y su cantidad.';
+COMMENT ON TABLE cards_cache          IS 'Cache local de datos de cartas obtenidos desde la API externa.';
+COMMENT ON TABLE decks                IS 'Mazos de 60 cartas armados por los jugadores para jugar.';
+COMMENT ON TABLE games                IS 'Partidas entre dos jugadores con su estado y puntaje actual.';
+COMMENT ON TABLE game_events          IS 'Historial de eventos ocurridos durante una partida en orden.';
+COMMENT ON TABLE state_snapshots      IS 'Snapshots del estado completo del juego en puntos clave.';
+COMMENT ON TABLE missions             IS 'Misiones asignadas a jugadores con recompensas de experiencia.';
+COMMENT ON TABLE packs                IS 'Sobres de cartas abiertos por los jugadores.';
+COMMENT ON TABLE free_pack_cooldown   IS 'Control del tiempo de espera para obtener el sobre gratuito diario.';
+COMMENT ON TABLE trades               IS 'Intercambios de cartas entre jugadores con su estado de negociacion.';
