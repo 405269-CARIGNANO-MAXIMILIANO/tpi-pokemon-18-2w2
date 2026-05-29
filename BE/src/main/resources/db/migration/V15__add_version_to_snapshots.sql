@@ -1,0 +1,1 @@
+ALTER TABLE state_snapshots ADD COLUMN version INT NOT NULL DEFAULT 1;
