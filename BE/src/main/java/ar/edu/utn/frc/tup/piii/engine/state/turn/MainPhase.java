@@ -1,5 +1,9 @@
 package ar.edu.utn.frc.tup.piii.engine.state.turn;
 
+import ar.edu.utn.frc.tup.piii.engine.state.GameState;
+
+import java.util.Set;
+
 /**
  * Optional actions phase (any order, all optional):
  * - Place Basic Pokemon on Bench
@@ -9,9 +13,33 @@ package ar.edu.utn.frc.tup.piii.engine.state.turn;
  * - Retreat Active Pokemon (once per turn)
  * - Use Pokemon Abilities
  *
- * Transitions to AttackPhase (optional) or directly ends the turn.
+ * Transitions to AttackPhase (optional) or directly to BetweenTurnsPhase.
  */
-public class MainPhase implements TurnPhase {
+public class MainPhase extends BaseTurnPhase {
 
-    // TODO: implement
+    @Override
+    public PhaseResult handleAction(GameState state, PlayerAction action) {
+        // TODO: implement
+        return null;
+    }
+
+    @Override
+    public Set<ActionType> getValidActions(GameState state) {
+        return Set.of(
+                ActionType.PLAY_BASIC_POKEMON,
+                ActionType.EVOLVE_POKEMON,
+                ActionType.ATTACH_ENERGY,
+                ActionType.PLAY_ITEM_TRAINER,
+                ActionType.PLAY_SUPPORTER_TRAINER,
+                ActionType.PLAY_STADIUM_TRAINER,
+                ActionType.USE_ABILITY,
+                ActionType.RETREAT_POKEMON,
+                ActionType.END_TURN
+        );
+    }
+
+    @Override
+    public TurnPhaseType getPhaseType() {
+        return TurnPhaseType.MAIN;
+    }
 }

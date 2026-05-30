@@ -1,5 +1,9 @@
 package ar.edu.utn.frc.tup.piii.engine.state.turn;
 
+import ar.edu.utn.frc.tup.piii.engine.state.GameState;
+
+import java.util.Set;
+
 /**
  * Processing between turns:
  * 1. Poisoned — place 1 damage counter
@@ -11,7 +15,20 @@ package ar.edu.utn.frc.tup.piii.engine.state.turn;
  *
  * Transitions to DrawPhase of the next player's turn.
  */
-public class BetweenTurnsPhase implements TurnPhase {
+public class BetweenTurnsPhase extends BaseTurnPhase {
 
-    // TODO: implement
+    @Override
+    public PhaseResult handleAction(GameState state, PlayerAction action) {
+        return null;
+    }
+
+    @Override
+    public Set<ActionType> getValidActions(GameState state) {
+        return Set.of();
+    }
+
+    @Override
+    public TurnPhaseType getPhaseType() {
+        return TurnPhaseType.BETWEEN_TURNS;
+    }
 }
