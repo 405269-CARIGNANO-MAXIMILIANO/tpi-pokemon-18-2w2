@@ -1,0 +1,7 @@
+package ar.edu.utn.frc.tup.piii.engine.chain;
+
+public enum StepResult {
+    CONTINUE,
+    TERMINATE,
+    ERROR
+}
