@@ -33,6 +33,5 @@ build/
 .vscode/
 
 .idea/
-
 ### Environment variables ###
 .env
