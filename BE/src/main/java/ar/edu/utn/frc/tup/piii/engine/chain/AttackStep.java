@@ -4,7 +4,7 @@ public interface AttackStep {
 
     boolean shouldExecute(AttackContext context);
 
-    void execute(AttackContext context);
+    AttackContext execute(AttackContext context);
 
     void setNext(AttackStep next);
 
