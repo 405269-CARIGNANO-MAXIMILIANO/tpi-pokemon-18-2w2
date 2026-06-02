@@ -1,23 +1,41 @@
 package ar.edu.utn.frc.tup.piii.engine.model.card;
 
-import ar.edu.utn.frc.tup.piii.engine.model.StatusEffect;
-import lombok.Builder;
-import lombok.Value;
-
-import java.math.BigDecimal;
+import java.util.Collections;
 import java.util.List;
-import java.util.UUID;
+import java.util.Objects;
 
-@Value
-@Builder(toBuilder = true)
-public class PokemonCard {
+public class PokemonCard extends Card {
 
-    UUID id;
-    String name;
-    BigDecimal maxHp;
-    BigDecimal currentHp;
-    List<Attack> attacks;
+    private final int hp;
+    private final List<Attack> attacks;
+    private final Weakness weakness;
+    private final Resistance resistance;
+    private final PokemonStage subtype;
 
-    @Builder.Default
-    StatusEffect statusEffect = StatusEffect.NONE;
+    public PokemonCard(String id, String name, CardType cardType, List<Ability> abilities,
+                       boolean shiny, int hp, List<Attack> attacks,
+                       Weakness weakness, Resistance resistance, PokemonStage subtype) {
+        super(id, name, SuperType.POKEMON, cardType, abilities, shiny);
+        if (hp <= 0) {
+            throw new IllegalArgumentException("hp must be greater than zero");
+        }
+        Objects.requireNonNull(attacks, "attacks must not be null");
+        Objects.requireNonNull(subtype, "subtype must not be null");
+        this.hp = hp;
+        this.attacks = Collections.unmodifiableList(attacks);
+        this.weakness = weakness;
+        this.resistance = resistance;
+        this.subtype = subtype;
+    }
+
+    public int getHp() { return hp; }
+    public List<Attack> getAttacks() { return attacks; }
+    public Weakness getWeakness() { return weakness; }
+    public Resistance getResistance() { return resistance; }
+    public PokemonStage getSubtype() { return subtype; }
+
+    public int getEffectiveHp(int damageDealt) {
+        return Math.max(0, hp - damageDealt);
+    }
+
 }
