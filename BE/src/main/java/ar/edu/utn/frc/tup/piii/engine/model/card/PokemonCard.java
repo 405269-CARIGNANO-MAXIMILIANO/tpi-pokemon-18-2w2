@@ -1,5 +1,8 @@
 package ar.edu.utn.frc.tup.piii.engine.model.card;
 
+import ar.edu.utn.frc.tup.piii.engine.model.StatusEffect;
+
+import java.util.ArrayList;
 import java.util.Collections;
 import java.util.List;
 import java.util.Objects;
@@ -11,6 +14,8 @@ public class PokemonCard extends Card {
     private final Weakness weakness;
     private final Resistance resistance;
     private final PokemonStage subtype;
+    private StatusEffect statusEffect = StatusEffect.NONE;
+    private final List<EnergyCard> attachedEnergies = new ArrayList<>();
 
     public PokemonCard(String id, String name, CardType cardType, List<Ability> abilities,
                        boolean shiny, int hp, List<Attack> attacks,
@@ -33,6 +38,10 @@ public class PokemonCard extends Card {
     public Weakness getWeakness() { return weakness; }
     public Resistance getResistance() { return resistance; }
     public PokemonStage getSubtype() { return subtype; }
+    public StatusEffect getStatusEffect() { return statusEffect; }
+    public void setStatusEffect(StatusEffect statusEffect) { this.statusEffect = Objects.requireNonNull(statusEffect); }
+    public List<EnergyCard> getAttachedEnergies() { return Collections.unmodifiableList(attachedEnergies); }
+    public void attachEnergy(EnergyCard energy) { attachedEnergies.add(Objects.requireNonNull(energy)); }
 
     public int getEffectiveHp(int damageDealt) {
         return Math.max(0, hp - damageDealt);
