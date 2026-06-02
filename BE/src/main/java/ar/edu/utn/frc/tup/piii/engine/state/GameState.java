@@ -1,5 +1,11 @@
 package ar.edu.utn.frc.tup.piii.engine.state;
 
+import ar.edu.utn.frc.tup.piii.engine.model.card.PokemonCard;
+import ar.edu.utn.frc.tup.piii.engine.state.turn.TurnPhaseType;
+
+import java.util.Optional;
+import java.util.UUID;
+
 /**
  * State pattern — represents a game match state.
  *
@@ -9,5 +15,11 @@ package ar.edu.utn.frc.tup.piii.engine.state;
  */
 public interface GameState {
 
-    // TODO: define common state methods (e.g. handle(action, context), getStateName())
+    default Optional<PokemonCard> findPokemonById(UUID id) {
+        throw new UnsupportedOperationException("findPokemonById not implemented for " + getClass().getSimpleName());
+    }
+
+    default TurnPhaseType getCurrentPhase() {
+        throw new UnsupportedOperationException("getCurrentPhase not implemented for " + getClass().getSimpleName());
+    }
 }

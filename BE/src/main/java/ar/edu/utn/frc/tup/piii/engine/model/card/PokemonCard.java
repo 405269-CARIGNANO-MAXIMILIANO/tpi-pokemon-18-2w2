@@ -37,4 +37,5 @@ public class PokemonCard extends Card {
     public int getEffectiveHp(int damageDealt) {
         return Math.max(0, hp - damageDealt);
     }
+
 }

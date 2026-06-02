@@ -22,39 +22,37 @@ public abstract class BaseAttackStep implements AttackStep {
      * doExecute, then advances the chain if the result is still CONTINUE.
      */
     @Override
-    public final void execute(AttackContext context) {
+    public final AttackContext execute(AttackContext context) {
         if (context == null) {
             throw new AttackStepException("AttackContext must not be null in step: " + getStepName());
         }
         if (context.getStepResult() != StepResult.CONTINUE) {
             log.info("Step '{}' skipped — context result is {}", getStepName(), context.getStepResult());
-            return;
+            return context;
         }
 
         log.info("Executing step '{}'", getStepName());
         try {
             if (!shouldExecute(context)) {
                 log.info("Step '{}' terminated by shouldExecute", getStepName());
-                context.setStepResult(StepResult.TERMINATE);
-                return;
+                return context.withStepResult(StepResult.TERMINATE);
             }
 
-            doExecute(context);
-            log.info("Step '{}' finished with result {}", getStepName(), context.getStepResult());
+            AttackContext result = doExecute(context);
+            log.info("Step '{}' finished with result {}", getStepName(), result.getStepResult());
 
-            if (context.getStepResult() == StepResult.CONTINUE && next != null) {
-                next.execute(context);
+            if (result.getStepResult() == StepResult.CONTINUE && next != null) {
+                return next.execute(result);
             }
+            return result;
         } catch (AttackStepException e) {
-            context.setStepResult(StepResult.ERROR);
             log.error("AttackStepException in step '{}': {}", getStepName(), e.getMessage());
             throw e;
         } catch (Exception e) {
-            context.setStepResult(StepResult.ERROR);
             log.error("Unexpected error in step '{}': {}", getStepName(), e.getMessage());
             throw new AttackStepException("Unexpected error in step '" + getStepName() + "'", e);
         }
     }
 
-    protected abstract void doExecute(AttackContext context);
+    protected abstract AttackContext doExecute(AttackContext context);
 }
