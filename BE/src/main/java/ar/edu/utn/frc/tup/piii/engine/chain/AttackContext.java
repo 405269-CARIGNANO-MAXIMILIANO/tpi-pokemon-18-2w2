@@ -95,7 +95,7 @@ public class AttackContext {
     }
 
     public boolean attackerIsConfused() {
-        return attacker.getStatusEffect() == StatusEffect.CONFUSED;
+        return attacker.getPrimaryStatus() == StatusEffect.CONFUSED;
     }
 
     public boolean wasConfusionCoinFlipLost() {
