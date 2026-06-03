@@ -23,4 +23,10 @@ public interface CardCacheJpaRepository extends JpaRepository<CardCacheEntity, S
             WHERE (:name IS NULL OR card_data->>'name' ILIKE CONCAT('%', :name, '%'))
             """, nativeQuery = true)
     List<CardCacheEntity> searchByName(@Param("name") String name);
+
+    @Query(value = """
+            SELECT * FROM cards_cache
+            WHERE card_id LIKE CONCAT(:setCode, '-%')
+            """, nativeQuery = true)
+    List<CardCacheEntity> findBySetCode(@Param("setCode") String setCode);
 }
