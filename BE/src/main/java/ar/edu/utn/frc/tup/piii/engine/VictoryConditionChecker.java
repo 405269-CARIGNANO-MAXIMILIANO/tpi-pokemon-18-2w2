@@ -1,18 +1,111 @@
 package ar.edu.utn.frc.tup.piii.engine;
 
-import org.springframework.stereotype.Service;
+import ar.edu.utn.frc.tup.piii.engine.model.VictoryReason;
+import ar.edu.utn.frc.tup.piii.engine.model.VictoryResult;
+import ar.edu.utn.frc.tup.piii.engine.model.card.Card;
+import ar.edu.utn.frc.tup.piii.engine.model.card.PokemonCard;
+import ar.edu.utn.frc.tup.piii.engine.observer.events.EventType;
+import ar.edu.utn.frc.tup.piii.services.EventStore;
+import lombok.RequiredArgsConstructor;
+import lombok.extern.slf4j.Slf4j;
+import org.springframework.stereotype.Component;
 
-/**
- * Detects win and loss conditions after each game action.
- *
- * Victory conditions (RF-01f):
- * - Prize cards: a player takes their last prize card.
- * - Total knockout: the opponent has no Pokemon left to replace the active one.
- * - Empty deck: a player cannot draw at the start of their turn.
- * - Sudden Death: both victory conditions occur simultaneously — restart with 1 prize card each.
- */
-@Service
+import java.util.List;
+import java.util.Optional;
+import java.util.UUID;
+
+@Component
+@RequiredArgsConstructor
+@Slf4j
 public class VictoryConditionChecker {
 
-    // TODO: implement check(gameState) method returning Optional<Winner>
+    private final EventStore eventStore;
+
+    private static final int POINTS_TO_WIN = 3;
+
+    public Optional<VictoryResult> check(
+            int player1Points, int player2Points,
+            boolean player1HasNoBench, boolean player2HasNoBench,
+            boolean currentPlayerDeckEmpty,
+            List<Card> player1PrizeCards, List<Card> player2PrizeCards,
+            UUID gameId, UUID player1Id, UUID player2Id) {
+
+        if (player1Points >= POINTS_TO_WIN) {
+            return Optional.of(buildVictory(player1Id, player2Id,
+                VictoryReason.POINTS, player1Points + " puntos acumulados", gameId));
+        }
+        if (player2Points >= POINTS_TO_WIN) {
+            return Optional.of(buildVictory(player2Id, player1Id,
+                VictoryReason.POINTS, player2Points + " puntos acumulados", gameId));
+        }
+
+        if (player1PrizeCards.isEmpty()) {
+            return Optional.of(buildVictory(player1Id, player2Id,
+                VictoryReason.PRIZE_CARDS, "Tomó su última carta de Premio", gameId));
+        }
+        if (player2PrizeCards.isEmpty()) {
+            return Optional.of(buildVictory(player2Id, player1Id,
+                VictoryReason.PRIZE_CARDS, "Tomó su última carta de Premio", gameId));
+        }
+
+        if (player2HasNoBench) {
+            return Optional.of(buildVictory(player1Id, player2Id,
+                VictoryReason.NO_POKEMON, "Oponente sin Pokémon en campo", gameId));
+        }
+        if (player1HasNoBench) {
+            return Optional.of(buildVictory(player2Id, player1Id,
+                VictoryReason.NO_POKEMON, "Oponente sin Pokémon en campo", gameId));
+        }
+
+        if (currentPlayerDeckEmpty) {
+            return Optional.of(buildVictory(player2Id, player1Id,
+                VictoryReason.EMPTY_DECK, "Mazo vacío al intentar robar", gameId));
+        }
+
+        return Optional.empty();
+    }
+
+    public boolean isSuddenDeath(
+            int player1Points, int player2Points,
+            boolean player1HasNoBench, boolean player2HasNoBench,
+            List<Card> player1PrizeCards, List<Card> player2PrizeCards) {
+
+        int winConditionsP1 = countWinConditions(
+            player1Points, !player2HasNoBench, player2PrizeCards.isEmpty());
+        int winConditionsP2 = countWinConditions(
+            player2Points, !player1HasNoBench, player1PrizeCards.isEmpty());
+
+        return winConditionsP1 >= 1 && winConditionsP2 >= 1;
+    }
+
+    public int calculatePoints(PokemonCard defeated) {
+        if (defeated.isMega()) return 3;
+        if (defeated.isEx())   return 2;
+        return 1;
+    }
+
+    private VictoryResult buildVictory(UUID winnerId, UUID loserId,
+                                        VictoryReason reason, String detail, UUID gameId) {
+        VictoryResult result = VictoryResult.builder()
+            .winnerId(winnerId)
+            .loserId(loserId)
+            .reason(reason)
+            .detail(detail)
+            .build();
+
+        eventStore.appendEvent(gameId, EventType.VICTORY_DECLARED, result);
+
+        log.info("Victoria detectada — ganador: {}, razón: {}, detalle: {}",
+            winnerId, reason, detail);
+
+        return result;
+    }
+
+    private int countWinConditions(int points, boolean opponentHasPokemon, boolean opponentPrizesEmpty) {
+        int count = 0;
+        if (points >= POINTS_TO_WIN) count++;
+        if (!opponentHasPokemon)      count++;
+        if (opponentPrizesEmpty)      count++;
+        return count;
+    }
 }

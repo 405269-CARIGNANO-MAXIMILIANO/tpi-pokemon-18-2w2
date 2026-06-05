@@ -17,14 +17,24 @@ public class PokemonCard extends Card {
     private final Weakness weakness;
     private final Resistance resistance;
     private final PokemonStage subtype;
+    private final boolean ex;
+    private final boolean mega;
     private StatusEffect primaryStatus = StatusEffect.NONE;
     private Set<StackableStatus> stackableStatuses = EnumSet.noneOf(StackableStatus.class);
     private int damageCounters = 0;
+    private int entryTurn = 0;
     private final List<EnergyCard> attachedEnergies = new ArrayList<>();
 
     public PokemonCard(String id, String name, CardType cardType, List<Ability> abilities,
                        boolean shiny, int hp, List<Attack> attacks,
                        Weakness weakness, Resistance resistance, PokemonStage subtype) {
+        this(id, name, cardType, abilities, shiny, hp, attacks, weakness, resistance, subtype, false, false);
+    }
+
+    public PokemonCard(String id, String name, CardType cardType, List<Ability> abilities,
+                       boolean shiny, int hp, List<Attack> attacks,
+                       Weakness weakness, Resistance resistance, PokemonStage subtype,
+                       boolean ex, boolean mega) {
         super(id, name, SuperType.POKEMON, cardType, abilities, shiny);
         if (hp <= 0) {
             throw new IllegalArgumentException("hp must be greater than zero");
@@ -36,6 +46,8 @@ public class PokemonCard extends Card {
         this.weakness = weakness;
         this.resistance = resistance;
         this.subtype = subtype;
+        this.ex = ex;
+        this.mega = mega;
     }
 
     public int getHp() { return hp; }
@@ -43,11 +55,15 @@ public class PokemonCard extends Card {
     public Weakness getWeakness() { return weakness; }
     public Resistance getResistance() { return resistance; }
     public PokemonStage getSubtype() { return subtype; }
+    public boolean isEx() { return ex; }
+    public boolean isMega() { return mega; }
     public StatusEffect getPrimaryStatus() { return primaryStatus; }
     public void setPrimaryStatus(StatusEffect status) { this.primaryStatus = Objects.requireNonNull(status); }
     public Set<StackableStatus> getStackableStatuses() { return stackableStatuses; }
     public int getDamageCounters() { return damageCounters; }
     public void addDamageCounters(int counters) { this.damageCounters += counters; }
+    public int getEntryTurn() { return entryTurn; }
+    public void setEntryTurn(int turn) { this.entryTurn = turn; }
     public List<EnergyCard> getAttachedEnergies() { return Collections.unmodifiableList(attachedEnergies); }
     public void attachEnergy(EnergyCard energy) { attachedEnergies.add(Objects.requireNonNull(energy)); }
 

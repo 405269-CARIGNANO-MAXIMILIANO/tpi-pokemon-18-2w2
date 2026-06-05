@@ -19,6 +19,10 @@ public class EnergyValidator {
         return canPayEnergyCost(pokemon, attack);
     }
 
+    public Map<EnergyType, Integer> getRequiredEnergyTypes(Attack attack) {
+        return attack.getEnergyCost();
+    }
+
     public Map<EnergyType, Integer> getCurrentEnergyTypes(PokemonCard pokemon) {
         Map<EnergyType, Integer> available = new EnumMap<>(EnergyType.class);
         for (EnergyCard energy : pokemon.getAttachedEnergies()) {
