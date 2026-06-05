@@ -7,6 +7,15 @@ public interface DamageModifier {
 
     BigDecimal apply(BigDecimal currentDamage);
 
+    default ModifierTarget getTarget() {
+        return ModifierTarget.ATTACKER;
+    }
+
+    enum ModifierTarget {
+        ATTACKER,
+        DEFENDER
+    }
+
     static DamageModifier weakness() {
         return dmg -> dmg.multiply(BigDecimal.valueOf(2));
     }

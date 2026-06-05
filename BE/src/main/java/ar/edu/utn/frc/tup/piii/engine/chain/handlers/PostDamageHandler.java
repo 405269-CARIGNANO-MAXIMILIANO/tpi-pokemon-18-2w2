@@ -1,5 +1,6 @@
 package ar.edu.utn.frc.tup.piii.engine.chain.handlers;
 
+import ar.edu.utn.frc.tup.piii.engine.chain.AttackContext;
 import ar.edu.utn.frc.tup.piii.engine.chain.AttackHandler;
 
 /**
@@ -8,5 +9,9 @@ import ar.edu.utn.frc.tup.piii.engine.chain.AttackHandler;
  */
 public class PostDamageHandler extends AttackHandler {
 
-    // TODO: implement handle(context) — delegate to AttackEffectStrategy
+    // TODO: implement — delegate to AttackEffectStrategy (PTCG-45)
+    @Override
+    public AttackContext handle(AttackContext context) {
+        return next != null ? next.handle(context) : context;
+    }
 }

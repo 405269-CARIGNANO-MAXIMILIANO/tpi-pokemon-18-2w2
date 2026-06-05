@@ -1,8 +1,10 @@
 package ar.edu.utn.frc.tup.piii.engine.state;
 
+import ar.edu.utn.frc.tup.piii.engine.chain.DamageModifier;
 import ar.edu.utn.frc.tup.piii.engine.model.card.PokemonCard;
 import ar.edu.utn.frc.tup.piii.engine.state.turn.TurnPhaseType;
 
+import java.util.List;
 import java.util.Optional;
 import java.util.UUID;
 
@@ -21,5 +23,13 @@ public interface GameState {
 
     default TurnPhaseType getCurrentPhase() {
         throw new UnsupportedOperationException("getCurrentPhase not implemented for " + getClass().getSimpleName());
+    }
+
+    default Optional<PokemonCard> getOpponentActivePokemon(PokemonCard attacker) {
+        throw new UnsupportedOperationException("getOpponentActivePokemon not implemented for " + getClass().getSimpleName());
+    }
+
+    default List<DamageModifier> getPersistentModifiers(String pokemonId) {
+        return List.of();
     }
 }
