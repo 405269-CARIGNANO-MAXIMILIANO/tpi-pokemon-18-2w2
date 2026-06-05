@@ -42,6 +42,9 @@ public class AttackContext {
     @Builder.Default
     StepResult stepResult = StepResult.CONTINUE;
 
+    @Builder.Default
+    int headsCount = 0;
+
     public static AttackContext fromGameState(
             GameState gameState,
             UUID attackerId,
