@@ -2,6 +2,7 @@ package ar.edu.utn.frc.tup.piii.repositories;
 
 import ar.edu.utn.frc.tup.piii.entities.CardCacheEntity;
 import org.springframework.data.jpa.repository.JpaRepository;
+import org.springframework.data.jpa.repository.Modifying;
 import org.springframework.data.jpa.repository.Query;
 import org.springframework.data.repository.query.Param;
 
@@ -29,4 +30,19 @@ public interface CardCacheJpaRepository extends JpaRepository<CardCacheEntity, S
             WHERE card_id LIKE CONCAT(:setCode, '-%')
             """, nativeQuery = true)
     List<CardCacheEntity> findBySetCode(@Param("setCode") String setCode);
+
+    @Query(value = "SELECT * FROM cards_cache WHERE expires_at < NOW()", nativeQuery = true)
+    List<CardCacheEntity> findExpired();
+
+    @Modifying
+    @Query(value = "DELETE FROM cards_cache WHERE etag = :etag", nativeQuery = true)
+    int deleteByEtag(@Param("etag") String etag);
+
+    @Modifying
+    @Query(value = "UPDATE cards_cache SET expires_at = :newExpiry WHERE expires_at < NOW()", nativeQuery = true)
+    int updateExpiredEntries(@Param("newExpiry") java.time.LocalDateTime newExpiry);
+
+    @Modifying
+    @Query(value = "DELETE FROM cards_cache WHERE expires_at < NOW()", nativeQuery = true)
+    int deleteExpired();
 }
