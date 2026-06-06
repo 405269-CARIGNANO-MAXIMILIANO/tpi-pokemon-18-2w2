@@ -31,4 +31,7 @@ public class CardCacheEntity {
 
     @Column(name = "cached_at")
     private LocalDateTime cachedAt;
+
+    @Column(name = "expires_at", nullable = false)
+    private LocalDateTime expiresAt;
 }
