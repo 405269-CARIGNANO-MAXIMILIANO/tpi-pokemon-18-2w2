@@ -1,5 +1,6 @@
 package ar.edu.utn.frc.tup.piii.entities;
 
+import ar.edu.utn.frc.tup.piii.enums.MissionType;
 import jakarta.persistence.*;
 import lombok.*;
 import java.time.LocalDateTime;
@@ -22,8 +23,9 @@ public class MissionsEntity {
     @JoinColumn(name = "player_id", nullable = false)
     private PlayerEntity player;
 
-    @Column(name = "mission_type", nullable = false, length = 50)
-    private String missionType;
+    @Enumerated(EnumType.STRING)
+    @Column(name = "mission_type", length = 50, nullable = false)
+    private MissionType missionType;
 
     @Column(name = "description", nullable = false)
     private String description;

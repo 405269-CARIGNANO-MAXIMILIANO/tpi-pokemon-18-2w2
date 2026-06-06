@@ -1,6 +1,7 @@
 package ar.edu.utn.frc.tup.piii.repositories;
 
 import ar.edu.utn.frc.tup.piii.entities.MissionsEntity;
+import ar.edu.utn.frc.tup.piii.enums.MissionType;
 import org.springframework.data.jpa.repository.JpaRepository;
 import org.springframework.stereotype.Repository;
 
@@ -15,7 +16,7 @@ public interface MissionsRepository extends JpaRepository<MissionsEntity, UUID> 
 
     boolean existsByPlayerIdAndMissionTypeAndCompleted(
             UUID playerId,
-            String missionType,
+            MissionType missionType,
             boolean completed
     );
 }
