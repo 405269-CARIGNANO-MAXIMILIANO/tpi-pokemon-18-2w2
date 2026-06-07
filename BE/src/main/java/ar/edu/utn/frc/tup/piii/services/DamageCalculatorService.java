@@ -16,7 +16,7 @@ import org.springframework.stereotype.Service;
  * Must be independently testable — coverage requirement: >= 90%.
  */
 @Service
-public class DamageCalculator {
+public class DamageCalculatorService {
 
     // TODO: implement calculate(attacker, defender, gameState) method
 }

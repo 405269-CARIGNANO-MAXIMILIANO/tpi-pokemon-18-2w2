@@ -1,6 +1,6 @@
 package ar.edu.utn.frc.tup.piii.engine.model;
 
-public enum VictoryReason {
+public enum VictoryReasonEnum {
     POINTS,
     PRIZE_CARDS,
     NO_POKEMON,

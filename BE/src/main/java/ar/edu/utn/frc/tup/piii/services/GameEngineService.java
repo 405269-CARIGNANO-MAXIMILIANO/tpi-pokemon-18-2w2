@@ -12,7 +12,7 @@ import org.springframework.stereotype.Service;
  * VictoryConditionChecker, and TurnManager.
  */
 @Service
-public class GameEngine {
+public class GameEngineService {
 
     private final RuleValidator ruleValidator;
     private final DamageCalculator damageCalculator;

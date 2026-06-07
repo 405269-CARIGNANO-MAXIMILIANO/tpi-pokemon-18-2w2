@@ -29,7 +29,7 @@ import java.util.Set;
 @Service
 @RequiredArgsConstructor
 @Slf4j
-public class StatusEffectManager {
+public class StatusEffectManagerService {
 
     private final CoinTossService coinTossService;
     private final ExclusiveStatusHandler exclusiveHandler;

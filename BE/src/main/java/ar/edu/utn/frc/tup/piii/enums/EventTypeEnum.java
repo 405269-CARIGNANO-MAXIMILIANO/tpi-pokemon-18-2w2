@@ -1,6 +1,6 @@
 package ar.edu.utn.frc.tup.piii.engine.observer.events;
 
-public enum EventType {
+public enum EventTypeEnum {
     TURN_STARTED,
     TURN_ENDED,
     PHASE_CHANGED,
