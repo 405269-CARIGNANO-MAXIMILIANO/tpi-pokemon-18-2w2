@@ -63,6 +63,17 @@ public class L1CardCache {
                 );
     }
 
+    /**
+     * Returns the cached value without triggering a load if absent.
+     * Use this when you want to check L1 before falling through to L2/L3.
+     *
+     * @param key card ID
+     * @return cached value, or empty if not present in L1
+     */
+    public Optional<PokemonTcgCardDto> getIfPresent(String key) {
+        return Optional.ofNullable(cache.synchronous().getIfPresent(key));
+    }
+
     public Optional<PokemonTcgCardDto> get(String key) {
         boolean hit = cache.synchronous().getIfPresent(key) != null;
         try {

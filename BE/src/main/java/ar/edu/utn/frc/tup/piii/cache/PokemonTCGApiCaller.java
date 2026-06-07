@@ -42,7 +42,7 @@ class PokemonTCGApiCaller {
             retryFor = RestClientException.class,
             noRetryFor = HttpClientErrorException.class,
             maxAttempts = 3,
-            backoff = @Backoff(delay = 1000, multiplier = 2)
+            backoff = @Backoff(delay = 1000, multiplier = 2, random = true, maxDelay = 8000)
     )
     PokemonTcgCardDto fetchCardById(String cardId) {
         var response = restClient.get()
@@ -56,7 +56,7 @@ class PokemonTCGApiCaller {
             retryFor = RestClientException.class,
             noRetryFor = HttpClientErrorException.class,
             maxAttempts = 3,
-            backoff = @Backoff(delay = 1000, multiplier = 2)
+            backoff = @Backoff(delay = 1000, multiplier = 2, random = true, maxDelay = 8000)
     )
     List<PokemonTcgCardDto> fetchCards(String query) {
         var response = restClient.get()
@@ -70,7 +70,7 @@ class PokemonTCGApiCaller {
             retryFor = RestClientException.class,
             noRetryFor = HttpClientErrorException.class,
             maxAttempts = 3,
-            backoff = @Backoff(delay = 1000, multiplier = 2)
+            backoff = @Backoff(delay = 1000, multiplier = 2, random = true, maxDelay = 8000)
     )
     SetData fetchSetById(String setCode) {
         var response = restClient.get()
