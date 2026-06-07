@@ -18,5 +18,5 @@ public abstract class AttackHandler {
         return next;
     }
 
-    // TODO: define abstract handle(context) method
+    public abstract AttackContext handle(AttackContext context);
 }

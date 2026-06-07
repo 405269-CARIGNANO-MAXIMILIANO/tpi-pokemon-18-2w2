@@ -1,6 +1,6 @@
 package ar.edu.utn.frc.tup.piii.engine.model.card;
 
-public enum CardType {
+public enum EnergyTypeEnum {
     FIRE,
     WATER,
     GRASS,
@@ -10,5 +10,6 @@ public enum CardType {
     DARKNESS,
     METAL,
     DRAGON,
+    FAIRY,
     COLORLESS
 }

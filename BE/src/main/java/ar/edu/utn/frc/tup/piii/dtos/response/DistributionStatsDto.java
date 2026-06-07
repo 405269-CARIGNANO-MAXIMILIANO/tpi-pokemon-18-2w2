@@ -8,7 +8,7 @@ import lombok.Data;
  */
 @Data
 @AllArgsConstructor
-public class DistributionStats {
+public class DistributionStatsDto {
 
     private int totalTosses;
     private int headsCount;

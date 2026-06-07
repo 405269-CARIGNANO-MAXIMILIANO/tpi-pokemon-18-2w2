@@ -18,7 +18,6 @@ public abstract class Card {
         Objects.requireNonNull(id, "id must not be null");
         Objects.requireNonNull(name, "name must not be null");
         Objects.requireNonNull(superType, "superType must not be null");
-        Objects.requireNonNull(cardType, "cardType must not be null");
         Objects.requireNonNull(abilities, "abilities must not be null");
         this.id = id;
         this.name = name;
