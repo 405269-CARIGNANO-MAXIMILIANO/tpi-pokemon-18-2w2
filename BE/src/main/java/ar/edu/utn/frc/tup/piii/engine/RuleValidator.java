@@ -11,13 +11,13 @@ import org.springframework.stereotype.Component;
 public class RuleValidator {
 
     private final EnergyValidator energyValidator;
-    private final StatusEffectManager statusEffectManager;
+//    private final StatusEffectManager statusEffectManager;
 
     public ValidationResult validateAttack(PokemonCard attacker, Attack attack) {
-        if (!statusEffectManager.canAttack(attacker)) {
-            return ValidationResult.error(
-                attacker.getName() + " no puede atacar: " + attacker.getPrimaryStatus());
-        }
+//        if (!statusEffectManager.canAttack(attacker)) {
+//            return ValidationResult.error(
+//                attacker.getName() + " no puede atacar: " + attacker.getPrimaryStatus());
+//        }
         if (!energyValidator.hasEnoughEnergy(attacker, attack)) {
             return ValidationResult.error(
                 "Energía insuficiente para usar " + attack.getName()
@@ -28,10 +28,10 @@ public class RuleValidator {
     }
 
     public ValidationResult validateRetreat(PokemonCard pokemon) {
-        if (!statusEffectManager.canRetreat(pokemon)) {
-            return ValidationResult.error(
-                pokemon.getName() + " no puede retirarse: " + pokemon.getPrimaryStatus());
-        }
+//        if (!statusEffectManager.canRetreat(pokemon)) {
+//            return ValidationResult.error(
+//                pokemon.getName() + " no puede retirarse: " + pokemon.getPrimaryStatus());
+//        }
         return ValidationResult.ok();
     }
 
