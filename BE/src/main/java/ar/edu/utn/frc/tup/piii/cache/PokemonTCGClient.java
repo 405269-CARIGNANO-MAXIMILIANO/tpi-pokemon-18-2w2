@@ -21,7 +21,7 @@ import java.util.concurrent.atomic.AtomicReference;
 public class PokemonTCGClient {
 
     private static final int FAILURE_THRESHOLD = 3;
-    private static final Duration CIRCUIT_OPEN_DURATION = Duration.ofSeconds(30);
+    private static final Duration CIRCUIT_OPEN_DURATION = Duration.ofSeconds(60);
 
     private final PokemonTCGApiCaller caller;
     private final CardCacheJpaRepository cacheRepository;

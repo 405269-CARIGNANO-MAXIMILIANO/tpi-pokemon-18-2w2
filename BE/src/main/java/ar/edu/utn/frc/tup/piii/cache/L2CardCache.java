@@ -11,6 +11,7 @@ import org.springframework.stereotype.Component;
 import org.springframework.transaction.annotation.Transactional;
 
 import java.time.LocalDateTime;
+import java.util.List;
 import java.util.Optional;
 
 @Slf4j
@@ -27,6 +28,36 @@ public class L2CardCache {
         this.repository = repository;
         this.objectMapper = objectMapper;
         this.ttlHours = ttlHours;
+    }
+
+    /**
+     * Searches cached cards by name fragment, excluding expired entries.
+     *
+     * @param name name fragment to search; null returns all non-expired entries
+     * @return list of matching, non-expired cards
+     */
+    @Transactional(readOnly = true)
+    public List<PokemonTcgCardDto> searchByName(String name) {
+        LocalDateTime now = LocalDateTime.now();
+        return repository.searchByName(name).stream()
+                .filter(e -> e.getExpiresAt().isAfter(now))
+                .map(this::deserialize)
+                .toList();
+    }
+
+    /**
+     * Returns cached cards belonging to a set, excluding expired entries.
+     *
+     * @param setCode set identifier (e.g. "base1")
+     * @return list of non-expired cards for that set
+     */
+    @Transactional(readOnly = true)
+    public List<PokemonTcgCardDto> findBySetCode(String setCode) {
+        LocalDateTime now = LocalDateTime.now();
+        return repository.findBySetCode(setCode).stream()
+                .filter(e -> e.getExpiresAt().isAfter(now))
+                .map(this::deserialize)
+                .toList();
     }
 
     @Transactional(readOnly = true)
