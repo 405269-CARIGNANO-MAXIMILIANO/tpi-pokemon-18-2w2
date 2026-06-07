@@ -1,11 +1,6 @@
 package ar.edu.utn.frc.tup.piii.entities;
 
-import jakarta.persistence.Column;
-import jakarta.persistence.Entity;
-import jakarta.persistence.GeneratedValue;
-import jakarta.persistence.GenerationType;
-import jakarta.persistence.Id;
-import jakarta.persistence.Table;
+import jakarta.persistence.*;
 import lombok.AllArgsConstructor;
 import lombok.Builder;
 import lombok.Data;
@@ -17,42 +12,38 @@ import java.util.UUID;
 /**
  * JPA entity mapping to the players table.
  */
-@Data
-@Builder
-@NoArgsConstructor
-@AllArgsConstructor
 @Entity
 @Table(name = "players")
+@Data
+@NoArgsConstructor
+@AllArgsConstructor
+@Builder
 public class PlayerEntity {
-
-    /**
-     * Player unique identifier.
-     */
     @Id
     @GeneratedValue(strategy = GenerationType.UUID)
+    @Column(name = "id", nullable = false)
     private UUID id;
 
-    /**
-     * Player username, must be unique.
-     */
-    @Column(unique = true, nullable = false, length = 50)
+    @Column(name = "username", nullable = false)
     private String username;
 
-    /**
-     * BCrypt-hashed password.
-     */
     @Column(name = "password_hash", nullable = false)
     private String passwordHash;
 
-    /**
-     * Timestamp of account creation.
-     */
-    @Column(name = "created_at")
+    @Column(name = "created_at", updatable = false)
     private LocalDateTime createdAt;
 
-    /**
-     * Flag indicating whether this is the player's first login.
-     */
     @Column(name = "first_login")
-    private boolean firstLogin;
+    private boolean firstLogin = true;
+
+    // One-to-one relationship with PlayerProgress
+    @OneToOne(mappedBy = "player", cascade = CascadeType.ALL, fetch = FetchType.LAZY)
+    private PlayerProgressEntity progress;
+
+    // Automatically executed before inserting into the DB
+    @PrePersist
+    protected void onCreate() {
+        createdAt = LocalDateTime.now();
+
+    }
 }

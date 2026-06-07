@@ -1,6 +1,7 @@
 package ar.edu.utn.frc.tup.piii.engine.model.card;
 
-public enum SuperType {
+public enum SuperTypeEnum {
     POKEMON,
-    TRAINER
+    TRAINER,
+    ENERGY
 }

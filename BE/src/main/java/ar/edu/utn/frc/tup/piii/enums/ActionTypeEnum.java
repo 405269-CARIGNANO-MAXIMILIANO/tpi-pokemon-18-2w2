@@ -3,7 +3,7 @@ package ar.edu.utn.frc.tup.piii.engine.state.turn;
 /**
  * All player-initiated actions across every turn phase.
  */
-public enum ActionType {
+public enum ActionTypeEnum {
 
     // Setup phase
     CHOOSE_ACTIVE_POKEMON,

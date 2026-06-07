@@ -12,7 +12,7 @@ import org.springframework.stereotype.Service;
  * See engine/state/turn/ for phase implementations.
  */
 @Service
-public class TurnManager {
+public class TurnManagerService {
 
     // TODO: implement phase transition methods and turn flag tracking
     // Flags: energyAttachedThisTurn, retreatedThisTurn, supporterPlayedThisTurn

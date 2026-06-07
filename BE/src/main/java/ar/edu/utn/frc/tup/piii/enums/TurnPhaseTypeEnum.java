@@ -14,7 +14,7 @@ import java.util.Set;
  * BETWEEN_TURNS → DRAW
  * GAME_OVER     → (none)
  */
-public enum TurnPhaseType {
+public enum TurnPhaseTypeEnum {
 
     SETUP,
     DRAW,
