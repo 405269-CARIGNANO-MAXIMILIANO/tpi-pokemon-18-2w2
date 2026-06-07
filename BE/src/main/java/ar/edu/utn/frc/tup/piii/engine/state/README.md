@@ -10,7 +10,7 @@ Represent the lifecycle of a match:
 
 | State | Description |
 |---|---|
-| `WaitingState` | Waiting for a second player to join |
+| `WaitingState` | Waiting for a second playerEntity to join |
 | `SetupState` | Board preparation (mulligan, initial placement, prize cards) |
 | `ActiveState` | Match in progress — delegates to turn phases |
 | `FinishedState` | Match ended with a determined winner |
@@ -23,9 +23,9 @@ Represent the phases within an `ACTIVE` match turn:
 
 | Phase | Description |
 |---|---|
-| `DrawPhase` | Player draws 1 card. If deck is empty, player loses. |
+| `DrawPhase` | Player draws 1 card. If deck is empty, playerEntity loses. |
 | `MainPhase` | Optional actions: place Basic Pokemon, evolve, attach energy, play Trainer cards, retreat, use Abilities |
-| `AttackPhase` | Player attacks with Active Pokemon. Ends the turn automatically. Not available on the first player's first turn. |
+| `AttackPhase` | Player attacks with Active Pokemon. Ends the turn automatically. Not available on the first playerEntity's first turn. |
 | `BetweenTurnsPhase` | Process special conditions (Poisoned → Burned → Asleep → Paralyzed), check knockouts, switch turn |
 
 All implement the `TurnPhase` interface.

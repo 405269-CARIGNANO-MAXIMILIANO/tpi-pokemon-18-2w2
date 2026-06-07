@@ -1,0 +1,13 @@
+{
+  "permissions": {
+    "allow": [
+      "Bash(cd *)",
+      "PowerShell(Get-ChildItem \"C:\\\\Users\\\\agosc\\\\OneDrive\\\\Escritorio\\\\tp PROGRA III\\\\tpi-pokemon-2w2-18\\\\BE\" -Force | ForEach-Object { $_.Name })",
+      "PowerShell(Get-ChildItem \"C:\\\\Users\\\\agosc\\\\OneDrive\\\\Escritorio\\\\tp PROGRA III\\\\tpi-pokemon-2w2-18\" -Force | ForEach-Object { $_.Name })",
+      "Bash(xargs grep -l \"GlobalExceptionHandler\\\\|RestControllerAdvice\\\\|ExceptionHandler\")",
+      "Bash(xargs grep -l \"@Valid\\\\|@NotBlank\\\\|@NotNull\\\\|@Size\")",
+      "Bash(xargs grep -l \"SecurityConfig\\\\|WebSecurityConfig\\\\|OncePerRequestFilter\")",
+      "Bash(./mvnw compile *)"
+    ]
+  }
+}

@@ -14,7 +14,7 @@ Data access layer using Spring Data JPA.
 | Interface | Responsibility |
 |---|---|
 | `GameRepository` | Persist and load match state |
-| `DeckRepository` | Persist and load player decks |
+| `DeckRepository` | Persist and load playerEntity decks |
 | `CardRepository` | Query cached card data from pokemontcg.io |
-| `PlayerRepository` | Persist and load player data |
+| `PlayerRepository` | Persist and load playerEntity data |
 | `GameLogRepository` | Persist the immutable action log (append-only, never update entries) |

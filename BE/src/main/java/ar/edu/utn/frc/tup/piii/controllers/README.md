@@ -15,7 +15,7 @@ REST and WebSocket controllers. They receive requests, delegate to services, and
 | Class | Responsibility |
 |---|---|
 | `GameController` | Create match, join match, execute game actions (attack, play card, attach energy, retreat, end turn) |
-| `DeckController` | Create, edit, delete, list decks per player |
+| `DeckController` | Create, edit, delete, list decks per playerEntity |
 | `CardController` | Search cards from local cache (filtered by set xy1) |
 | `PlayerController` | Player registration and profile |
 | `GameWebSocketHandler` | WebSocket handler — receives game events and pushes state updates to both clients |

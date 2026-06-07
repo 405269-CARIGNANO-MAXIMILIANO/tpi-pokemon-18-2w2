@@ -1,20 +1,26 @@
 package ar.edu.utn.frc.tup.piii.entities;
 
 import jakarta.persistence.*;
-import lombok.*;
+import lombok.AllArgsConstructor;
+import lombok.Builder;
+import lombok.Data;
+import lombok.NoArgsConstructor;
+
 import java.time.LocalDateTime;
 import java.util.UUID;
 
+/**
+ * JPA entity mapping to the players table.
+ */
 @Entity
 @Table(name = "players")
-@Getter
-@Setter
+@Data
 @NoArgsConstructor
 @AllArgsConstructor
 @Builder
 public class PlayerEntity {
     @Id
-    @GeneratedValue (strategy = GenerationType.UUID)
+    @GeneratedValue(strategy = GenerationType.UUID)
     @Column(name = "id", nullable = false)
     private UUID id;
 
@@ -38,5 +44,6 @@ public class PlayerEntity {
     @PrePersist
     protected void onCreate() {
         createdAt = LocalDateTime.now();
+
     }
 }

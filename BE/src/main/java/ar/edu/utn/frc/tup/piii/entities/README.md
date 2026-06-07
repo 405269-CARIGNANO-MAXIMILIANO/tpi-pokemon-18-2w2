@@ -12,9 +12,9 @@ JPA domain models — they represent database tables.
 
 | Class | Responsibility |
 |---|---|
-| `Player` | A registered player with username and game history |
-| `Deck` | A 60-card deck belonging to a player |
+| `Player` | A registered playerEntity with username and game history |
+| `Deck` | A 60-card deck belonging to a playerEntity |
 | `DeckCard` | Join table between Deck and Card (with quantity per card) |
 | `Card` | A card cached from pokemontcg.io (id, name, type, HP, attacks, weakness, resistance, etc.) |
 | `Game` | A match between two players — stores current state and status |
-| `GameLog` | Immutable log entry (turn, player, action type, result) — never update, only append |
+| `GameLog` | Immutable log entry (turn, playerEntity, action type, result) — never update, only append |
