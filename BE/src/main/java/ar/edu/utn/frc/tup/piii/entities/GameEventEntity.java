@@ -1,6 +1,6 @@
 package ar.edu.utn.frc.tup.piii.entities;
 
-import ar.edu.utn.frc.tup.piii.engine.observer.events.EventType;
+import ar.edu.utn.frc.tup.piii.enums.EventTypeEnum;
 import jakarta.persistence.Column;
 import jakarta.persistence.Entity;
 import jakarta.persistence.EnumType;
@@ -42,7 +42,7 @@ public class GameEventEntity {
 
     @Column(name = "event_type", nullable = false, length = 50)
     @Enumerated(EnumType.STRING)
-    private EventType eventType;
+    private EventTypeEnum eventType;
 
     @JdbcTypeCode(SqlTypes.JSON)
     @Column(name = "payload", columnDefinition = "jsonb", nullable = false)

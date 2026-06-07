@@ -1,4 +1,4 @@
-package ar.edu.utn.frc.tup.piii.engine.observer.events;
+package ar.edu.utn.frc.tup.piii.enums;
 
 public enum EventTypeEnum {
     TURN_STARTED,

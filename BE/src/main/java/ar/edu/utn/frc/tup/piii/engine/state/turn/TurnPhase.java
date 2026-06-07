@@ -1,6 +1,8 @@
 package ar.edu.utn.frc.tup.piii.engine.state.turn;
 
 import ar.edu.utn.frc.tup.piii.engine.state.GameState;
+import ar.edu.utn.frc.tup.piii.enums.ActionTypeEnum;
+import ar.edu.utn.frc.tup.piii.enums.TurnPhaseTypeEnum;
 
 import java.util.Set;
 
@@ -18,9 +20,9 @@ public interface TurnPhase {
 
     PhaseResult handleAction(GameState state, PlayerAction action);
 
-    Set<ActionType> getValidActions(GameState state);
+    Set<ActionTypeEnum> getValidActions(GameState state);
 
     boolean canTransitionTo(TurnPhase nextPhase);
 
-    TurnPhaseType getPhaseType();
+    TurnPhaseTypeEnum getPhaseType();
 }

@@ -3,13 +3,13 @@ package ar.edu.utn.frc.tup.piii.engine.chain.handlers;
 import ar.edu.utn.frc.tup.piii.engine.chain.AttackContext;
 import ar.edu.utn.frc.tup.piii.engine.chain.DamageModifier;
 import ar.edu.utn.frc.tup.piii.engine.model.card.Attack;
-import ar.edu.utn.frc.tup.piii.engine.model.card.CardType;
-import ar.edu.utn.frc.tup.piii.engine.model.card.DamageType;
-import ar.edu.utn.frc.tup.piii.engine.model.card.EnergyType;
 import ar.edu.utn.frc.tup.piii.engine.model.card.PokemonCard;
 import ar.edu.utn.frc.tup.piii.engine.model.card.PokemonStage;
 import ar.edu.utn.frc.tup.piii.engine.model.card.Resistance;
 import ar.edu.utn.frc.tup.piii.engine.model.card.Weakness;
+import ar.edu.utn.frc.tup.piii.enums.CardTypeEnum;
+import ar.edu.utn.frc.tup.piii.enums.DamageTypeEnum;
+import ar.edu.utn.frc.tup.piii.enums.EnergyTypeEnum;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 
@@ -31,8 +31,8 @@ class DamageApplicationHandlerTest {
 
     @Test
     void baseDamage_appliedAsCounters() {
-        PokemonCard attacker = pokemon("p-1", CardType.FIRE, null, null);
-        PokemonCard defender = pokemon("p-2", CardType.GRASS, null, null);
+        PokemonCard attacker = pokemon("p-1", CardTypeEnum.FIRE, null, null);
+        PokemonCard defender = pokemon("p-2", CardTypeEnum.GRASS, null, null);
         AttackContext ctx = context(attacker, defender, 30);
 
         AttackContext result = handler.handle(ctx);
@@ -43,9 +43,8 @@ class DamageApplicationHandlerTest {
 
     @Test
     void weakness_doublesBaseDamage() {
-        // Fire attacks Water-weak Pokemon → 30 × 2 = 60
-        PokemonCard attacker = pokemon("p-1", CardType.FIRE, null, null);
-        PokemonCard defender = pokemon("p-2", CardType.WATER, new Weakness(CardType.FIRE, "×2"), null);
+        PokemonCard attacker = pokemon("p-1", CardTypeEnum.FIRE, null, null);
+        PokemonCard defender = pokemon("p-2", CardTypeEnum.WATER, new Weakness(CardTypeEnum.FIRE, "×2"), null);
         AttackContext ctx = context(attacker, defender, 30);
 
         AttackContext result = handler.handle(ctx);
@@ -56,9 +55,8 @@ class DamageApplicationHandlerTest {
 
     @Test
     void resistance_subtracts20() {
-        // Fire attacks Fighting-resistant-to-Fire Pokemon → 40 - 20 = 20
-        PokemonCard attacker = pokemon("p-1", CardType.FIRE, null, null);
-        PokemonCard defender = pokemon("p-2", CardType.FIGHTING, null, new Resistance(CardType.FIRE, "-20"));
+        PokemonCard attacker = pokemon("p-1", CardTypeEnum.FIRE, null, null);
+        PokemonCard defender = pokemon("p-2", CardTypeEnum.FIGHTING, null, new Resistance(CardTypeEnum.FIRE, "-20"));
         AttackContext ctx = context(attacker, defender, 40);
 
         AttackContext result = handler.handle(ctx);
@@ -69,11 +67,10 @@ class DamageApplicationHandlerTest {
 
     @Test
     void weaknessAndResistance_combined() {
-        // 30 × 2 (weakness) = 60, then 60 - 20 (resistance) = 40
-        PokemonCard attacker = pokemon("p-1", CardType.FIRE, null, null);
-        Weakness weakness    = new Weakness(CardType.FIRE, "×2");
-        Resistance resistance = new Resistance(CardType.FIRE, "-20");
-        PokemonCard defender = pokemon("p-2", CardType.PSYCHIC, weakness, resistance);
+        PokemonCard attacker = pokemon("p-1", CardTypeEnum.FIRE, null, null);
+        Weakness weakness    = new Weakness(CardTypeEnum.FIRE, "×2");
+        Resistance resistance = new Resistance(CardTypeEnum.FIRE, "-20");
+        PokemonCard defender = pokemon("p-2", CardTypeEnum.PSYCHIC, weakness, resistance);
         AttackContext ctx = context(attacker, defender, 30);
 
         AttackContext result = handler.handle(ctx);
@@ -83,8 +80,8 @@ class DamageApplicationHandlerTest {
 
     @Test
     void zeroDamageAttack_skipCalculation_noCounters() {
-        PokemonCard attacker = pokemon("p-1", CardType.FIRE, null, null);
-        PokemonCard defender = pokemon("p-2", CardType.GRASS, null, null);
+        PokemonCard attacker = pokemon("p-1", CardTypeEnum.FIRE, null, null);
+        PokemonCard defender = pokemon("p-2", CardTypeEnum.GRASS, null, null);
         AttackContext ctx = context(attacker, defender, 0);
 
         AttackContext result = handler.handle(ctx);
@@ -95,9 +92,8 @@ class DamageApplicationHandlerTest {
 
     @Test
     void resistanceNeverBelowZero() {
-        // 10 damage - 20 resistance = 0 (not negative)
-        PokemonCard attacker = pokemon("p-1", CardType.FIRE, null, null);
-        PokemonCard defender = pokemon("p-2", CardType.GRASS, null, new Resistance(CardType.FIRE, "-20"));
+        PokemonCard attacker = pokemon("p-1", CardTypeEnum.FIRE, null, null);
+        PokemonCard defender = pokemon("p-2", CardTypeEnum.GRASS, null, new Resistance(CardTypeEnum.FIRE, "-20"));
         AttackContext ctx = context(attacker, defender, 10);
 
         AttackContext result = handler.handle(ctx);
@@ -108,9 +104,8 @@ class DamageApplicationHandlerTest {
 
     @Test
     void attackerModifier_appliedBeforeWeakness() {
-        // base 30 + flat 10 = 40, then ×2 weakness = 80
-        PokemonCard attacker = pokemon("p-1", CardType.FIRE, null, null);
-        PokemonCard defender = pokemon("p-2", CardType.WATER, new Weakness(CardType.FIRE, "×2"), null);
+        PokemonCard attacker = pokemon("p-1", CardTypeEnum.FIRE, null, null);
+        PokemonCard defender = pokemon("p-2", CardTypeEnum.WATER, new Weakness(CardTypeEnum.FIRE, "×2"), null);
         DamageModifier buff = DamageModifier.flat(10);
         AttackContext ctx = AttackContext.builder()
             .attacker(attacker)
@@ -126,9 +121,8 @@ class DamageApplicationHandlerTest {
 
     @Test
     void defenderModifier_appliedAfterResistance() {
-        // base 60 - 20 resistance = 40 + defender flat -10 = 30
-        PokemonCard attacker = pokemon("p-1", CardType.FIRE, null, null);
-        PokemonCard defender = pokemon("p-2", CardType.FIGHTING, null, new Resistance(CardType.FIRE, "-20"));
+        PokemonCard attacker = pokemon("p-1", CardTypeEnum.FIRE, null, null);
+        PokemonCard defender = pokemon("p-2", CardTypeEnum.FIGHTING, null, new Resistance(CardTypeEnum.FIRE, "-20"));
         DamageModifier defenderMod = new DamageModifier() {
             @Override
             public BigDecimal apply(BigDecimal dmg) { return dmg.subtract(BigDecimal.TEN); }
@@ -149,16 +143,16 @@ class DamageApplicationHandlerTest {
 
     // ── helpers ───────────────────────────────────────────────────────────────
 
-    private PokemonCard pokemon(String id, CardType type, Weakness weakness, Resistance resistance) {
+    private PokemonCard pokemon(String id, CardTypeEnum type, Weakness weakness, Resistance resistance) {
         return new PokemonCard(
             id, "Pokemon-" + id, type, List.of(), false,
             120, List.of(), weakness, resistance, PokemonStage.BASIC);
     }
 
     private Attack attack(String name, int damage) {
-        Map<EnergyType, Integer> cost = new EnumMap<>(EnergyType.class);
-        cost.put(EnergyType.FIRE, 1);
-        return new Attack(name, damage, cost, null, List.of(), DamageType.NORMAL);
+        Map<EnergyTypeEnum, Integer> cost = new EnumMap<>(EnergyTypeEnum.class);
+        cost.put(EnergyTypeEnum.FIRE, 1);
+        return new Attack(name, damage, cost, null, List.of(), DamageTypeEnum.NORMAL);
     }
 
     private AttackContext context(PokemonCard attacker, PokemonCard defender, int baseDamage) {

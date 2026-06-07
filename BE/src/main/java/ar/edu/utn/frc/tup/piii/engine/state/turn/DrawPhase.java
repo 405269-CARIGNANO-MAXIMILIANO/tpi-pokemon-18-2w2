@@ -1,6 +1,8 @@
 package ar.edu.utn.frc.tup.piii.engine.state.turn;
 
 import ar.edu.utn.frc.tup.piii.engine.state.GameState;
+import ar.edu.utn.frc.tup.piii.enums.ActionTypeEnum;
+import ar.edu.utn.frc.tup.piii.enums.TurnPhaseTypeEnum;
 
 import java.util.Set;
 
@@ -19,12 +21,12 @@ public class DrawPhase extends BaseTurnPhase {
     }
 
     @Override
-    public Set<ActionType> getValidActions(GameState state) {
-        return Set.of(ActionType.DRAW_CARD);
+    public Set<ActionTypeEnum> getValidActions(GameState state) {
+        return Set.of(ActionTypeEnum.DRAW_CARD);
     }
 
     @Override
-    public TurnPhaseType getPhaseType() {
-        return TurnPhaseType.DRAW;
+    public TurnPhaseTypeEnum getPhaseType() {
+        return TurnPhaseTypeEnum.DRAW;
     }
 }

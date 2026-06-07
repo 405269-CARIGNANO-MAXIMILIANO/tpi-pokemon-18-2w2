@@ -1,10 +1,10 @@
 package ar.edu.utn.frc.tup.piii.engine;
 
-import ar.edu.utn.frc.tup.piii.engine.model.VictoryReason;
 import ar.edu.utn.frc.tup.piii.engine.model.VictoryResult;
 import ar.edu.utn.frc.tup.piii.engine.model.card.Card;
 import ar.edu.utn.frc.tup.piii.engine.model.card.PokemonCard;
-import ar.edu.utn.frc.tup.piii.engine.observer.events.EventType;
+import ar.edu.utn.frc.tup.piii.enums.EventTypeEnum;
+import ar.edu.utn.frc.tup.piii.enums.VictoryReasonEnum;
 import ar.edu.utn.frc.tup.piii.services.EventStore;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
@@ -32,34 +32,34 @@ public class VictoryConditionChecker {
 
         if (player1Points >= POINTS_TO_WIN) {
             return Optional.of(buildVictory(player1Id, player2Id,
-                VictoryReason.POINTS, player1Points + " puntos acumulados", gameId));
+                VictoryReasonEnum.POINTS, player1Points + " puntos acumulados", gameId));
         }
         if (player2Points >= POINTS_TO_WIN) {
             return Optional.of(buildVictory(player2Id, player1Id,
-                VictoryReason.POINTS, player2Points + " puntos acumulados", gameId));
+                VictoryReasonEnum.POINTS, player2Points + " puntos acumulados", gameId));
         }
 
         if (player1PrizeCards.isEmpty()) {
             return Optional.of(buildVictory(player1Id, player2Id,
-                VictoryReason.PRIZE_CARDS, "Tomó su última carta de Premio", gameId));
+                VictoryReasonEnum.PRIZE_CARDS, "Tomó su última carta de Premio", gameId));
         }
         if (player2PrizeCards.isEmpty()) {
             return Optional.of(buildVictory(player2Id, player1Id,
-                VictoryReason.PRIZE_CARDS, "Tomó su última carta de Premio", gameId));
+                VictoryReasonEnum.PRIZE_CARDS, "Tomó su última carta de Premio", gameId));
         }
 
         if (player2HasNoBench) {
             return Optional.of(buildVictory(player1Id, player2Id,
-                VictoryReason.NO_POKEMON, "Oponente sin Pokémon en campo", gameId));
+                VictoryReasonEnum.NO_POKEMON, "Oponente sin Pokémon en campo", gameId));
         }
         if (player1HasNoBench) {
             return Optional.of(buildVictory(player2Id, player1Id,
-                VictoryReason.NO_POKEMON, "Oponente sin Pokémon en campo", gameId));
+                VictoryReasonEnum.NO_POKEMON, "Oponente sin Pokémon en campo", gameId));
         }
 
         if (currentPlayerDeckEmpty) {
             return Optional.of(buildVictory(player2Id, player1Id,
-                VictoryReason.EMPTY_DECK, "Mazo vacío al intentar robar", gameId));
+                VictoryReasonEnum.EMPTY_DECK, "Mazo vacío al intentar robar", gameId));
         }
 
         return Optional.empty();
@@ -85,7 +85,7 @@ public class VictoryConditionChecker {
     }
 
     private VictoryResult buildVictory(UUID winnerId, UUID loserId,
-                                        VictoryReason reason, String detail, UUID gameId) {
+                                        VictoryReasonEnum reason, String detail, UUID gameId) {
         VictoryResult result = VictoryResult.builder()
             .winnerId(winnerId)
             .loserId(loserId)
@@ -93,7 +93,7 @@ public class VictoryConditionChecker {
             .detail(detail)
             .build();
 
-        eventStore.appendEvent(gameId, EventType.VICTORY_DECLARED, result);
+        eventStore.appendEvent(gameId, EventTypeEnum.VICTORY_DECLARED, result);
 
         log.info("Victoria detectada — ganador: {}, razón: {}, detalle: {}",
             winnerId, reason, detail);

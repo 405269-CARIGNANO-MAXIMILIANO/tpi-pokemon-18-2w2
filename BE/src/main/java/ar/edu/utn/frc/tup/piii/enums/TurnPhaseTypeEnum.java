@@ -1,4 +1,4 @@
-package ar.edu.utn.frc.tup.piii.engine.state.turn;
+package ar.edu.utn.frc.tup.piii.enums;
 
 import java.util.Collections;
 import java.util.Set;
@@ -23,7 +23,7 @@ public enum TurnPhaseTypeEnum {
     BETWEEN_TURNS,
     GAME_OVER;
 
-    private Set<TurnPhaseType> allowedTransitions;
+    private Set<TurnPhaseTypeEnum> allowedTransitions;
 
     static {
         SETUP.allowedTransitions         = Set.of(DRAW);
@@ -34,7 +34,7 @@ public enum TurnPhaseTypeEnum {
         GAME_OVER.allowedTransitions     = Collections.emptySet();
     }
 
-    public boolean canTransitionTo(TurnPhaseType next) {
+    public boolean canTransitionTo(TurnPhaseTypeEnum next) {
         return allowedTransitions.contains(next);
     }
 }

@@ -1,5 +1,8 @@
 package ar.edu.utn.frc.tup.piii.engine.model.card;
 
+import ar.edu.utn.frc.tup.piii.enums.CardTypeEnum;
+import ar.edu.utn.frc.tup.piii.enums.SuperTypeEnum;
+
 import java.util.Collections;
 import java.util.List;
 import java.util.Objects;
@@ -8,12 +11,12 @@ public abstract class Card {
 
     private final String id;
     private final String name;
-    private final SuperType superType;
-    private final CardType cardType;
+    private final SuperTypeEnum superType;
+    private final CardTypeEnum cardType;
     private final List<Ability> abilities;
     private final boolean shiny;
 
-    protected Card(String id, String name, SuperType superType, CardType cardType,
+    protected Card(String id, String name, SuperTypeEnum superType, CardTypeEnum cardType,
                    List<Ability> abilities, boolean shiny) {
         Objects.requireNonNull(id, "id must not be null");
         Objects.requireNonNull(name, "name must not be null");
@@ -27,27 +30,10 @@ public abstract class Card {
         this.shiny = shiny;
     }
 
-    public String getId() {
-        return id;
-    }
-
-    public String getName() {
-        return name;
-    }
-
-    public SuperType getSuperType() {
-        return superType;
-    }
-
-    public CardType getCardType() {
-        return cardType;
-    }
-
-    public List<Ability> getAbilities() {
-        return abilities;
-    }
-
-    public boolean isShiny() {
-        return shiny;
-    }
+    public String getId() { return id; }
+    public String getName() { return name; }
+    public SuperTypeEnum getSuperType() { return superType; }
+    public CardTypeEnum getCardType() { return cardType; }
+    public List<Ability> getAbilities() { return abilities; }
+    public boolean isShiny() { return shiny; }
 }

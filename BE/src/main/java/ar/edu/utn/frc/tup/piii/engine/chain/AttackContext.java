@@ -1,11 +1,12 @@
 package ar.edu.utn.frc.tup.piii.engine.chain;
 
-import ar.edu.utn.frc.tup.piii.engine.coin.CoinResult;
-import ar.edu.utn.frc.tup.piii.engine.model.StatusEffect;
 import ar.edu.utn.frc.tup.piii.engine.model.card.Attack;
 import ar.edu.utn.frc.tup.piii.engine.model.card.PokemonCard;
 import ar.edu.utn.frc.tup.piii.engine.state.GameState;
-import ar.edu.utn.frc.tup.piii.engine.state.turn.TurnPhaseType;
+import ar.edu.utn.frc.tup.piii.enums.CoinResultEnum;
+import ar.edu.utn.frc.tup.piii.enums.StatusEffectEnum;
+import ar.edu.utn.frc.tup.piii.enums.StepResultEnum;
+import ar.edu.utn.frc.tup.piii.enums.TurnPhaseTypeEnum;
 import lombok.Builder;
 import lombok.Value;
 
@@ -34,13 +35,13 @@ public class AttackContext {
     List<DamageModifier> modifiers = List.of();
 
     @Builder.Default
-    Map<String, CoinResult> coinFlips = Map.of();
+    Map<String, CoinResultEnum> coinFlips = Map.of();
 
     @Builder.Default
     BigDecimal damage = BigDecimal.ZERO;
 
     @Builder.Default
-    StepResult stepResult = StepResult.CONTINUE;
+    StepResultEnum stepResult = StepResultEnum.CONTINUE;
 
     @Builder.Default
     int headsCount = 0;
@@ -63,7 +64,7 @@ public class AttackContext {
             .orElseThrow(() -> new IllegalArgumentException(
                 "El ataque '" + attackName + "' no pertenece a " + attacker.getName()));
 
-        if (gameState.getCurrentPhase() != TurnPhaseType.ATTACK) {
+        if (gameState.getCurrentPhase() != TurnPhaseTypeEnum.ATTACK) {
             throw new IllegalStateException(
                 "No se puede crear un AttackContext fuera de la fase ATTACK. Fase actual: "
                 + gameState.getCurrentPhase());
@@ -83,8 +84,8 @@ public class AttackContext {
         return this.toBuilder().modifiers(Collections.unmodifiableList(updated)).build();
     }
 
-    public AttackContext withCoinFlip(String key, CoinResult result) {
-        Map<String, CoinResult> updated = new HashMap<>(this.coinFlips);
+    public AttackContext withCoinFlip(String key, CoinResultEnum result) {
+        Map<String, CoinResultEnum> updated = new HashMap<>(this.coinFlips);
         updated.put(key, result);
         return this.toBuilder().coinFlips(Collections.unmodifiableMap(updated)).build();
     }
@@ -93,16 +94,16 @@ public class AttackContext {
         return this.toBuilder().damage(newDamage).build();
     }
 
-    public AttackContext withStepResult(StepResult result) {
+    public AttackContext withStepResult(StepResultEnum result) {
         return this.toBuilder().stepResult(result).build();
     }
 
     public boolean attackerIsConfused() {
-        return attacker.getPrimaryStatus() == StatusEffect.CONFUSED;
+        return attacker.getPrimaryStatus() == StatusEffectEnum.CONFUSED;
     }
 
     public boolean wasConfusionCoinFlipLost() {
-        return CoinResult.TAILS.equals(coinFlips.get("confusion"));
+        return CoinResultEnum.TAILS.equals(coinFlips.get("confusion"));
     }
 
     public BigDecimal getTotalDamageWithModifiers() {

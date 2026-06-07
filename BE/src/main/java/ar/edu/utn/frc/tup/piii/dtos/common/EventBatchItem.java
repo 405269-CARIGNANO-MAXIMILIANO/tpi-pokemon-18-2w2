@@ -1,6 +1,6 @@
 package ar.edu.utn.frc.tup.piii.dtos.common;
 
-import ar.edu.utn.frc.tup.piii.engine.observer.events.EventType;
+import ar.edu.utn.frc.tup.piii.enums.EventTypeEnum;
 import lombok.Builder;
 import lombok.Value;
 
@@ -11,6 +11,6 @@ import java.util.UUID;
 public class EventBatchItem {
 
     UUID gameId;
-    EventType eventType;
+    EventTypeEnum eventType;
     Object payload;
 }

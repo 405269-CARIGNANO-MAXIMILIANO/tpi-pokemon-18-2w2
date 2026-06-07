@@ -1,7 +1,7 @@
 package ar.edu.utn.frc.tup.piii.engine;
 
-import ar.edu.utn.frc.tup.piii.engine.model.StatusEffect;
 import ar.edu.utn.frc.tup.piii.engine.model.card.PokemonCard;
+import ar.edu.utn.frc.tup.piii.enums.StatusEffectEnum;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.stereotype.Component;
 
@@ -16,30 +16,26 @@ import java.util.Set;
 @Slf4j
 public class ExclusiveStatusHandler {
 
-    private static final Set<StatusEffect> EXCLUSIVE_GROUP = Set.of(
-            StatusEffect.ASLEEP,
-            StatusEffect.CONFUSED,
-            StatusEffect.PARALYZED
+    private static final Set<StatusEffectEnum> EXCLUSIVE_GROUP = Set.of(
+            StatusEffectEnum.ASLEEP,
+            StatusEffectEnum.CONFUSED,
+            StatusEffectEnum.PARALYZED
     );
 
-    /**
-     * Applies an exclusive status effect. Replaces any existing one from the group.
-     * Returns false if the pokemon already has the same status (no-op).
-     */
-    public boolean applyExclusiveStatus(PokemonCard pokemon, StatusEffect newStatus) {
+    public boolean applyExclusiveStatus(PokemonCard pokemon, StatusEffectEnum newStatus) {
         if (!EXCLUSIVE_GROUP.contains(newStatus)) {
             throw new IllegalArgumentException(
                     newStatus + " no es un efecto exclusivo. Usá applyStackableEffect().");
         }
 
-        StatusEffect current = pokemon.getPrimaryStatus();
+        StatusEffectEnum current = pokemon.getPrimaryStatus();
 
         if (current == newStatus) {
             log.debug("{} ya tiene {}. Sin cambio.", pokemon.getName(), newStatus);
             return false;
         }
 
-        if (current != StatusEffect.NONE) {
+        if (current != StatusEffectEnum.NONE) {
             log.info("{}: {} reemplazado por {}", pokemon.getName(), current, newStatus);
         }
 
@@ -48,30 +44,24 @@ public class ExclusiveStatusHandler {
         return true;
     }
 
-    /**
-     * Clears the current exclusive effect if it conflicts with newStatus.
-     */
-    public void removeConflictingStatuses(PokemonCard pokemon, StatusEffect newStatus) {
-        StatusEffect current = pokemon.getPrimaryStatus();
+    public void removeConflictingStatuses(PokemonCard pokemon, StatusEffectEnum newStatus) {
+        StatusEffectEnum current = pokemon.getPrimaryStatus();
         if (EXCLUSIVE_GROUP.contains(current) && current != newStatus) {
-            pokemon.setPrimaryStatus(StatusEffect.NONE);
+            pokemon.setPrimaryStatus(StatusEffectEnum.NONE);
             log.debug("{}: {} removido por conflicto con {}", pokemon.getName(), current, newStatus);
         }
     }
 
-    /**
-     * Returns which effects would be removed if newStatus is applied.
-     */
-    public Set<StatusEffect> getConflictingEffects(PokemonCard pokemon, StatusEffect newStatus) {
-        Set<StatusEffect> conflicts = new HashSet<>();
-        StatusEffect current = pokemon.getPrimaryStatus();
+    public Set<StatusEffectEnum> getConflictingEffects(PokemonCard pokemon, StatusEffectEnum newStatus) {
+        Set<StatusEffectEnum> conflicts = new HashSet<>();
+        StatusEffectEnum current = pokemon.getPrimaryStatus();
         if (EXCLUSIVE_GROUP.contains(current) && current != newStatus) {
             conflicts.add(current);
         }
         return conflicts;
     }
 
-    public boolean isExclusive(StatusEffect effect) {
+    public boolean isExclusive(StatusEffectEnum effect) {
         return EXCLUSIVE_GROUP.contains(effect);
     }
 }

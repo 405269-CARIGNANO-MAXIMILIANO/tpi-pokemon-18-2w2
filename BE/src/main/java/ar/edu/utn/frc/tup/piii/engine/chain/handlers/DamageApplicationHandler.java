@@ -3,7 +3,7 @@ package ar.edu.utn.frc.tup.piii.engine.chain.handlers;
 import ar.edu.utn.frc.tup.piii.engine.chain.AttackContext;
 import ar.edu.utn.frc.tup.piii.engine.chain.AttackHandler;
 import ar.edu.utn.frc.tup.piii.engine.chain.DamageModifier;
-import ar.edu.utn.frc.tup.piii.engine.model.card.CardType;
+import ar.edu.utn.frc.tup.piii.enums.CardTypeEnum;
 import org.springframework.stereotype.Component;
 
 import java.math.BigDecimal;
@@ -46,8 +46,8 @@ public class DamageApplicationHandler extends AttackHandler {
 
     private BigDecimal applyWeakness(BigDecimal damage, AttackContext ctx) {
         if (ctx.getDefender().getWeakness() == null) return damage;
-        CardType attackerType  = ctx.getAttacker().getCardType();
-        CardType weaknessType  = ctx.getDefender().getWeakness().getType();
+        CardTypeEnum attackerType  = ctx.getAttacker().getCardType();
+        CardTypeEnum weaknessType  = ctx.getDefender().getWeakness().getType();
         return weaknessType == attackerType
             ? damage.multiply(BigDecimal.valueOf(2))
             : damage;
@@ -55,8 +55,8 @@ public class DamageApplicationHandler extends AttackHandler {
 
     private BigDecimal applyResistance(BigDecimal damage, AttackContext ctx) {
         if (ctx.getDefender().getResistance() == null) return damage;
-        CardType attackerType    = ctx.getAttacker().getCardType();
-        CardType resistanceType  = ctx.getDefender().getResistance().getType();
+        CardTypeEnum attackerType    = ctx.getAttacker().getCardType();
+        CardTypeEnum resistanceType  = ctx.getDefender().getResistance().getType();
         return resistanceType == attackerType
             ? damage.subtract(BigDecimal.valueOf(20)).max(BigDecimal.ZERO)
             : damage;

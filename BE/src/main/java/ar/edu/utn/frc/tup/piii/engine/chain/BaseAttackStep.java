@@ -1,5 +1,6 @@
 package ar.edu.utn.frc.tup.piii.engine.chain;
 
+import ar.edu.utn.frc.tup.piii.enums.StepResultEnum;
 import lombok.extern.slf4j.Slf4j;
 
 @Slf4j
@@ -26,7 +27,7 @@ public abstract class BaseAttackStep implements AttackStep {
         if (context == null) {
             throw new AttackStepException("AttackContext must not be null in step: " + getStepName());
         }
-        if (context.getStepResult() != StepResult.CONTINUE) {
+        if (context.getStepResult() != StepResultEnum.CONTINUE) {
             log.info("Step '{}' skipped — context result is {}", getStepName(), context.getStepResult());
             return context;
         }
@@ -35,13 +36,13 @@ public abstract class BaseAttackStep implements AttackStep {
         try {
             if (!shouldExecute(context)) {
                 log.info("Step '{}' terminated by shouldExecute", getStepName());
-                return context.withStepResult(StepResult.TERMINATE);
+                return context.withStepResult(StepResultEnum.TERMINATE);
             }
 
             AttackContext result = doExecute(context);
             log.info("Step '{}' finished with result {}", getStepName(), result.getStepResult());
 
-            if (result.getStepResult() == StepResult.CONTINUE && next != null) {
+            if (result.getStepResult() == StepResultEnum.CONTINUE && next != null) {
                 return next.execute(result);
             }
             return result;

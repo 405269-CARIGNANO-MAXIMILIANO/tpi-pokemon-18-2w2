@@ -1,12 +1,14 @@
 package ar.edu.utn.frc.tup.piii.engine.state.turn;
 
+import ar.edu.utn.frc.tup.piii.enums.TurnPhaseTypeEnum;
+
 public class PhaseResult {
 
     private final boolean success;
-    private final TurnPhaseType nextPhase;
+    private final TurnPhaseTypeEnum nextPhase;
     private final String message;
 
-    private PhaseResult(boolean success, TurnPhaseType nextPhase, String message) {
+    private PhaseResult(boolean success, TurnPhaseTypeEnum nextPhase, String message) {
         this.success = success;
         this.nextPhase = nextPhase;
         this.message = message;
@@ -16,7 +18,7 @@ public class PhaseResult {
         return new PhaseResult(true, null, null);
     }
 
-    public static PhaseResult successWithTransition(TurnPhaseType nextPhase) {
+    public static PhaseResult successWithTransition(TurnPhaseTypeEnum nextPhase) {
         if (nextPhase == null) {
             throw new IllegalArgumentException("nextPhase cannot be null for a transition result");
         }
@@ -31,7 +33,7 @@ public class PhaseResult {
         return success;
     }
 
-    public TurnPhaseType getNextPhase() {
+    public TurnPhaseTypeEnum getNextPhase() {
         return nextPhase;
     }
 
