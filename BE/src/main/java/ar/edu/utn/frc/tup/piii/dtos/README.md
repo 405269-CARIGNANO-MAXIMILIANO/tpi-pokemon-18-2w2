@@ -16,7 +16,7 @@ Data Transfer Objects — what controllers send and receive. Always map between 
 | `game/` | `GameStateDto`, `AttackRequestDto`, `PlayCardRequestDto`, `AttachEnergyRequestDto` |
 | `deck/` | `DeckRequestDto`, `DeckResponseDto`, `DeckCardDto` |
 | `card/` | `CardDto`, `CardSearchRequestDto` |
-| `player/` | `PlayerDto`, `PlayerRequestDto` |
+| `playerEntity/` | `PlayerDto`, `PlayerRequestDto` |
 | `common/` | `ErrorApi` (already exists) — shared error response shape |
 
 ## Security reminder

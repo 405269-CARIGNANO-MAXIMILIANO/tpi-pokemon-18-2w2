@@ -1,11 +1,12 @@
 package ar.edu.utn.frc.tup.piii.services;
 
-import ar.edu.utn.frc.tup.piii.dtos.auth.AuthResponse;
-import ar.edu.utn.frc.tup.piii.dtos.auth.ChangePasswordRequest;
-import ar.edu.utn.frc.tup.piii.dtos.auth.LoginRequest;
-import ar.edu.utn.frc.tup.piii.dtos.auth.RegisterRequest;
-import ar.edu.utn.frc.tup.piii.entities.Player;
+import ar.edu.utn.frc.tup.piii.dtos.auth.AuthResponseDto;
+import ar.edu.utn.frc.tup.piii.dtos.auth.ChangePasswordRequestDto;
+import ar.edu.utn.frc.tup.piii.dtos.auth.LoginRequestDto;
+import ar.edu.utn.frc.tup.piii.dtos.auth.RegisterRequestDto;
+import ar.edu.utn.frc.tup.piii.entities.PlayerEntity;
 import ar.edu.utn.frc.tup.piii.repositories.PlayerRepository;
+import ar.edu.utn.frc.tup.piii.utils.JwtUtil;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.security.authentication.AuthenticationManager;
@@ -38,24 +39,24 @@ public class AuthService {
      * @throws IllegalArgumentException if the username is already taken
      */
     @Transactional
-    public AuthResponse registerPlayer(RegisterRequest request) {
+    public AuthResponseDto registerPlayer(RegisterRequestDto request) {
         if (playerRepository.existsByUsername(request.getUsername())) {
             throw new IllegalArgumentException("Username already taken: " + request.getUsername());
         }
 
-        Player player = Player.builder()
+        PlayerEntity playerEntity = PlayerEntity.builder()
                 .username(request.getUsername())
                 .passwordHash(passwordEncoder.encode(request.getPassword()))
                 .createdAt(LocalDateTime.now())
                 .firstLogin(true)
                 .build();
 
-        playerRepository.save(player);
+        playerRepository.save(playerEntity);
         log.info("Registered new player: {}", request.getUsername());
 
         String token = jwtUtil.generateToken(request.getUsername());
 
-        return AuthResponse.builder()
+        return AuthResponseDto.builder()
                 .token(token)
                 .username(request.getUsername())
                 .firstLogin(true)
@@ -70,23 +71,23 @@ public class AuthService {
      * @return an AuthResponse with the JWT token and the original firstLogin flag value
      */
     @Transactional
-    public AuthResponse authenticatePlayer(LoginRequest request) {
+    public AuthResponseDto authenticatePlayer(LoginRequestDto request) {
         authenticationManager.authenticate(
                 new UsernamePasswordAuthenticationToken(request.getUsername(), request.getPassword()));
 
-        Player player = playerRepository.findByUsername(request.getUsername())
+        PlayerEntity playerEntity = playerRepository.findByUsername(request.getUsername())
                 .orElseThrow(() -> new UsernameNotFoundException("Player not found: " + request.getUsername()));
 
-        boolean wasFirstLogin = player.isFirstLogin();
+        boolean wasFirstLogin = playerEntity.isFirstLogin();
 
         if (wasFirstLogin) {
-            player.setFirstLogin(false);
-            playerRepository.save(player);
+            playerEntity.setFirstLogin(false);
+            playerRepository.save(playerEntity);
         }
 
         String token = jwtUtil.generateToken(request.getUsername());
 
-        return AuthResponse.builder()
+        return AuthResponseDto.builder()
                 .token(token)
                 .username(request.getUsername())
                 .firstLogin(wasFirstLogin)
@@ -102,16 +103,16 @@ public class AuthService {
      * @throws IllegalArgumentException  if the current password does not match
      */
     @Transactional
-    public void changePassword(String username, ChangePasswordRequest request) {
-        Player player = playerRepository.findByUsername(username)
+    public void changePassword(String username, ChangePasswordRequestDto request) {
+        PlayerEntity playerEntity = playerRepository.findByUsername(username)
                 .orElseThrow(() -> new UsernameNotFoundException("Player not found: " + username));
 
-        if (!passwordEncoder.matches(request.getCurrentPassword(), player.getPasswordHash())) {
+        if (!passwordEncoder.matches(request.getCurrentPassword(), playerEntity.getPasswordHash())) {
             throw new IllegalArgumentException("Current password is incorrect");
         }
 
-        player.setPasswordHash(passwordEncoder.encode(request.getNewPassword()));
-        playerRepository.save(player);
+        playerEntity.setPasswordHash(passwordEncoder.encode(request.getNewPassword()));
+        playerRepository.save(playerEntity);
         log.info("Password changed for player: {}", username);
     }
 }

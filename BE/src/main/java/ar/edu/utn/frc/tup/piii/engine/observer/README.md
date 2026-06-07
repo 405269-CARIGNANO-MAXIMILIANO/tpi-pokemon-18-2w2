@@ -11,9 +11,9 @@ This decouples the Game Engine from the WebSocket transport layer — the engine
 | Event | When published |
 |---|---|
 | `KnockoutEvent` | A Pokemon's damage counters × 10 >= its HP |
-| `PrizeCardTakenEvent` | A player takes one or more prize cards |
+| `PrizeCardTakenEvent` | A playerEntity takes one or more prize cards |
 | `SpecialConditionAppliedEvent` | A special condition is applied to a Pokemon (Asleep, Confused, etc.) |
-| `TurnEndedEvent` | The active player's turn ends |
+| `TurnEndedEvent` | The active playerEntity's turn ends |
 | `GameFinishedEvent` | A victory condition is detected and the match ends |
 
 ## Interfaces

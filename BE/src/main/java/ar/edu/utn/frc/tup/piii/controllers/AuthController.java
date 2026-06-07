@@ -1,9 +1,9 @@
 package ar.edu.utn.frc.tup.piii.controllers;
 
-import ar.edu.utn.frc.tup.piii.dtos.auth.AuthResponse;
-import ar.edu.utn.frc.tup.piii.dtos.auth.ChangePasswordRequest;
-import ar.edu.utn.frc.tup.piii.dtos.auth.LoginRequest;
-import ar.edu.utn.frc.tup.piii.dtos.auth.RegisterRequest;
+import ar.edu.utn.frc.tup.piii.dtos.auth.AuthResponseDto;
+import ar.edu.utn.frc.tup.piii.dtos.auth.ChangePasswordRequestDto;
+import ar.edu.utn.frc.tup.piii.dtos.auth.LoginRequestDto;
+import ar.edu.utn.frc.tup.piii.dtos.auth.RegisterRequestDto;
 import ar.edu.utn.frc.tup.piii.dtos.common.ApiResponse;
 import ar.edu.utn.frc.tup.piii.dtos.common.ErrorApi;
 import ar.edu.utn.frc.tup.piii.services.AuthService;
@@ -45,7 +45,7 @@ public class AuthController {
             @io.swagger.v3.oas.annotations.responses.ApiResponse(
                     responseCode = "200",
                     description = "Player registered successfully",
-                    content = @Content(schema = @Schema(implementation = AuthResponse.class))
+                    content = @Content(schema = @Schema(implementation = AuthResponseDto.class))
             ),
             @io.swagger.v3.oas.annotations.responses.ApiResponse(
                     responseCode = "400",
@@ -54,8 +54,8 @@ public class AuthController {
             )
     })
     @PostMapping("/register")
-    public ResponseEntity<ApiResponse<AuthResponse>> register(@Valid @RequestBody RegisterRequest request) {
-        AuthResponse response = authService.registerPlayer(request);
+    public ResponseEntity<ApiResponse<AuthResponseDto>> register(@Valid @RequestBody RegisterRequestDto request) {
+        AuthResponseDto response = authService.registerPlayer(request);
         return ResponseEntity.ok(ApiResponse.of(response));
     }
 
@@ -71,7 +71,7 @@ public class AuthController {
             @io.swagger.v3.oas.annotations.responses.ApiResponse(
                     responseCode = "200",
                     description = "Authentication successful",
-                    content = @Content(schema = @Schema(implementation = AuthResponse.class))
+                    content = @Content(schema = @Schema(implementation = AuthResponseDto.class))
             ),
             @io.swagger.v3.oas.annotations.responses.ApiResponse(
                     responseCode = "401",
@@ -80,8 +80,8 @@ public class AuthController {
             )
     })
     @PostMapping("/login")
-    public ResponseEntity<ApiResponse<AuthResponse>> login(@Valid @RequestBody LoginRequest request) {
-        AuthResponse response = authService.authenticatePlayer(request);
+    public ResponseEntity<ApiResponse<AuthResponseDto>> login(@Valid @RequestBody LoginRequestDto request) {
+        AuthResponseDto response = authService.authenticatePlayer(request);
         return ResponseEntity.ok(ApiResponse.of(response));
     }
 
@@ -110,7 +110,7 @@ public class AuthController {
             )
     })
     @PutMapping("/change-password")
-    public ResponseEntity<ApiResponse<Void>> changePassword(@Valid @RequestBody ChangePasswordRequest request) {
+    public ResponseEntity<ApiResponse<Void>> changePassword(@Valid @RequestBody ChangePasswordRequestDto request) {
         String username = SecurityContextHolder.getContext().getAuthentication().getName();
         authService.changePassword(username, request);
         return ResponseEntity.ok(ApiResponse.of(null));

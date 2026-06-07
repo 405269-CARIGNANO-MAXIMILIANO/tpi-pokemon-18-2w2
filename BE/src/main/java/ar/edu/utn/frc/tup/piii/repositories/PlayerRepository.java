@@ -1,6 +1,6 @@
 package ar.edu.utn.frc.tup.piii.repositories;
 
-import ar.edu.utn.frc.tup.piii.entities.Player;
+import ar.edu.utn.frc.tup.piii.entities.PlayerEntity;
 import org.springframework.data.jpa.repository.JpaRepository;
 
 import java.util.Optional;
@@ -9,7 +9,7 @@ import java.util.UUID;
 /**
  * Spring Data JPA repository for the Player entity.
  */
-public interface PlayerRepository extends JpaRepository<Player, UUID> {
+public interface PlayerRepository extends JpaRepository<PlayerEntity, UUID> {
 
     /**
      * Finds a player by their username.
@@ -17,7 +17,7 @@ public interface PlayerRepository extends JpaRepository<Player, UUID> {
      * @param username the player's username
      * @return an Optional containing the player if found
      */
-    Optional<Player> findByUsername(String username);
+    Optional<PlayerEntity> findByUsername(String username);
 
     /**
      * Checks whether a player with the given username already exists.

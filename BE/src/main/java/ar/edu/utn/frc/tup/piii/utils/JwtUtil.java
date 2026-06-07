@@ -1,4 +1,4 @@
-package ar.edu.utn.frc.tup.piii.services;
+package ar.edu.utn.frc.tup.piii.utils;
 
 import io.jsonwebtoken.Claims;
 import io.jsonwebtoken.Jwts;

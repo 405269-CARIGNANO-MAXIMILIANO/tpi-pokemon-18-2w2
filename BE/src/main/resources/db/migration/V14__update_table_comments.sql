@@ -1,6 +1,6 @@
 COMMENT ON TABLE players              IS 'Registered game users with their access credentials.';
-COMMENT ON TABLE player_progress      IS 'Level, experience and unlocked game modes for each player.';
-COMMENT ON TABLE player_collection    IS 'Pokemon cards owned by each player and their quantity.';
+COMMENT ON TABLE player_progress      IS 'Level, experience and unlocked game modes for each playerEntity.';
+COMMENT ON TABLE player_collection    IS 'Pokemon cards owned by each playerEntity and their quantity.';
 COMMENT ON TABLE cards_cache          IS 'Local cache of card data fetched from the external API.';
 COMMENT ON TABLE decks                IS '60-card decks built by players for gameplay.';
 COMMENT ON TABLE games                IS 'Matches between two players with their current state and score.';
@@ -8,5 +8,5 @@ COMMENT ON TABLE game_events          IS 'Ordered history of events that occurre
 COMMENT ON TABLE state_snapshots      IS 'Full game state snapshots saved at key points during a match.';
 COMMENT ON TABLE missions             IS 'Missions assigned to players with experience point rewards.';
 COMMENT ON TABLE packs                IS 'Card packs opened by players.';
-COMMENT ON TABLE free_pack_cooldown   IS 'Cooldown tracking for the daily free card pack per player.';
+COMMENT ON TABLE free_pack_cooldown   IS 'Cooldown tracking for the daily free card pack per playerEntity.';
 COMMENT ON TABLE trades               IS 'Card trades between players with their negotiation status.';

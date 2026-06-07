@@ -1,7 +1,7 @@
 package ar.edu.utn.frc.tup.piii.filter;
 
 import ar.edu.utn.frc.tup.piii.security.UserDetailsServiceImpl;
-import ar.edu.utn.frc.tup.piii.services.JwtUtil;
+import ar.edu.utn.frc.tup.piii.utils.JwtUtil;
 import jakarta.servlet.FilterChain;
 import jakarta.servlet.ServletException;
 import jakarta.servlet.http.HttpServletRequest;

@@ -23,7 +23,7 @@ import java.util.UUID;
 @AllArgsConstructor
 @Entity
 @Table(name = "players")
-public class Player {
+public class PlayerEntity {
 
     /**
      * Player unique identifier.
