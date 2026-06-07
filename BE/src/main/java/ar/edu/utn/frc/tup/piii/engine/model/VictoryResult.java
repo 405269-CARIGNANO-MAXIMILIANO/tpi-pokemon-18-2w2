@@ -1,5 +1,6 @@
 package ar.edu.utn.frc.tup.piii.engine.model;
 
+import ar.edu.utn.frc.tup.piii.enums.VictoryReasonEnum;
 import lombok.Builder;
 import lombok.Value;
 
@@ -11,6 +12,6 @@ public class VictoryResult {
 
     UUID winnerId;
     UUID loserId;
-    VictoryReason reason;
+    VictoryReasonEnum reason;
     String detail;
 }

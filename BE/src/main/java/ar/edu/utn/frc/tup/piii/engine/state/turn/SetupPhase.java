@@ -1,6 +1,8 @@
 package ar.edu.utn.frc.tup.piii.engine.state.turn;
 
 import ar.edu.utn.frc.tup.piii.engine.state.GameState;
+import ar.edu.utn.frc.tup.piii.enums.ActionTypeEnum;
+import ar.edu.utn.frc.tup.piii.enums.TurnPhaseTypeEnum;
 
 import java.util.Set;
 
@@ -16,12 +18,12 @@ public class SetupPhase extends BaseTurnPhase {
     }
 
     @Override
-    public Set<ActionType> getValidActions(GameState state) {
-        return Set.of(ActionType.CHOOSE_ACTIVE_POKEMON, ActionType.CHOOSE_BENCH_POKEMON);
+    public Set<ActionTypeEnum> getValidActions(GameState state) {
+        return Set.of(ActionTypeEnum.CHOOSE_ACTIVE_POKEMON, ActionTypeEnum.CHOOSE_BENCH_POKEMON);
     }
 
     @Override
-    public TurnPhaseType getPhaseType() {
-        return TurnPhaseType.SETUP;
+    public TurnPhaseTypeEnum getPhaseType() {
+        return TurnPhaseTypeEnum.SETUP;
     }
 }

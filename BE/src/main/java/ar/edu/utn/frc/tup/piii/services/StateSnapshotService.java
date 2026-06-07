@@ -7,6 +7,8 @@ import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import com.fasterxml.jackson.databind.node.ObjectNode;
 import lombok.RequiredArgsConstructor;
+import org.springframework.beans.factory.annotation.Value;
+import org.springframework.scheduling.annotation.Async;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -24,6 +26,7 @@ import java.util.zip.GZIPOutputStream;
 /**
  * Service for managing game state snapshots.
  * Handles GZip compression transparently when state exceeds 10KB.
+ * PTCG-60: auto-creates snapshots every N events and on every phase transition.
  */
 @Service
 @RequiredArgsConstructor
@@ -32,8 +35,12 @@ public class StateSnapshotService {
     private static final int COMPRESSION_THRESHOLD_BYTES = 10_240;
     private static final int CURRENT_VERSION = 1;
 
+    @Value("${game.snapshot.frequency:10}")
+    private int snapshotFrequency;
+
     private final StateSnapshotJpaRepository repository;
     private final ObjectMapper objectMapper;
+    private final EventStore eventStore;
 
     @Transactional
     public StateSnapshotResponseDto saveSnapshot(UUID gameId, JsonNode gameState, Integer sequenceNumber) {
@@ -62,6 +69,35 @@ public class StateSnapshotService {
     @Transactional
     public int deleteOldSnapshots(UUID gameId, int keepLast) {
         return repository.deleteOldSnapshots(gameId, keepLast);
+    }
+
+    /**
+     * Called after each player action. Creates a snapshot every snapshotFrequency events.
+     */
+    @Transactional
+    public void onActionCompleted(UUID gameId, Object gameState) {
+        Integer lastSeq = eventStore.getLastSequenceNumber(gameId);
+        if (lastSeq % snapshotFrequency == 0) {
+            JsonNode stateNode = objectMapper.valueToTree(gameState);
+            saveSnapshot(gameId, stateNode, lastSeq);
+            cleanOldSnapshots(gameId);
+        }
+    }
+
+    /**
+     * Called on every phase transition — always creates a snapshot.
+     */
+    @Transactional
+    public void onPhaseTransition(UUID gameId, Object gameState, String phase) {
+        Integer lastSeq = eventStore.getLastSequenceNumber(gameId);
+        JsonNode stateNode = objectMapper.valueToTree(gameState);
+        saveSnapshot(gameId, stateNode, lastSeq);
+        cleanOldSnapshots(gameId);
+    }
+
+    @Async
+    public void cleanOldSnapshots(UUID gameId) {
+        deleteOldSnapshots(gameId, snapshotFrequency * 2);
     }
 
     private String serializeState(JsonNode gameState) {

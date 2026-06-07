@@ -1,14 +1,15 @@
 package ar.edu.utn.frc.tup.piii.engine.model.card;
 
+import ar.edu.utn.frc.tup.piii.enums.CardTypeEnum;
 import java.util.Objects;
 
 public final class Ability {
 
     private final String name;
     private final String description;
-    private final CardType energyType;
+    private final CardTypeEnum energyType;
 
-    public Ability(String name, String description, CardType energyType) {
+    public Ability(String name, String description, CardTypeEnum energyType) {
         Objects.requireNonNull(name, "name must not be null");
         Objects.requireNonNull(description, "description must not be null");
         this.name = name;
@@ -24,7 +25,7 @@ public final class Ability {
         return description;
     }
 
-    public CardType getEnergyType() {
+    public CardTypeEnum getEnergyType() {
         return energyType;
     }
 }

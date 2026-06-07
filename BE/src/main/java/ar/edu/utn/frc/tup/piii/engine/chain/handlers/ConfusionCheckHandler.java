@@ -4,7 +4,7 @@ import ar.edu.utn.frc.tup.piii.engine.CoinTossService;
 import ar.edu.utn.frc.tup.piii.engine.chain.AttackCancelledByConfusionException;
 import ar.edu.utn.frc.tup.piii.engine.chain.AttackContext;
 import ar.edu.utn.frc.tup.piii.engine.chain.AttackHandler;
-import ar.edu.utn.frc.tup.piii.engine.coin.CoinResult;
+import ar.edu.utn.frc.tup.piii.enums.CoinResultEnum;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Component;
 
@@ -25,10 +25,10 @@ public class ConfusionCheckHandler extends AttackHandler {
             return next != null ? next.handle(ctx) : ctx;
         }
 
-        CoinResult flip = coinTossService.tossCoin();
+        CoinResultEnum flip = coinTossService.tossCoin();
         AttackContext withFlip = ctx.withCoinFlip("confusion", flip);
 
-        if (flip == CoinResult.TAILS) {
+        if (flip == CoinResultEnum.TAILS) {
             ctx.getAttacker().addDamageCounters(3);
             throw new AttackCancelledByConfusionException(withFlip);
         }

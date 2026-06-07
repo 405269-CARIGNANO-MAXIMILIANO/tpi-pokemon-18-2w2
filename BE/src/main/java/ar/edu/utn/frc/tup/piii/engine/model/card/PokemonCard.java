@@ -1,7 +1,9 @@
 package ar.edu.utn.frc.tup.piii.engine.model.card;
 
 import ar.edu.utn.frc.tup.piii.engine.model.StackableStatus;
-import ar.edu.utn.frc.tup.piii.engine.model.StatusEffect;
+import ar.edu.utn.frc.tup.piii.enums.CardTypeEnum;
+import ar.edu.utn.frc.tup.piii.enums.StatusEffectEnum;
+import ar.edu.utn.frc.tup.piii.enums.SuperTypeEnum;
 
 import java.util.ArrayList;
 import java.util.Collections;
@@ -19,23 +21,23 @@ public class PokemonCard extends Card {
     private final PokemonStage subtype;
     private final boolean ex;
     private final boolean mega;
-    private StatusEffect primaryStatus = StatusEffect.NONE;
+    private StatusEffectEnum primaryStatus = StatusEffectEnum.NONE;
     private Set<StackableStatus> stackableStatuses = EnumSet.noneOf(StackableStatus.class);
     private int damageCounters = 0;
     private int entryTurn = 0;
     private final List<EnergyCard> attachedEnergies = new ArrayList<>();
 
-    public PokemonCard(String id, String name, CardType cardType, List<Ability> abilities,
+    public PokemonCard(String id, String name, CardTypeEnum cardType, List<Ability> abilities,
                        boolean shiny, int hp, List<Attack> attacks,
                        Weakness weakness, Resistance resistance, PokemonStage subtype) {
         this(id, name, cardType, abilities, shiny, hp, attacks, weakness, resistance, subtype, false, false);
     }
 
-    public PokemonCard(String id, String name, CardType cardType, List<Ability> abilities,
+    public PokemonCard(String id, String name, CardTypeEnum cardType, List<Ability> abilities,
                        boolean shiny, int hp, List<Attack> attacks,
                        Weakness weakness, Resistance resistance, PokemonStage subtype,
                        boolean ex, boolean mega) {
-        super(id, name, SuperType.POKEMON, cardType, abilities, shiny);
+        super(id, name, SuperTypeEnum.POKEMON, cardType, abilities, shiny);
         if (hp <= 0) {
             throw new IllegalArgumentException("hp must be greater than zero");
         }
@@ -57,8 +59,8 @@ public class PokemonCard extends Card {
     public PokemonStage getSubtype() { return subtype; }
     public boolean isEx() { return ex; }
     public boolean isMega() { return mega; }
-    public StatusEffect getPrimaryStatus() { return primaryStatus; }
-    public void setPrimaryStatus(StatusEffect status) { this.primaryStatus = Objects.requireNonNull(status); }
+    public StatusEffectEnum getPrimaryStatus() { return primaryStatus; }
+    public void setPrimaryStatus(StatusEffectEnum status) { this.primaryStatus = Objects.requireNonNull(status); }
     public Set<StackableStatus> getStackableStatuses() { return stackableStatuses; }
     public int getDamageCounters() { return damageCounters; }
     public void addDamageCounters(int counters) { this.damageCounters += counters; }
@@ -70,5 +72,4 @@ public class PokemonCard extends Card {
     public int getEffectiveHp() {
         return Math.max(0, hp - damageCounters * 10);
     }
-
 }

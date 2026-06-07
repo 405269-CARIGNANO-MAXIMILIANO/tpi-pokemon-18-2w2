@@ -2,8 +2,8 @@ package ar.edu.utn.frc.tup.piii.engine;
 
 import ar.edu.utn.frc.tup.piii.engine.model.card.Attack;
 import ar.edu.utn.frc.tup.piii.engine.model.card.EnergyCard;
-import ar.edu.utn.frc.tup.piii.engine.model.card.EnergyType;
 import ar.edu.utn.frc.tup.piii.engine.model.card.PokemonCard;
+import ar.edu.utn.frc.tup.piii.enums.EnergyTypeEnum;
 import org.springframework.stereotype.Component;
 
 import java.util.ArrayList;
@@ -19,12 +19,12 @@ public class EnergyValidator {
         return canPayEnergyCost(pokemon, attack);
     }
 
-    public Map<EnergyType, Integer> getRequiredEnergyTypes(Attack attack) {
+    public Map<EnergyTypeEnum, Integer> getRequiredEnergyTypes(Attack attack) {
         return attack.getEnergyCost();
     }
 
-    public Map<EnergyType, Integer> getCurrentEnergyTypes(PokemonCard pokemon) {
-        Map<EnergyType, Integer> available = new EnumMap<>(EnergyType.class);
+    public Map<EnergyTypeEnum, Integer> getCurrentEnergyTypes(PokemonCard pokemon) {
+        Map<EnergyTypeEnum, Integer> available = new EnumMap<>(EnergyTypeEnum.class);
         for (EnergyCard energy : pokemon.getAttachedEnergies()) {
             available.merge(energy.getEnergyType(), 1, Integer::sum);
         }
@@ -39,10 +39,10 @@ public class EnergyValidator {
      */
     public boolean canPayEnergyCost(PokemonCard pokemon, Attack attack) {
         List<EnergyCard> pool = new ArrayList<>(pokemon.getAttachedEnergies());
-        Map<EnergyType, Integer> cost = attack.getEnergyCost();
+        Map<EnergyTypeEnum, Integer> cost = attack.getEnergyCost();
 
-        for (Map.Entry<EnergyType, Integer> entry : cost.entrySet()) {
-            if (entry.getKey() == EnergyType.COLORLESS) continue;
+        for (Map.Entry<EnergyTypeEnum, Integer> entry : cost.entrySet()) {
+            if (entry.getKey() == EnergyTypeEnum.COLORLESS) continue;
             for (int i = 0; i < entry.getValue(); i++) {
                 EnergyCard match = findBestMatch(pool, entry.getKey());
                 if (match == null) return false;
@@ -50,7 +50,7 @@ public class EnergyValidator {
             }
         }
 
-        int colorlessCost = cost.getOrDefault(EnergyType.COLORLESS, 0);
+        int colorlessCost = cost.getOrDefault(EnergyTypeEnum.COLORLESS, 0);
         return pool.size() >= colorlessCost;
     }
 
@@ -59,7 +59,7 @@ public class EnergyValidator {
      * Priority: exact (provides only 1 type) > dual (provides 2) > rainbow (provides 3+).
      * Using more specific cards first preserves versatile ones for types with fewer options.
      */
-    private EnergyCard findBestMatch(List<EnergyCard> pool, EnergyType required) {
+    private EnergyCard findBestMatch(List<EnergyCard> pool, EnergyTypeEnum required) {
         Optional<EnergyCard> exact = pool.stream()
                 .filter(e -> e.getProvides().size() == 1 && e.getProvides().contains(required))
                 .findFirst();

@@ -3,12 +3,12 @@ package ar.edu.utn.frc.tup.piii.engine.chain.handlers;
 import ar.edu.utn.frc.tup.piii.engine.chain.AttackContext;
 import ar.edu.utn.frc.tup.piii.engine.chain.DamageModifier;
 import ar.edu.utn.frc.tup.piii.engine.model.card.Attack;
-import ar.edu.utn.frc.tup.piii.engine.model.card.CardType;
-import ar.edu.utn.frc.tup.piii.engine.model.card.DamageType;
-import ar.edu.utn.frc.tup.piii.engine.model.card.EnergyType;
 import ar.edu.utn.frc.tup.piii.engine.model.card.PokemonCard;
 import ar.edu.utn.frc.tup.piii.engine.model.card.PokemonStage;
 import ar.edu.utn.frc.tup.piii.engine.state.GameState;
+import ar.edu.utn.frc.tup.piii.enums.CardTypeEnum;
+import ar.edu.utn.frc.tup.piii.enums.DamageTypeEnum;
+import ar.edu.utn.frc.tup.piii.enums.EnergyTypeEnum;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
@@ -79,14 +79,14 @@ class ModifierHandlerTest {
 
     private PokemonCard pokemon(String id) {
         return new PokemonCard(
-            id, "Bulbasaur", CardType.GRASS, List.of(), false,
+            id, "Bulbasaur", CardTypeEnum.GRASS, List.of(), false,
             60, List.of(), null, null, PokemonStage.BASIC);
     }
 
     private AttackContext context(PokemonCard attacker, GameState gs) {
-        Map<EnergyType, Integer> cost = new EnumMap<>(EnergyType.class);
-        cost.put(EnergyType.GRASS, 1);
-        Attack attack = new Attack("Vine Whip", 10, cost, null, List.of(), DamageType.NORMAL);
+        Map<EnergyTypeEnum, Integer> cost = new EnumMap<>(EnergyTypeEnum.class);
+        cost.put(EnergyTypeEnum.GRASS, 1);
+        Attack attack = new Attack("Vine Whip", 10, cost, null, List.of(), DamageTypeEnum.NORMAL);
         return AttackContext.builder()
             .attacker(attacker)
             .attack(attack)

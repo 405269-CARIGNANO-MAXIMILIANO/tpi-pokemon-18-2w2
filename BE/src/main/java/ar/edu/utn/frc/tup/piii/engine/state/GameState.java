@@ -2,7 +2,7 @@ package ar.edu.utn.frc.tup.piii.engine.state;
 
 import ar.edu.utn.frc.tup.piii.engine.chain.DamageModifier;
 import ar.edu.utn.frc.tup.piii.engine.model.card.PokemonCard;
-import ar.edu.utn.frc.tup.piii.engine.state.turn.TurnPhaseType;
+import ar.edu.utn.frc.tup.piii.enums.TurnPhaseTypeEnum;
 
 import java.util.List;
 import java.util.Optional;
@@ -21,7 +21,7 @@ public interface GameState {
         throw new UnsupportedOperationException("findPokemonById not implemented for " + getClass().getSimpleName());
     }
 
-    default TurnPhaseType getCurrentPhase() {
+    default TurnPhaseTypeEnum getCurrentPhase() {
         throw new UnsupportedOperationException("getCurrentPhase not implemented for " + getClass().getSimpleName());
     }
 

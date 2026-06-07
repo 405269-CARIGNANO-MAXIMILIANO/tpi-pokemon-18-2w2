@@ -3,7 +3,7 @@ package ar.edu.utn.frc.tup.piii.services;
 import ar.edu.utn.frc.tup.piii.dtos.common.EventBatchItem;
 import ar.edu.utn.frc.tup.piii.entities.GameEventEntity;
 import ar.edu.utn.frc.tup.piii.entities.StateSnapshotEntity;
-import ar.edu.utn.frc.tup.piii.engine.observer.events.EventType;
+import ar.edu.utn.frc.tup.piii.enums.EventTypeEnum;
 import ar.edu.utn.frc.tup.piii.repositories.GameEventRepository;
 import ar.edu.utn.frc.tup.piii.repositories.StateSnapshotJpaRepository;
 import com.fasterxml.jackson.core.JsonProcessingException;
@@ -29,7 +29,7 @@ import java.util.concurrent.locks.ReentrantLock;
 @Slf4j
 @Service
 @RequiredArgsConstructor
-public class EventStore {
+public class EventStoreService {
 
     private final GameEventRepository gameEventRepository;
     private final StateSnapshotJpaRepository snapshotRepository;
@@ -37,7 +37,7 @@ public class EventStore {
 
     private final ConcurrentHashMap<UUID, ReentrantLock> gameLocks = new ConcurrentHashMap<>();
 
-    public GameEventEntity appendEvent(UUID gameId, EventType eventType, Object payloadObj) {
+    public GameEventEntity appendEvent(UUID gameId, EventTypeEnum eventType, Object payloadObj) {
         ReentrantLock lock = gameLocks.computeIfAbsent(gameId, id -> new ReentrantLock());
         lock.lock();
         try {
@@ -106,6 +106,13 @@ public class EventStore {
         } finally {
             lock.unlock();
         }
+    }
+
+    public Integer getLastSequenceNumber(UUID gameId) {
+        return gameEventRepository
+            .findTopByGameIdOrderBySequenceNumberDesc(gameId)
+            .map(e -> e.getSequenceNumber())
+            .orElse(0);
     }
 
     private String toJson(Object obj) {

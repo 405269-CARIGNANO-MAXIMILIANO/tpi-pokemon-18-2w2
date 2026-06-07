@@ -1,8 +1,8 @@
 package ar.edu.utn.frc.tup.piii.engine;
 
 import ar.edu.utn.frc.tup.piii.engine.model.StackableStatus;
-import ar.edu.utn.frc.tup.piii.engine.model.StatusEffect;
 import ar.edu.utn.frc.tup.piii.engine.model.card.PokemonCard;
+import ar.edu.utn.frc.tup.piii.enums.StatusEffectEnum;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.stereotype.Component;
 
@@ -16,18 +16,11 @@ import java.util.List;
 @Slf4j
 public class StackableStatusHandler {
 
-    /**
-     * Returns true if newEffect can stack with whatever the pokemon already has.
-     * BURNED and POISONED can always coexist with any other effect.
-     */
-    public boolean canStackWith(StatusEffect existing, StatusEffect newEffect) {
+    public boolean canStackWith(StatusEffectEnum existing, StatusEffectEnum newEffect) {
         return StackableStatus.isStackable(newEffect);
     }
 
-    /**
-     * Applies a stackable effect. Returns false if the pokemon already has it.
-     */
-    public boolean applyStackableEffect(PokemonCard pokemon, StatusEffect effect) {
+    public boolean applyStackableEffect(PokemonCard pokemon, StatusEffectEnum effect) {
         if (!StackableStatus.isStackable(effect)) {
             throw new IllegalArgumentException(
                     effect + " no es stackeable. Usá applyExclusiveStatus().");
@@ -46,10 +39,7 @@ public class StackableStatusHandler {
         return true;
     }
 
-    /**
-     * Removes one stackable effect without affecting the other.
-     */
-    public boolean removeStackableEffect(PokemonCard pokemon, StatusEffect effect) {
+    public boolean removeStackableEffect(PokemonCard pokemon, StatusEffectEnum effect) {
         StackableStatus stackable = toStackable(effect);
         boolean removed = pokemon.getStackableStatuses().remove(stackable);
         if (removed) {
@@ -71,7 +61,7 @@ public class StackableStatusHandler {
         return pokemon.getStackableStatuses().contains(StackableStatus.POISONED);
     }
 
-    private StackableStatus toStackable(StatusEffect effect) {
+    private StackableStatus toStackable(StatusEffectEnum effect) {
         return switch (effect) {
             case BURNED   -> StackableStatus.BURNED;
             case POISONED -> StackableStatus.POISONED;

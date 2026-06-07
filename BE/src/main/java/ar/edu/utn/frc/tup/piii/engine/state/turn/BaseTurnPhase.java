@@ -1,6 +1,8 @@
 package ar.edu.utn.frc.tup.piii.engine.state.turn;
 
 import ar.edu.utn.frc.tup.piii.engine.state.GameState;
+import ar.edu.utn.frc.tup.piii.enums.ActionTypeEnum;
+import ar.edu.utn.frc.tup.piii.enums.TurnPhaseTypeEnum;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
@@ -11,7 +13,7 @@ import java.util.Set;
  *
  * Provides:
  * - Standard transition logging in onEnter/onExit
- * - Default canTransitionTo using the TurnPhaseType transition table
+ * - Default canTransitionTo using the TurnPhaseTypeEnum transition table
  * - Common validateState/validateAction helpers
  */
 public abstract class BaseTurnPhase implements TurnPhase {
@@ -46,10 +48,10 @@ public abstract class BaseTurnPhase implements TurnPhase {
     public abstract PhaseResult handleAction(GameState state, PlayerAction action);
 
     @Override
-    public abstract Set<ActionType> getValidActions(GameState state);
+    public abstract Set<ActionTypeEnum> getValidActions(GameState state);
 
     @Override
-    public abstract TurnPhaseType getPhaseType();
+    public abstract TurnPhaseTypeEnum getPhaseType();
 
     protected void validateState(GameState state) {
         if (state == null) {

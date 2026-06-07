@@ -3,12 +3,12 @@ package ar.edu.utn.frc.tup.piii.engine.chain.handlers;
 import ar.edu.utn.frc.tup.piii.engine.chain.AttackContext;
 import ar.edu.utn.frc.tup.piii.engine.chain.AttackPipelineException;
 import ar.edu.utn.frc.tup.piii.engine.model.card.Attack;
-import ar.edu.utn.frc.tup.piii.engine.model.card.CardType;
-import ar.edu.utn.frc.tup.piii.engine.model.card.DamageType;
-import ar.edu.utn.frc.tup.piii.engine.model.card.EnergyType;
 import ar.edu.utn.frc.tup.piii.engine.model.card.PokemonCard;
 import ar.edu.utn.frc.tup.piii.engine.model.card.PokemonStage;
 import ar.edu.utn.frc.tup.piii.engine.state.GameState;
+import ar.edu.utn.frc.tup.piii.enums.CardTypeEnum;
+import ar.edu.utn.frc.tup.piii.enums.DamageTypeEnum;
+import ar.edu.utn.frc.tup.piii.enums.EnergyTypeEnum;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
@@ -43,8 +43,8 @@ class SelectionHandlerTest {
 
     @Test
     void noExplicitTarget_usesOpponentActivePokemon() {
-        PokemonCard attacker = pokemon(ATTACKER_ID, CardType.FIRE);
-        PokemonCard opponent = pokemon(DEFENDER_ID, CardType.WATER);
+        PokemonCard attacker = pokemon(ATTACKER_ID, CardTypeEnum.FIRE);
+        PokemonCard opponent = pokemon(DEFENDER_ID, CardTypeEnum.WATER);
         AttackContext ctx = contextWithoutDefender(attacker, gameState);
 
         when(gameState.getOpponentActivePokemon(attacker)).thenReturn(Optional.of(opponent));
@@ -56,8 +56,8 @@ class SelectionHandlerTest {
 
     @Test
     void explicitTarget_validatesIsInPlay() {
-        PokemonCard attacker = pokemon(ATTACKER_ID, CardType.FIRE);
-        PokemonCard defender = pokemon(DEFENDER_ID, CardType.WATER);
+        PokemonCard attacker = pokemon(ATTACKER_ID, CardTypeEnum.FIRE);
+        PokemonCard defender = pokemon(DEFENDER_ID, CardTypeEnum.WATER);
         AttackContext ctx = contextWithDefender(attacker, defender, gameState);
 
         when(gameState.findPokemonById(DEFENDER_ID)).thenReturn(Optional.of(defender));
@@ -69,8 +69,8 @@ class SelectionHandlerTest {
 
     @Test
     void explicitTarget_notInPlay_throwsException() {
-        PokemonCard attacker = pokemon(ATTACKER_ID, CardType.FIRE);
-        PokemonCard defender = pokemon(DEFENDER_ID, CardType.WATER);
+        PokemonCard attacker = pokemon(ATTACKER_ID, CardTypeEnum.FIRE);
+        PokemonCard defender = pokemon(DEFENDER_ID, CardTypeEnum.WATER);
         AttackContext ctx = contextWithDefender(attacker, defender, gameState);
 
         when(gameState.findPokemonById(DEFENDER_ID)).thenReturn(Optional.empty());
@@ -82,7 +82,7 @@ class SelectionHandlerTest {
 
     @Test
     void noActivePokemon_throwsException() {
-        PokemonCard attacker = pokemon(ATTACKER_ID, CardType.FIRE);
+        PokemonCard attacker = pokemon(ATTACKER_ID, CardTypeEnum.FIRE);
         AttackContext ctx = contextWithoutDefender(attacker, gameState);
 
         when(gameState.getOpponentActivePokemon(attacker)).thenReturn(Optional.empty());
@@ -94,16 +94,16 @@ class SelectionHandlerTest {
 
     // ── helpers ───────────────────────────────────────────────────────────────
 
-    private PokemonCard pokemon(UUID id, CardType type) {
+    private PokemonCard pokemon(UUID id, CardTypeEnum type) {
         return new PokemonCard(
             id.toString(), "Pokemon-" + id, type, List.of(), false,
             60, List.of(), null, null, PokemonStage.BASIC);
     }
 
     private Attack attack() {
-        Map<EnergyType, Integer> cost = new EnumMap<>(EnergyType.class);
-        cost.put(EnergyType.FIRE, 1);
-        return new Attack("Ember", 30, cost, null, List.of(), DamageType.NORMAL);
+        Map<EnergyTypeEnum, Integer> cost = new EnumMap<>(EnergyTypeEnum.class);
+        cost.put(EnergyTypeEnum.FIRE, 1);
+        return new Attack("Ember", 30, cost, null, List.of(), DamageTypeEnum.NORMAL);
     }
 
     private AttackContext contextWithoutDefender(PokemonCard attacker, GameState gs) {

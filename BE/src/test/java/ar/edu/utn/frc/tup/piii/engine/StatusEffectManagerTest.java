@@ -1,9 +1,9 @@
 package ar.edu.utn.frc.tup.piii.engine;
 
-import ar.edu.utn.frc.tup.piii.engine.coin.CoinResult;
-import ar.edu.utn.frc.tup.piii.engine.model.StatusEffect;
+import ar.edu.utn.frc.tup.piii.enums.CardTypeEnum;
+import ar.edu.utn.frc.tup.piii.enums.CoinResultEnum;
+import ar.edu.utn.frc.tup.piii.enums.StatusEffectEnum;
 import ar.edu.utn.frc.tup.piii.engine.model.StatusEffectResult;
-import ar.edu.utn.frc.tup.piii.engine.model.card.CardType;
 import ar.edu.utn.frc.tup.piii.engine.model.card.PokemonCard;
 import ar.edu.utn.frc.tup.piii.engine.model.card.PokemonStage;
 import org.junit.jupiter.api.BeforeEach;
@@ -42,30 +42,30 @@ class StatusEffectManagerTest {
     @Test
     void asleepReplacedByConfused() {
         PokemonCard p = mockPokemon();
-        manager.addStatusEffect(p, StatusEffect.ASLEEP);
-        manager.addStatusEffect(p, StatusEffect.CONFUSED);
+        manager.addStatusEffect(p, StatusEffectEnum.ASLEEP);
+        manager.addStatusEffect(p, StatusEffectEnum.CONFUSED);
 
-        assertEquals(StatusEffect.CONFUSED, p.getPrimaryStatus());
+        assertEquals(StatusEffectEnum.CONFUSED, p.getPrimaryStatus());
     }
 
     @Test
     void confusedReplacedByParalyzed() {
         PokemonCard p = mockPokemon();
-        manager.addStatusEffect(p, StatusEffect.CONFUSED);
-        manager.addStatusEffect(p, StatusEffect.PARALYZED);
+        manager.addStatusEffect(p, StatusEffectEnum.CONFUSED);
+        manager.addStatusEffect(p, StatusEffectEnum.PARALYZED);
 
-        assertEquals(StatusEffect.PARALYZED, p.getPrimaryStatus());
-        assertFalse(manager.getStatusEffects(p).contains(StatusEffect.CONFUSED));
+        assertEquals(StatusEffectEnum.PARALYZED, p.getPrimaryStatus());
+        assertFalse(manager.getStatusEffects(p).contains(StatusEffectEnum.CONFUSED));
     }
 
     @Test
     void applyingSameStatusTwice_noChange() {
         PokemonCard p = mockPokemon();
-        manager.addStatusEffect(p, StatusEffect.ASLEEP);
-        boolean result = manager.addStatusEffect(p, StatusEffect.ASLEEP);
+        manager.addStatusEffect(p, StatusEffectEnum.ASLEEP);
+        boolean result = manager.addStatusEffect(p, StatusEffectEnum.ASLEEP);
 
         assertFalse(result);
-        assertEquals(StatusEffect.ASLEEP, p.getPrimaryStatus());
+        assertEquals(StatusEffectEnum.ASLEEP, p.getPrimaryStatus());
     }
 
     // ── PTCG-49: Stacking ────────────────────────────────────────
@@ -73,33 +73,33 @@ class StatusEffectManagerTest {
     @Test
     void burnedAndPoisoned_bothActive() {
         PokemonCard p = mockPokemon();
-        manager.addStatusEffect(p, StatusEffect.BURNED);
-        manager.addStatusEffect(p, StatusEffect.POISONED);
+        manager.addStatusEffect(p, StatusEffectEnum.BURNED);
+        manager.addStatusEffect(p, StatusEffectEnum.POISONED);
 
-        Set<StatusEffect> effects = manager.getStatusEffects(p);
-        assertTrue(effects.contains(StatusEffect.BURNED));
-        assertTrue(effects.contains(StatusEffect.POISONED));
+        Set<StatusEffectEnum> effects = manager.getStatusEffects(p);
+        assertTrue(effects.contains(StatusEffectEnum.BURNED));
+        assertTrue(effects.contains(StatusEffectEnum.POISONED));
     }
 
     @Test
     void poisonedThenAsleep_bothActive() {
         PokemonCard p = mockPokemon();
-        manager.addStatusEffect(p, StatusEffect.POISONED);
-        manager.addStatusEffect(p, StatusEffect.ASLEEP);
+        manager.addStatusEffect(p, StatusEffectEnum.POISONED);
+        manager.addStatusEffect(p, StatusEffectEnum.ASLEEP);
 
-        assertEquals(StatusEffect.ASLEEP, p.getPrimaryStatus());
-        assertTrue(manager.getStatusEffects(p).contains(StatusEffect.POISONED));
+        assertEquals(StatusEffectEnum.ASLEEP, p.getPrimaryStatus());
+        assertTrue(manager.getStatusEffects(p).contains(StatusEffectEnum.POISONED));
     }
 
     @Test
     void removingBurned_doesNotAffectPoisoned() {
         PokemonCard p = mockPokemon();
-        manager.addStatusEffect(p, StatusEffect.BURNED);
-        manager.addStatusEffect(p, StatusEffect.POISONED);
-        manager.removeStatusEffect(p, StatusEffect.BURNED);
+        manager.addStatusEffect(p, StatusEffectEnum.BURNED);
+        manager.addStatusEffect(p, StatusEffectEnum.POISONED);
+        manager.removeStatusEffect(p, StatusEffectEnum.BURNED);
 
-        assertFalse(manager.getStatusEffects(p).contains(StatusEffect.BURNED));
-        assertTrue(manager.getStatusEffects(p).contains(StatusEffect.POISONED));
+        assertFalse(manager.getStatusEffects(p).contains(StatusEffectEnum.BURNED));
+        assertTrue(manager.getStatusEffects(p).contains(StatusEffectEnum.POISONED));
     }
 
     // ── PTCG-47: Between-turns processing ────────────────────────
@@ -107,7 +107,7 @@ class StatusEffectManagerTest {
     @Test
     void poisoned_adds1CounterPerTurn() {
         PokemonCard p = mockPokemon();
-        manager.addStatusEffect(p, StatusEffect.POISONED);
+        manager.addStatusEffect(p, StatusEffectEnum.POISONED);
         manager.processStatusEffects(p);
 
         verify(p).addDamageCounters(1);
@@ -115,9 +115,9 @@ class StatusEffectManagerTest {
 
     @Test
     void burned_tailsAdds2Counters() {
-        when(coinToss.tossCoin()).thenReturn(CoinResult.TAILS);
+        when(coinToss.tossCoin()).thenReturn(CoinResultEnum.TAILS);
         PokemonCard p = mockPokemon();
-        manager.addStatusEffect(p, StatusEffect.BURNED);
+        manager.addStatusEffect(p, StatusEffectEnum.BURNED);
         manager.processStatusEffects(p);
 
         verify(p).addDamageCounters(2);
@@ -125,9 +125,9 @@ class StatusEffectManagerTest {
 
     @Test
     void burned_headsNoDamage() {
-        when(coinToss.tossCoin()).thenReturn(CoinResult.HEADS);
+        when(coinToss.tossCoin()).thenReturn(CoinResultEnum.HEADS);
         PokemonCard p = mockPokemon();
-        manager.addStatusEffect(p, StatusEffect.BURNED);
+        manager.addStatusEffect(p, StatusEffectEnum.BURNED);
         manager.processStatusEffects(p);
 
         verify(p, never()).addDamageCounters(anyInt());
@@ -135,84 +135,84 @@ class StatusEffectManagerTest {
 
     @Test
     void asleep_headsWakesUp() {
-        when(coinToss.tossCoin()).thenReturn(CoinResult.HEADS);
+        when(coinToss.tossCoin()).thenReturn(CoinResultEnum.HEADS);
         PokemonCard p = mockPokemon();
-        manager.addStatusEffect(p, StatusEffect.ASLEEP);
+        manager.addStatusEffect(p, StatusEffectEnum.ASLEEP);
         manager.processStatusEffects(p);
 
-        assertEquals(StatusEffect.NONE, p.getPrimaryStatus());
+        assertEquals(StatusEffectEnum.NONE, p.getPrimaryStatus());
     }
 
     @Test
     void asleep_tailsStaysAsleep() {
-        when(coinToss.tossCoin()).thenReturn(CoinResult.TAILS);
+        when(coinToss.tossCoin()).thenReturn(CoinResultEnum.TAILS);
         PokemonCard p = mockPokemon();
-        manager.addStatusEffect(p, StatusEffect.ASLEEP);
+        manager.addStatusEffect(p, StatusEffectEnum.ASLEEP);
         manager.processStatusEffects(p);
 
-        assertEquals(StatusEffect.ASLEEP, p.getPrimaryStatus());
+        assertEquals(StatusEffectEnum.ASLEEP, p.getPrimaryStatus());
     }
 
     @Test
     void paralyzed_autoCures() {
         PokemonCard p = mockPokemon();
-        manager.addStatusEffect(p, StatusEffect.PARALYZED);
+        manager.addStatusEffect(p, StatusEffectEnum.PARALYZED);
         manager.processStatusEffects(p);
 
-        assertEquals(StatusEffect.NONE, p.getPrimaryStatus());
+        assertEquals(StatusEffectEnum.NONE, p.getPrimaryStatus());
     }
 
     @Test
     void poisonedAndBurned_totalDamage3CountersPerTurn() {
-        when(coinToss.tossCoin()).thenReturn(CoinResult.TAILS);
+        when(coinToss.tossCoin()).thenReturn(CoinResultEnum.TAILS);
         PokemonCard p = mockPokemon();
-        manager.addStatusEffect(p, StatusEffect.POISONED);
-        manager.addStatusEffect(p, StatusEffect.BURNED);
+        manager.addStatusEffect(p, StatusEffectEnum.POISONED);
+        manager.addStatusEffect(p, StatusEffectEnum.BURNED);
 
         List<StatusEffectResult> results = manager.processStatusEffects(p);
 
         int totalDamage = results.stream()
                 .mapToInt(StatusEffectResult::getDamageCountersAdded).sum();
-        assertEquals(3, totalDamage); // 1 (poison) + 2 (burn)
+        assertEquals(3, totalDamage);
     }
 
     @Test
     void clearAllStatuses_removesEverything() {
         PokemonCard p = mockPokemon();
-        manager.addStatusEffect(p, StatusEffect.ASLEEP);
-        manager.addStatusEffect(p, StatusEffect.BURNED);
-        manager.addStatusEffect(p, StatusEffect.POISONED);
+        manager.addStatusEffect(p, StatusEffectEnum.ASLEEP);
+        manager.addStatusEffect(p, StatusEffectEnum.BURNED);
+        manager.addStatusEffect(p, StatusEffectEnum.POISONED);
         manager.clearAllStatuses(p);
 
-        assertEquals(StatusEffect.NONE, p.getPrimaryStatus());
+        assertEquals(StatusEffectEnum.NONE, p.getPrimaryStatus());
         assertTrue(manager.getStatusEffects(p).isEmpty());
     }
 
     @Test
     void canAttack_falseWhenAsleep() {
         PokemonCard p = mockPokemon();
-        manager.addStatusEffect(p, StatusEffect.ASLEEP);
+        manager.addStatusEffect(p, StatusEffectEnum.ASLEEP);
         assertFalse(manager.canAttack(p));
     }
 
     @Test
     void canAttack_falseWhenParalyzed() {
         PokemonCard p = mockPokemon();
-        manager.addStatusEffect(p, StatusEffect.PARALYZED);
+        manager.addStatusEffect(p, StatusEffectEnum.PARALYZED);
         assertFalse(manager.canAttack(p));
     }
 
     @Test
     void canAttack_trueWhenConfused() {
         PokemonCard p = mockPokemon();
-        manager.addStatusEffect(p, StatusEffect.CONFUSED);
+        manager.addStatusEffect(p, StatusEffectEnum.CONFUSED);
         assertTrue(manager.canAttack(p));
     }
 
     @Test
     void canRetreat_falseWhenParalyzed() {
         PokemonCard p = mockPokemon();
-        manager.addStatusEffect(p, StatusEffect.PARALYZED);
+        manager.addStatusEffect(p, StatusEffectEnum.PARALYZED);
         assertFalse(manager.canRetreat(p));
     }
 
@@ -220,7 +220,7 @@ class StatusEffectManagerTest {
 
     private PokemonCard mockPokemon() {
         PokemonCard real = new PokemonCard(
-                "id", "TestMon", CardType.COLORLESS, List.of(), false,
+                "id", "TestMon", CardTypeEnum.COLORLESS, List.of(), false,
                 100, List.of(), null, null, PokemonStage.BASIC);
         return spy(real);
     }

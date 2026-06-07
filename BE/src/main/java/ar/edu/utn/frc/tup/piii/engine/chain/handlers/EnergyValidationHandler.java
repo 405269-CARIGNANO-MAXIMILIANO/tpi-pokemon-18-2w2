@@ -5,7 +5,7 @@ import ar.edu.utn.frc.tup.piii.engine.chain.AttackContext;
 import ar.edu.utn.frc.tup.piii.engine.chain.AttackHandler;
 import ar.edu.utn.frc.tup.piii.engine.chain.AttackPipelineException;
 import ar.edu.utn.frc.tup.piii.engine.chain.InsufficientEnergyException;
-import ar.edu.utn.frc.tup.piii.engine.model.StatusEffect;
+import ar.edu.utn.frc.tup.piii.enums.StatusEffectEnum;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Component;
 
@@ -35,8 +35,8 @@ public class EnergyValidationHandler extends AttackHandler {
                 ctx);
         }
 
-        StatusEffect status = ctx.getAttacker().getPrimaryStatus();
-        if (status == StatusEffect.PARALYZED || status == StatusEffect.ASLEEP) {
+        StatusEffectEnum status = ctx.getAttacker().getPrimaryStatus();
+        if (status == StatusEffectEnum.PARALYZED || status == StatusEffectEnum.ASLEEP) {
             throw new AttackPipelineException(
                 ctx.getAttacker().getName() + " no puede atacar: " + status, ctx);
         }

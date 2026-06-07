@@ -20,7 +20,7 @@ public class GameEngineService {
     private final VictoryConditionChecker victoryConditionChecker;
     private final TurnManager turnManager;
 
-    public GameEngine(
+    public GameEngineService(
             RuleValidator ruleValidator,
             DamageCalculator damageCalculator,
             StatusEffectManager statusEffectManager,

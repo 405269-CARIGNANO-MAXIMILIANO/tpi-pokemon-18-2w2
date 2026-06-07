@@ -1,6 +1,8 @@
 package ar.edu.utn.frc.tup.piii.engine.model.card;
 
-import ar.edu.utn.frc.tup.piii.engine.model.StatusEffect;
+import ar.edu.utn.frc.tup.piii.enums.DamageTypeEnum;
+import ar.edu.utn.frc.tup.piii.enums.EnergyTypeEnum;
+import ar.edu.utn.frc.tup.piii.enums.StatusEffectEnum;
 
 import java.util.Collections;
 import java.util.List;
@@ -11,13 +13,13 @@ public final class Attack {
 
     private final String name;
     private final int baseDamage;
-    private final Map<EnergyType, Integer> energyCost;
+    private final Map<EnergyTypeEnum, Integer> energyCost;
     private final String effect;
-    private final List<StatusEffect> specialConditions;
-    private final DamageType damageType;
+    private final List<StatusEffectEnum> specialConditions;
+    private final DamageTypeEnum damageType;
 
-    public Attack(String name, int baseDamage, Map<EnergyType, Integer> energyCost,
-                  String effect, List<StatusEffect> specialConditions, DamageType damageType) {
+    public Attack(String name, int baseDamage, Map<EnergyTypeEnum, Integer> energyCost,
+                  String effect, List<StatusEffectEnum> specialConditions, DamageTypeEnum damageType) {
         Objects.requireNonNull(name, "name must not be null");
         Objects.requireNonNull(energyCost, "energyCost must not be null");
         Objects.requireNonNull(specialConditions, "specialConditions must not be null");
@@ -35,8 +37,8 @@ public final class Attack {
 
     public String getName() { return name; }
     public int getBaseDamage() { return baseDamage; }
-    public Map<EnergyType, Integer> getEnergyCost() { return energyCost; }
+    public Map<EnergyTypeEnum, Integer> getEnergyCost() { return energyCost; }
     public String getEffect() { return effect; }
-    public List<StatusEffect> getSpecialConditions() { return specialConditions; }
-    public DamageType getDamageType() { return damageType; }
+    public List<StatusEffectEnum> getSpecialConditions() { return specialConditions; }
+    public DamageTypeEnum getDamageType() { return damageType; }
 }

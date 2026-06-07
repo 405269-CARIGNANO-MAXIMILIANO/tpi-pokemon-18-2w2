@@ -2,13 +2,12 @@ package ar.edu.utn.frc.tup.piii.engine.chain.handlers;
 
 import ar.edu.utn.frc.tup.piii.engine.CoinTossService;
 import ar.edu.utn.frc.tup.piii.engine.chain.AttackContext;
-import ar.edu.utn.frc.tup.piii.engine.coin.CoinResult;
 import ar.edu.utn.frc.tup.piii.engine.model.card.Attack;
-import ar.edu.utn.frc.tup.piii.engine.model.card.CardType;
-import ar.edu.utn.frc.tup.piii.engine.model.card.DamageType;
-import ar.edu.utn.frc.tup.piii.engine.model.card.EnergyType;
 import ar.edu.utn.frc.tup.piii.engine.model.card.PokemonCard;
 import ar.edu.utn.frc.tup.piii.engine.model.card.PokemonStage;
+import ar.edu.utn.frc.tup.piii.enums.CardTypeEnum;
+import ar.edu.utn.frc.tup.piii.enums.DamageTypeEnum;
+import ar.edu.utn.frc.tup.piii.enums.EnergyTypeEnum;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
@@ -57,9 +56,6 @@ class PreAttackHandlerTest {
 
     @Test
     void coinFlipsRecorded_whenFlipsExecuted() {
-        // This test documents the expected behavior once Attack exposes getCoinFlipCount().
-        // Currently getCoinFlipCount() always returns 0 for XY1 set cards,
-        // so we verify the step is a transparent pass-through.
         AttackContext ctx = context("Flail", 0);
 
         AttackContext result = handler.handle(ctx);
@@ -71,11 +67,11 @@ class PreAttackHandlerTest {
     // ── helpers ───────────────────────────────────────────────────────────────
 
     private AttackContext context(String attackName, int damage) {
-        Map<EnergyType, Integer> cost = new EnumMap<>(EnergyType.class);
-        cost.put(EnergyType.COLORLESS, 1);
-        Attack attack = new Attack(attackName, damage, cost, null, List.of(), DamageType.NORMAL);
+        Map<EnergyTypeEnum, Integer> cost = new EnumMap<>(EnergyTypeEnum.class);
+        cost.put(EnergyTypeEnum.COLORLESS, 1);
+        Attack attack = new Attack(attackName, damage, cost, null, List.of(), DamageTypeEnum.NORMAL);
         PokemonCard attacker = new PokemonCard(
-            "p-1", "Meowth", CardType.COLORLESS, List.of(), false,
+            "p-1", "Meowth", CardTypeEnum.COLORLESS, List.of(), false,
             60, List.of(), null, null, PokemonStage.BASIC);
 
         return AttackContext.builder()
