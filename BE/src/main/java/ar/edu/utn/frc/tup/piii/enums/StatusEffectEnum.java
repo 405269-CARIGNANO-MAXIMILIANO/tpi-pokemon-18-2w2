@@ -1,6 +1,6 @@
 package ar.edu.utn.frc.tup.piii.engine.model;
 
-public enum StatusEffect {
+public enum StatusEffectEnum {
     POISONED,
     BURNED,
     PARALYZED,

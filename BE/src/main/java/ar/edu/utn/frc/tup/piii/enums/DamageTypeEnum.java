@@ -1,6 +1,6 @@
 package ar.edu.utn.frc.tup.piii.engine.model.card;
 
-public enum DamageType {
+public enum DamageTypeEnum {
     NORMAL,
     FIXED,
     SPREAD

@@ -1,6 +1,6 @@
 package ar.edu.utn.frc.tup.piii.engine.model.card;
 
-public enum CardType {
+public enum CardTypeEnum {
     FIRE,
     WATER,
     GRASS,
