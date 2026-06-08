@@ -1,6 +1,6 @@
 package ar.edu.utn.frc.tup.piii.services;
 
-import ar.edu.utn.frc.tup.piii.engine.observer.GameEventPublisher;
+import ar.edu.utn.frc.tup.piii.engine.observer.GameEventPublisherInterface;
 import ar.edu.utn.frc.tup.piii.engine.observer.events.AttackEvent;
 import ar.edu.utn.frc.tup.piii.engine.observer.events.DrawCardEvent;
 import ar.edu.utn.frc.tup.piii.engine.observer.events.GameEndEvent;
@@ -13,9 +13,9 @@ import org.springframework.stereotype.Service;
 
 @Service
 @RequiredArgsConstructor
-public class GameEventPublisherService implements GameEventPublisher {
+public class GameEventPublisherService implements GameEventPublisherInterface {
 
-    private final EventStore eventStore;
+    private final EventStoreService eventStore;
 
     @Override
     public void publish(DrawCardEvent event) {

@@ -11,7 +11,7 @@ import org.springframework.stereotype.Component;
 public class RuleValidator {
 
     private final EnergyValidator energyValidator;
-    private final StatusEffectManager statusEffectManager;
+    private final StatusEffectManagerService statusEffectManager;
 
     public ValidationResult validateAttack(PokemonCard attacker, Attack attack) {
         if (!statusEffectManager.canAttack(attacker)) {

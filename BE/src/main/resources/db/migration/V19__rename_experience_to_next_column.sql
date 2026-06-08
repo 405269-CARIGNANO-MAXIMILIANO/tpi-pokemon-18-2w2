@@ -1,0 +1,1 @@
+ALTER TABLE player_progress RENAME COLUMN experience_to_next_level TO experience_to_next;

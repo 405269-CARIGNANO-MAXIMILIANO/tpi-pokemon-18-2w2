@@ -4,6 +4,7 @@ import ar.edu.utn.frc.tup.piii.dtos.external.PokemonTcgApiResponseDto;
 import ar.edu.utn.frc.tup.piii.dtos.external.PokemonTcgCardDto;
 import ar.edu.utn.frc.tup.piii.dtos.external.SetData;
 import com.fasterxml.jackson.annotation.JsonIgnoreProperties;
+import lombok.extern.slf4j.Slf4j;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.http.client.JdkClientHttpRequestFactory;
 import org.springframework.retry.annotation.Backoff;
@@ -17,6 +18,7 @@ import java.net.http.HttpClient;
 import java.time.Duration;
 import java.util.List;
 
+@Slf4j
 @Component
 class PokemonTCGApiCaller {
 
@@ -48,8 +50,11 @@ class PokemonTCGApiCaller {
         var response = restClient.get()
                 .uri("/cards/{id}", cardId)
                 .retrieve()
-                .body(SingleCardResponse.class);
-        return response != null ? response.data() : null;
+                .toEntity(SingleCardResponse.class);
+        String etag = response.getHeaders().getETag();
+        log.info("[ETag probe] card={} etag={} cache-control={}",
+                cardId, etag, response.getHeaders().getCacheControl());
+        return response.getBody() != null ? response.getBody().data() : null;
     }
 
     @Retryable(
