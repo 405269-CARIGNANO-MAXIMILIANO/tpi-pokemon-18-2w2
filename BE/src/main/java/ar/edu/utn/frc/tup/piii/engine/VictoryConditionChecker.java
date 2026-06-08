@@ -5,7 +5,7 @@ import ar.edu.utn.frc.tup.piii.engine.model.card.Card;
 import ar.edu.utn.frc.tup.piii.engine.model.card.PokemonCard;
 import ar.edu.utn.frc.tup.piii.enums.EventTypeEnum;
 import ar.edu.utn.frc.tup.piii.enums.VictoryReasonEnum;
-import ar.edu.utn.frc.tup.piii.services.EventStore;
+import ar.edu.utn.frc.tup.piii.services.EventStoreService;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.stereotype.Component;
@@ -19,7 +19,7 @@ import java.util.UUID;
 @Slf4j
 public class VictoryConditionChecker {
 
-    private final EventStore eventStore;
+    private final EventStoreService eventStore;
 
     private static final int POINTS_TO_WIN = 3;
 

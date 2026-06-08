@@ -8,7 +8,7 @@ import org.springframework.stereotype.Service;
  * This is the only entry point for game logic. Services must call this class,
  * never the individual engine components directly.
  *
- * Coordinates: RuleValidator, DamageCalculator, StatusEffectManager,
+ * Coordinates: RuleValidator, DamageCalculator, StatusEffectManagerService,
  * VictoryConditionChecker, and TurnManager.
  */
 @Service
@@ -16,14 +16,14 @@ public class GameEngineService {
 
     private final RuleValidator ruleValidator;
     private final DamageCalculator damageCalculator;
-    private final StatusEffectManager statusEffectManager;
+    private final StatusEffectManagerService statusEffectManager;
     private final VictoryConditionChecker victoryConditionChecker;
     private final TurnManager turnManager;
 
     public GameEngineService(
             RuleValidator ruleValidator,
             DamageCalculator damageCalculator,
-            StatusEffectManager statusEffectManager,
+            StatusEffectManagerService statusEffectManager,
             VictoryConditionChecker victoryConditionChecker,
             TurnManager turnManager) {
         this.ruleValidator = ruleValidator;

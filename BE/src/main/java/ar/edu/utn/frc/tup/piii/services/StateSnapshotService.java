@@ -40,7 +40,7 @@ public class StateSnapshotService {
 
     private final StateSnapshotJpaRepository repository;
     private final ObjectMapper objectMapper;
-    private final EventStore eventStore;
+    private final EventStoreService eventStore;
 
     @Transactional
     public StateSnapshotResponseDto saveSnapshot(UUID gameId, JsonNode gameState, Integer sequenceNumber) {

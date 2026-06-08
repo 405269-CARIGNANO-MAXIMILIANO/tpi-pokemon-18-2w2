@@ -1,7 +1,7 @@
 package ar.edu.utn.frc.tup.piii;
 
 import ar.edu.utn.frc.tup.piii.engine.RuleValidator;
-import ar.edu.utn.frc.tup.piii.engine.StatusEffectManager;
+import ar.edu.utn.frc.tup.piii.engine.StatusEffectManagerService;
 import ar.edu.utn.frc.tup.piii.engine.VictoryConditionChecker;
 import ar.edu.utn.frc.tup.piii.engine.model.ValidationResult;
 import ar.edu.utn.frc.tup.piii.engine.model.VictoryResult;
@@ -16,7 +16,7 @@ import ar.edu.utn.frc.tup.piii.enums.EnergyTypeEnum;
 import ar.edu.utn.frc.tup.piii.enums.EventTypeEnum;
 import ar.edu.utn.frc.tup.piii.enums.StatusEffectEnum;
 import ar.edu.utn.frc.tup.piii.enums.VictoryReasonEnum;
-import ar.edu.utn.frc.tup.piii.services.EventStore;
+import ar.edu.utn.frc.tup.piii.services.EventStoreService;
 import ar.edu.utn.frc.tup.piii.services.StateSnapshotService;
 import com.fasterxml.jackson.databind.node.JsonNodeFactory;
 import com.fasterxml.jackson.databind.node.ObjectNode;
@@ -49,7 +49,7 @@ import static org.assertj.core.api.Assertions.assertThat;
 class GameEngineIntegrationTest {
 
     @Autowired
-    private EventStore eventStore;
+    private EventStoreService eventStore;
 
     @Autowired
     private StateSnapshotService stateSnapshotService;
@@ -61,7 +61,7 @@ class GameEngineIntegrationTest {
     private VictoryConditionChecker victoryConditionChecker;
 
     @Autowired
-    private StatusEffectManager statusEffectManager;
+    private StatusEffectManagerService statusEffectManager;
 
     private UUID gameId;
     private UUID player1Id;

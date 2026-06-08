@@ -22,19 +22,19 @@ import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 import static org.mockito.ArgumentMatchers.anyInt;
 
-class StatusEffectManagerTest {
+class StatusEffectManagerServiceTest {
 
     private CoinTossService coinToss;
     private ExclusiveStatusHandler exclusiveHandler;
     private StackableStatusHandler stackableHandler;
-    private StatusEffectManager manager;
+    private StatusEffectManagerService manager;
 
     @BeforeEach
     void setUp() {
         coinToss = mock(CoinTossService.class);
         exclusiveHandler = new ExclusiveStatusHandler();
         stackableHandler = new StackableStatusHandler();
-        manager = new StatusEffectManager(coinToss, exclusiveHandler, stackableHandler);
+        manager = new StatusEffectManagerService(coinToss, exclusiveHandler, stackableHandler);
     }
 
     // ── PTCG-48: Exclusivity ──────────────────────────────────────
