@@ -3,6 +3,8 @@ package ar.edu.utn.frc.tup.piii.engine;
 import ar.edu.utn.frc.tup.piii.enums.CardTypeEnum;
 import ar.edu.utn.frc.tup.piii.enums.CoinResultEnum;
 import ar.edu.utn.frc.tup.piii.enums.StatusEffectEnum;
+import ar.edu.utn.frc.tup.piii.services.CoinTossService;
+import ar.edu.utn.frc.tup.piii.services.StatusEffectManagerService;
 import ar.edu.utn.frc.tup.piii.engine.model.StatusEffectResult;
 import ar.edu.utn.frc.tup.piii.engine.model.card.PokemonCard;
 import ar.edu.utn.frc.tup.piii.engine.model.card.PokemonStage;

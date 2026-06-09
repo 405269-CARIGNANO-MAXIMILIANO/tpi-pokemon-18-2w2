@@ -1,4 +1,4 @@
-package ar.edu.utn.frc.tup.piii.engine;
+package ar.edu.utn.frc.tup.piii.services;
 
 import ar.edu.utn.frc.tup.piii.engine.model.DistributionStats;
 import ar.edu.utn.frc.tup.piii.enums.CoinResultEnum;

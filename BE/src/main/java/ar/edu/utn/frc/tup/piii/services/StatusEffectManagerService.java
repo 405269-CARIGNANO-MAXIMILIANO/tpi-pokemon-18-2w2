@@ -1,5 +1,7 @@
-package ar.edu.utn.frc.tup.piii.engine;
+package ar.edu.utn.frc.tup.piii.services;
 
+import ar.edu.utn.frc.tup.piii.engine.ExclusiveStatusHandler;
+import ar.edu.utn.frc.tup.piii.engine.StackableStatusHandler;
 import ar.edu.utn.frc.tup.piii.engine.model.StackableStatus;
 import ar.edu.utn.frc.tup.piii.engine.model.StatusEffectResult;
 import ar.edu.utn.frc.tup.piii.engine.model.card.PokemonCard;

@@ -1,4 +1,4 @@
-package ar.edu.utn.frc.tup.piii.config;
+package ar.edu.utn.frc.tup.piii.configs;
 
 import org.flywaydb.core.Flyway;
 import org.flywaydb.core.api.exception.FlywayValidateException;

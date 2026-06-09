@@ -3,6 +3,7 @@ package ar.edu.utn.frc.tup.piii.engine;
 import ar.edu.utn.frc.tup.piii.engine.model.ValidationResult;
 import ar.edu.utn.frc.tup.piii.engine.model.card.Attack;
 import ar.edu.utn.frc.tup.piii.engine.model.card.PokemonCard;
+import ar.edu.utn.frc.tup.piii.services.StatusEffectManagerService;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Component;
 
