@@ -1,6 +1,6 @@
 package ar.edu.utn.frc.tup.piii.engine.chain.handlers;
 
-import ar.edu.utn.frc.tup.piii.engine.CoinTossService;
+import ar.edu.utn.frc.tup.piii.services.CoinTossService;
 import ar.edu.utn.frc.tup.piii.engine.chain.AttackContext;
 import ar.edu.utn.frc.tup.piii.engine.model.card.Attack;
 import ar.edu.utn.frc.tup.piii.engine.model.card.PokemonCard;

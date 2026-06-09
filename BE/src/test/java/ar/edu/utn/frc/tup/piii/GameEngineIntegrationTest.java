@@ -1,7 +1,7 @@
 package ar.edu.utn.frc.tup.piii;
 
 import ar.edu.utn.frc.tup.piii.engine.RuleValidator;
-import ar.edu.utn.frc.tup.piii.engine.StatusEffectManagerService;
+import ar.edu.utn.frc.tup.piii.services.StatusEffectManagerService;
 import ar.edu.utn.frc.tup.piii.engine.VictoryConditionChecker;
 import ar.edu.utn.frc.tup.piii.engine.model.ValidationResult;
 import ar.edu.utn.frc.tup.piii.engine.model.VictoryResult;

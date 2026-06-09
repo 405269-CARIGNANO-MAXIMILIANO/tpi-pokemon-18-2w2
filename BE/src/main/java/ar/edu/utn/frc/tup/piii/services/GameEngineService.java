@@ -1,6 +1,11 @@
-package ar.edu.utn.frc.tup.piii.engine;
+package ar.edu.utn.frc.tup.piii.services;
 
 import org.springframework.stereotype.Service;
+
+import ar.edu.utn.frc.tup.piii.engine.DamageCalculator;
+import ar.edu.utn.frc.tup.piii.engine.RuleValidator;
+import ar.edu.utn.frc.tup.piii.engine.TurnManager;
+import ar.edu.utn.frc.tup.piii.engine.VictoryConditionChecker;
 
 /**
  * Facade for the entire Game Engine.

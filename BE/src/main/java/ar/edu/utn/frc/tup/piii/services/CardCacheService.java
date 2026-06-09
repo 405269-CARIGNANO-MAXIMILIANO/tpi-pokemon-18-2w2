@@ -115,6 +115,7 @@ public class CardCacheService {
             entity.setCardId(card.id());
             entity.setCardData(objectMapper.writeValueAsString(card));
             entity.setCachedAt(LocalDateTime.now());
+            entity.setExpiresAt(LocalDateTime.now().plusHours(24));
             return entity;
         } catch (JsonProcessingException ex) {
             throw new IllegalStateException("Failed to serialize card with id=" + card.id(), ex);
