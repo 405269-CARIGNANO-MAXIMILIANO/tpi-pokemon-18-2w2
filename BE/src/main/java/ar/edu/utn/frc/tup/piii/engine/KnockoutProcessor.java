@@ -1,0 +1,89 @@
+package ar.edu.utn.frc.tup.piii.engine;
+
+import ar.edu.utn.frc.tup.piii.engine.model.KnockoutResult;
+import ar.edu.utn.frc.tup.piii.engine.model.VictoryResult;
+import ar.edu.utn.frc.tup.piii.engine.model.card.PokemonCard;
+import ar.edu.utn.frc.tup.piii.engine.observer.events.KnockoutEvent;
+import ar.edu.utn.frc.tup.piii.engine.observer.events.PrizeCardTakenEvent;
+import ar.edu.utn.frc.tup.piii.engine.state.GameState;
+import ar.edu.utn.frc.tup.piii.enums.EventTypeEnum;
+import ar.edu.utn.frc.tup.piii.services.EventStoreService;
+import lombok.RequiredArgsConstructor;
+import lombok.extern.slf4j.Slf4j;
+import org.springframework.stereotype.Component;
+
+import java.util.Optional;
+import java.util.UUID;
+
+@Component
+@RequiredArgsConstructor
+@Slf4j
+public class KnockoutProcessor {
+
+    private final VictoryConditionChecker victoryChecker;
+    private final EventStoreService eventStore;
+
+    public KnockoutResult process(GameState state, PokemonCard defeated, UUID ownerId, UUID opponentId, UUID gameId) {
+        discardAttachedCards(defeated, state);
+
+        int prizeCardsGranted = grantPrizeCards(opponentId, defeated, state);
+
+        eventStore.appendEvent(gameId, EventTypeEnum.PRIZE_CARD_TAKEN,
+                PrizeCardTakenEvent.builder()
+                        .playerId(opponentId)
+                        .prizeCardsTaken(prizeCardsGranted)
+                        .prizeCardsRemaining(state.getPrizeCards(opponentId).size())
+                        .build());
+
+        boolean needsReplacement = requireReplacement(ownerId, state);
+
+        Optional<VictoryResult> victory = victoryChecker.check(
+                0, 0,
+                false, !needsReplacement,
+                false,
+                state.getPrizeCards(opponentId),
+                state.getPrizeCards(ownerId),
+                gameId, opponentId, ownerId);
+
+        eventStore.appendEvent(gameId, EventTypeEnum.KNOCKOUT_PROCESSED,
+                KnockoutEvent.builder()
+                        .knockedOutPokemonId(defeated.getId())
+                        .knockedOutPokemonName(defeated.getName())
+                        .ownerId(ownerId)
+                        .prizeCardsTaken(prizeCardsGranted)
+                        .build());
+
+        log.info("KO procesado — Pokémon: {}, dueño: {}, premios: {}, reemplazo: {}, fin: {}",
+                defeated.getName(), ownerId, prizeCardsGranted, needsReplacement, victory.isPresent());
+
+        return KnockoutResult.builder()
+                .defeatedPokemon(defeated)
+                .ownerId(ownerId)
+                .opponentId(opponentId)
+                .prizeCardsGranted(prizeCardsGranted)
+                .replacementRequired(needsReplacement)
+                .gameEnded(victory.isPresent())
+                .victoryResult(victory.orElse(null))
+                .build();
+    }
+
+    public boolean isKnockedOut(PokemonCard pokemon) {
+        return pokemon.getEffectiveHp() <= 0;
+    }
+
+    public void discardAttachedCards(PokemonCard pokemon, GameState state) {
+        pokemon.getAttachedEnergies().forEach(state::discardCard);
+    }
+
+    public int grantPrizeCards(UUID opponentId, PokemonCard defeated, GameState state) {
+        int count = defeated.isEx() ? 2 : 1;
+        for (int i = 0; i < count; i++) {
+            state.takePrizeCard(opponentId);
+        }
+        return count;
+    }
+
+    public boolean requireReplacement(UUID ownerId, GameState state) {
+        return !state.getBench(ownerId).isEmpty();
+    }
+}
