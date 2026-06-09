@@ -1,6 +1,7 @@
 package ar.edu.utn.frc.tup.piii.engine.state;
 
 import ar.edu.utn.frc.tup.piii.engine.chain.DamageModifier;
+import ar.edu.utn.frc.tup.piii.engine.model.card.Card;
 import ar.edu.utn.frc.tup.piii.engine.model.card.PokemonCard;
 import ar.edu.utn.frc.tup.piii.enums.TurnPhaseTypeEnum;
 
@@ -31,5 +32,21 @@ public interface GameState {
 
     default List<DamageModifier> getPersistentModifiers(String pokemonId) {
         return List.of();
+    }
+
+    default List<PokemonCard> getBench(UUID playerId) {
+        throw new UnsupportedOperationException("getBench not implemented for " + getClass().getSimpleName());
+    }
+
+    default List<Card> getPrizeCards(UUID playerId) {
+        throw new UnsupportedOperationException("getPrizeCards not implemented for " + getClass().getSimpleName());
+    }
+
+    default Card takePrizeCard(UUID playerId) {
+        throw new UnsupportedOperationException("takePrizeCard not implemented for " + getClass().getSimpleName());
+    }
+
+    default void discardCard(Card card) {
+        throw new UnsupportedOperationException("discardCard not implemented for " + getClass().getSimpleName());
     }
 }
