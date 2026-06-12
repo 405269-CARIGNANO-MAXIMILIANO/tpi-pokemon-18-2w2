@@ -120,6 +120,87 @@ class CardCacheServiceTest {
         assertThat(result).extracting("id").containsExactly("xy1-1", "xy1-2");
     }
 
+    @Test
+    @SuppressWarnings("unchecked")
+    void loadCardsOnStartup_doesNotImportWhenApiReturnsNullResponse() {
+        // Given
+        when(repository.count()).thenReturn(0L);
+
+        when(restClient.get()).thenReturn((RestClient.RequestHeadersUriSpec) requestHeadersUriSpec);
+        when(requestHeadersUriSpec.uri(anyString())).thenReturn((RestClient.RequestHeadersSpec) requestHeadersSpec);
+        when(requestHeadersSpec.retrieve()).thenReturn(responseSpec);
+        when(responseSpec.body(PokemonTcgApiResponseDto.class)).thenReturn(null);
+
+        // When
+        service.loadCardsOnStartup();
+
+        // Then — saveAll must not be called when response is null
+        verify(repository, never()).saveAll(any());
+    }
+
+    @Test
+    @SuppressWarnings("unchecked")
+    void loadCardsOnStartup_doesNotImportWhenApiReturnsEmptyData() {
+        // Given
+        when(repository.count()).thenReturn(0L);
+        var emptyResponse = new PokemonTcgApiResponseDto(List.of(), 0, 1, 250);
+
+        when(restClient.get()).thenReturn((RestClient.RequestHeadersUriSpec) requestHeadersUriSpec);
+        when(requestHeadersUriSpec.uri(anyString())).thenReturn((RestClient.RequestHeadersSpec) requestHeadersSpec);
+        when(requestHeadersSpec.retrieve()).thenReturn(responseSpec);
+        when(responseSpec.body(PokemonTcgApiResponseDto.class)).thenReturn(emptyResponse);
+
+        // When
+        service.loadCardsOnStartup();
+
+        // Then
+        verify(repository, never()).saveAll(any());
+    }
+
+    @Test
+    @SuppressWarnings("unchecked")
+    void loadCardsOnStartup_handlesApiExceptionGracefully() {
+        // Given — API call throws a runtime exception
+        when(repository.count()).thenReturn(0L);
+
+        when(restClient.get()).thenReturn((RestClient.RequestHeadersUriSpec) requestHeadersUriSpec);
+        when(requestHeadersUriSpec.uri(anyString())).thenReturn((RestClient.RequestHeadersSpec) requestHeadersSpec);
+        when(requestHeadersSpec.retrieve()).thenReturn(responseSpec);
+        when(responseSpec.body(PokemonTcgApiResponseDto.class))
+                .thenThrow(new RuntimeException("Connection timeout"));
+
+        // When — must not propagate the exception so the app starts normally
+        org.junit.jupiter.api.Assertions.assertDoesNotThrow(() -> service.loadCardsOnStartup());
+
+        // Then
+        verify(repository, never()).saveAll(any());
+    }
+
+    @Test
+    void loadCardsOnStartup_skipsWhenCacheHasExactly146Cards() {
+        // Given — boundary: exactly at the minimum (146 == MINIMUM_CACHED_CARDS)
+        when(repository.count()).thenReturn(146L);
+
+        // When
+        service.loadCardsOnStartup();
+
+        // Then — already at minimum, no import needed
+        verify(restClient, never()).get();
+        verify(repository, never()).saveAll(any());
+    }
+
+    @Test
+    void searchCards_returnsEmptyListWhenNoCardsMatch() {
+        // Given
+        when(repository.searchByName("NonExistent")).thenReturn(List.of());
+
+        // When
+        var result = service.searchCards("NonExistent");
+
+        // Then
+        assertThat(result).isEmpty();
+    }
+
     // --- helpers ---
 
     private List<PokemonTcgCardDto> buildCardList(int count) {

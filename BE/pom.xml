@@ -226,7 +226,7 @@
                     <reportOutputDirectory>./docs/java_doc</reportOutputDirectory>
                 </configuration>
             </plugin>
-            <plugin>
+        <plugin>
                 <groupId>org.codehaus.mojo</groupId>
                 <artifactId>exec-maven-plugin</artifactId>
                 <executions>
