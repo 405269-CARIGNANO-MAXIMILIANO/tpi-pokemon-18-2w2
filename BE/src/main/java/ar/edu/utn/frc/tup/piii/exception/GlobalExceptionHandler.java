@@ -55,6 +55,50 @@ public class GlobalExceptionHandler {
     }
 
     /**
+     * Handles DeckNotFoundException as a 404 Not Found response.
+     *
+     * @param ex the exception
+     * @return a 404 error response
+     */
+    @ExceptionHandler(DeckNotFoundException.class)
+    public ResponseEntity<ErrorApi> handleDeckNotFound(DeckNotFoundException ex) {
+        return buildResponse(HttpStatus.NOT_FOUND, ex.getMessage());
+    }
+
+    /**
+     * Handles MaxDecksReachedException as a 422 Unprocessable Entity response.
+     *
+     * @param ex the exception
+     * @return a 422 error response
+     */
+    @ExceptionHandler(MaxDecksReachedException.class)
+    public ResponseEntity<ErrorApi> handleMaxDecksReached(MaxDecksReachedException ex) {
+        return buildResponse(HttpStatus.UNPROCESSABLE_ENTITY, ex.getMessage());
+    }
+
+    /**
+     * Handles DeckNameAlreadyExistsException as a 409 Conflict response.
+     *
+     * @param ex the exception
+     * @return a 409 error response
+     */
+    @ExceptionHandler(DeckNameAlreadyExistsException.class)
+    public ResponseEntity<ErrorApi> handleDeckNameConflict(DeckNameAlreadyExistsException ex) {
+        return buildResponse(HttpStatus.CONFLICT, ex.getMessage());
+    }
+
+    /**
+     * Handles CardNotFoundException as a 404 Not Found response.
+     *
+     * @param ex the exception
+     * @return a 404 error response
+     */
+    @ExceptionHandler(CardNotFoundException.class)
+    public ResponseEntity<ErrorApi> handleCardNotFound(CardNotFoundException ex) {
+        return buildResponse(HttpStatus.NOT_FOUND, ex.getMessage());
+    }
+
+    /**
      * Handles bean validation failures as a 400 Bad Request response with field-level detail.
      *
      * @param ex the validation exception
