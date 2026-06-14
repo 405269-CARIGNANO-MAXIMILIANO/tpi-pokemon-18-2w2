@@ -1,4 +1,4 @@
-package ar.edu.utn.frc.tup.piii.config;
+package ar.edu.utn.frc.tup.piii.configs;
 
 import ar.edu.utn.frc.tup.piii.filter.JwtAuthFilter;
 import lombok.RequiredArgsConstructor;
