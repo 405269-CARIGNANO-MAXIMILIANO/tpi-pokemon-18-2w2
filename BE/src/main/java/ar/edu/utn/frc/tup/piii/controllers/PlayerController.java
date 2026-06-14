@@ -4,8 +4,8 @@ import ar.edu.utn.frc.tup.piii.dtos.response.MissionClaimResponseDto;
 import ar.edu.utn.frc.tup.piii.dtos.response.MissionResponseDto;
 import ar.edu.utn.frc.tup.piii.dtos.response.PlayerProfileResponseDto;
 import ar.edu.utn.frc.tup.piii.dtos.response.PlayerProgressResponseDto;
-import ar.edu.utn.frc.tup.piii.services.MissionService;
-import ar.edu.utn.frc.tup.piii.services.PlayerService;
+import ar.edu.utn.frc.tup.piii.services.IMissionService;
+import ar.edu.utn.frc.tup.piii.services.IPlayerService;
 import lombok.RequiredArgsConstructor;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
@@ -17,8 +17,8 @@ import java.util.UUID;
 @RequestMapping("/api/players")
 @RequiredArgsConstructor
 public class PlayerController {
-    private final PlayerService playerService;
-    private final MissionService missionService;
+    private final IPlayerService playerService;
+    private final IMissionService missionService;
 
     @GetMapping("/me")
     public ResponseEntity<PlayerProfileResponseDto> getMyProfile(

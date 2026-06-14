@@ -1,23 +1,25 @@
-package ar.edu.utn.frc.tup.piii.services;
+package ar.edu.utn.frc.tup.piii.services.impl;
 
 import ar.edu.utn.frc.tup.piii.dtos.response.PlayerProfileResponseDto;
 import ar.edu.utn.frc.tup.piii.dtos.response.PlayerProgressResponseDto;
 import ar.edu.utn.frc.tup.piii.entities.PlayerEntity;
 import ar.edu.utn.frc.tup.piii.repositories.PlayerProgressRepository;
 import ar.edu.utn.frc.tup.piii.repositories.PlayerRepository;
+import ar.edu.utn.frc.tup.piii.services.IPlayerService;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
+
 import java.util.UUID;
 
 @Service
 @RequiredArgsConstructor
-public class PlayerService {
+public class PlayerServiceImpl implements IPlayerService {
 
     private final PlayerRepository playerRepository;
     private final PlayerProgressRepository playerProgressRepository;
 
+    @Override
     public PlayerProfileResponseDto getPlayerProfile(UUID playerId) {
-
         PlayerEntity player = playerRepository.findById(playerId)
                 .orElseThrow(() -> new IllegalArgumentException(
                         "Player not found with id=" + playerId
@@ -32,8 +34,8 @@ public class PlayerService {
         );
     }
 
+    @Override
     public PlayerProgressResponseDto getPlayerProgress(UUID playerId) {
-
         return playerProgressRepository.findByPlayerId(playerId)
                 .map(progress -> new PlayerProgressResponseDto(
                         progress.getLevel(),

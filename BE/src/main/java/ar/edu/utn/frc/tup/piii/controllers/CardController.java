@@ -2,7 +2,7 @@ package ar.edu.utn.frc.tup.piii.controllers;
 
 import ar.edu.utn.frc.tup.piii.dtos.common.ApiResponse;
 import ar.edu.utn.frc.tup.piii.dtos.response.CardResponseDto;
-import ar.edu.utn.frc.tup.piii.services.CardCacheService;
+import ar.edu.utn.frc.tup.piii.services.ICardCacheService;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.Parameter;
 import io.swagger.v3.oas.annotations.media.Content;
@@ -25,7 +25,7 @@ import java.util.List;
 @RequiredArgsConstructor
 public class CardController {
 
-    private final CardCacheService cardCacheService;
+    private final ICardCacheService cardCacheService;
 
     @Operation(
             summary = "Search cached Pokemon cards",

@@ -1,4 +1,4 @@
-package ar.edu.utn.frc.tup.piii.services;
+package ar.edu.utn.frc.tup.piii.services.impl;
 
 import ar.edu.utn.frc.tup.piii.dtos.common.EventBatchItem;
 import ar.edu.utn.frc.tup.piii.entities.GameEventEntity;
@@ -6,6 +6,7 @@ import ar.edu.utn.frc.tup.piii.entities.StateSnapshotEntity;
 import ar.edu.utn.frc.tup.piii.enums.EventTypeEnum;
 import ar.edu.utn.frc.tup.piii.repositories.GameEventRepository;
 import ar.edu.utn.frc.tup.piii.repositories.StateSnapshotJpaRepository;
+import ar.edu.utn.frc.tup.piii.services.IEventStoreService;
 import com.fasterxml.jackson.core.JsonProcessingException;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import lombok.RequiredArgsConstructor;
@@ -21,15 +22,10 @@ import java.util.UUID;
 import java.util.concurrent.ConcurrentHashMap;
 import java.util.concurrent.locks.ReentrantLock;
 
-/**
- * Append-only event log for game sessions.
- * Thread-safe per game: each gameId gets its own ReentrantLock so concurrent
- * matches never block each other while still guaranteeing sequential sequence numbers.
- */
 @Slf4j
 @Service
 @RequiredArgsConstructor
-public class EventStoreService {
+public class EventStoreServiceImpl implements IEventStoreService {
 
     private final GameEventRepository gameEventRepository;
     private final StateSnapshotJpaRepository snapshotRepository;
@@ -37,6 +33,7 @@ public class EventStoreService {
 
     private final ConcurrentHashMap<UUID, ReentrantLock> gameLocks = new ConcurrentHashMap<>();
 
+    @Override
     public GameEventEntity appendEvent(UUID gameId, EventTypeEnum eventType, Object payloadObj) {
         ReentrantLock lock = gameLocks.computeIfAbsent(gameId, id -> new ReentrantLock());
         lock.lock();
@@ -63,15 +60,18 @@ public class EventStoreService {
         }
     }
 
+    @Override
     public List<GameEventEntity> getEventsSince(UUID gameId, Integer fromSequence) {
         return gameEventRepository
             .findByGameIdAndSequenceNumberGreaterThanEqualOrderBySequenceNumberAsc(gameId, fromSequence);
     }
 
+    @Override
     public Optional<StateSnapshotEntity> getLatestSnapshot(UUID gameId) {
         return snapshotRepository.findLatestByGameId(gameId);
     }
 
+    @Override
     public StateSnapshotEntity createSnapshot(UUID gameId, Object state, Integer sequenceNumber) {
         StateSnapshotEntity snapshot = new StateSnapshotEntity();
         snapshot.setGameId(gameId);
@@ -81,6 +81,7 @@ public class EventStoreService {
         return snapshotRepository.save(snapshot);
     }
 
+    @Override
     @Transactional
     public List<GameEventEntity> appendEventsBatch(UUID gameId, List<EventBatchItem> items) {
         ReentrantLock lock = gameLocks.computeIfAbsent(gameId, id -> new ReentrantLock());
@@ -108,10 +109,11 @@ public class EventStoreService {
         }
     }
 
+    @Override
     public Integer getLastSequenceNumber(UUID gameId) {
         return gameEventRepository
             .findTopByGameIdOrderBySequenceNumberDesc(gameId)
-            .map(e -> e.getSequenceNumber())
+            .map(GameEventEntity::getSequenceNumber)
             .orElse(0);
     }
 

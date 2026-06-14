@@ -1,8 +1,10 @@
-package ar.edu.utn.frc.tup.piii.services;
+package ar.edu.utn.frc.tup.piii.services.impl;
 
 import ar.edu.utn.frc.tup.piii.dtos.response.StateSnapshotResponseDto;
 import ar.edu.utn.frc.tup.piii.entities.StateSnapshotEntity;
 import ar.edu.utn.frc.tup.piii.repositories.StateSnapshotJpaRepository;
+import ar.edu.utn.frc.tup.piii.services.IEventStoreService;
+import ar.edu.utn.frc.tup.piii.services.IStateSnapshotService;
 import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import com.fasterxml.jackson.databind.node.ObjectNode;
@@ -23,14 +25,9 @@ import java.util.UUID;
 import java.util.zip.GZIPInputStream;
 import java.util.zip.GZIPOutputStream;
 
-/**
- * Service for managing game state snapshots.
- * Handles GZip compression transparently when state exceeds 10KB.
- * PTCG-60: auto-creates snapshots every N events and on every phase transition.
- */
 @Service
 @RequiredArgsConstructor
-public class StateSnapshotService {
+public class StateSnapshotServiceImpl implements IStateSnapshotService {
 
     private static final int COMPRESSION_THRESHOLD_BYTES = 10_240;
     private static final int CURRENT_VERSION = 1;
@@ -40,8 +37,9 @@ public class StateSnapshotService {
 
     private final StateSnapshotJpaRepository repository;
     private final ObjectMapper objectMapper;
-    private final EventStoreService eventStore;
+    private final IEventStoreService eventStore;
 
+    @Override
     @Transactional
     public StateSnapshotResponseDto saveSnapshot(UUID gameId, JsonNode gameState, Integer sequenceNumber) {
         StateSnapshotEntity entity = new StateSnapshotEntity();
@@ -53,11 +51,13 @@ public class StateSnapshotService {
         return toDto(repository.save(entity));
     }
 
+    @Override
     @Transactional(readOnly = true)
     public Optional<StateSnapshotResponseDto> getLatestSnapshot(UUID gameId) {
         return repository.findLatestByGameId(gameId).map(this::toDto);
     }
 
+    @Override
     @Transactional(readOnly = true)
     public List<StateSnapshotResponseDto> getSnapshotsSince(UUID gameId, Integer afterSequence) {
         return repository.findByGameIdAndSequenceNumberGreaterThan(gameId, afterSequence)
@@ -66,14 +66,13 @@ public class StateSnapshotService {
                 .toList();
     }
 
+    @Override
     @Transactional
     public int deleteOldSnapshots(UUID gameId, int keepLast) {
         return repository.deleteOldSnapshots(gameId, keepLast);
     }
 
-    /**
-     * Called after each player action. Creates a snapshot every snapshotFrequency events.
-     */
+    @Override
     @Transactional
     public void onActionCompleted(UUID gameId, Object gameState) {
         Integer lastSeq = eventStore.getLastSequenceNumber(gameId);
@@ -84,9 +83,7 @@ public class StateSnapshotService {
         }
     }
 
-    /**
-     * Called on every phase transition — always creates a snapshot.
-     */
+    @Override
     @Transactional
     public void onPhaseTransition(UUID gameId, Object gameState, String phase) {
         Integer lastSeq = eventStore.getLastSequenceNumber(gameId);
@@ -95,6 +92,7 @@ public class StateSnapshotService {
         cleanOldSnapshots(gameId);
     }
 
+    @Override
     @Async
     public void cleanOldSnapshots(UUID gameId) {
         deleteOldSnapshots(gameId, snapshotFrequency * 2);

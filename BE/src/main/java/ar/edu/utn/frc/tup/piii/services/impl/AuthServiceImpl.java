@@ -1,4 +1,4 @@
-package ar.edu.utn.frc.tup.piii.services;
+package ar.edu.utn.frc.tup.piii.services.impl;
 
 import ar.edu.utn.frc.tup.piii.dtos.auth.AuthResponseDto;
 import ar.edu.utn.frc.tup.piii.dtos.auth.ChangePasswordRequestDto;
@@ -6,6 +6,7 @@ import ar.edu.utn.frc.tup.piii.dtos.auth.LoginRequestDto;
 import ar.edu.utn.frc.tup.piii.dtos.auth.RegisterRequestDto;
 import ar.edu.utn.frc.tup.piii.entities.PlayerEntity;
 import ar.edu.utn.frc.tup.piii.repositories.PlayerRepository;
+import ar.edu.utn.frc.tup.piii.services.IAuthService;
 import ar.edu.utn.frc.tup.piii.utils.JwtUtil;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
@@ -18,26 +19,17 @@ import org.springframework.transaction.annotation.Transactional;
 
 import java.time.LocalDateTime;
 
-/**
- * Service handling player registration, authentication and password management.
- */
 @Slf4j
 @Service
 @RequiredArgsConstructor
-public class AuthService {
+public class AuthServiceImpl implements IAuthService {
 
     private final PlayerRepository playerRepository;
     private final PasswordEncoder passwordEncoder;
     private final AuthenticationManager authenticationManager;
     private final JwtUtil jwtUtil;
 
-    /**
-     * Registers a new player, hashes their password, and returns a JWT token.
-     *
-     * @param request the registration request containing username and raw password
-     * @return an AuthResponse with the JWT token and player metadata
-     * @throws IllegalArgumentException if the username is already taken
-     */
+    @Override
     @Transactional
     public AuthResponseDto registerPlayer(RegisterRequestDto request) {
         if (playerRepository.existsByUsername(request.getUsername())) {
@@ -63,13 +55,7 @@ public class AuthService {
                 .build();
     }
 
-    /**
-     * Authenticates a player using their credentials and returns a JWT token.
-     * On the first successful login, the firstLogin flag is cleared to false.
-     *
-     * @param request the login request containing username and raw password
-     * @return an AuthResponse with the JWT token and the original firstLogin flag value
-     */
+    @Override
     @Transactional
     public AuthResponseDto authenticatePlayer(LoginRequestDto request) {
         authenticationManager.authenticate(
@@ -94,14 +80,7 @@ public class AuthService {
                 .build();
     }
 
-    /**
-     * Changes a player's password after verifying their current password.
-     *
-     * @param username the username of the authenticated player
-     * @param request  the change-password request with current and new passwords
-     * @throws UsernameNotFoundException if the player is not found
-     * @throws IllegalArgumentException  if the current password does not match
-     */
+    @Override
     @Transactional
     public void changePassword(String username, ChangePasswordRequestDto request) {
         PlayerEntity playerEntity = playerRepository.findByUsername(username)

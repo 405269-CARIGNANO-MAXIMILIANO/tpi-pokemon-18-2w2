@@ -1,9 +1,11 @@
-package ar.edu.utn.frc.tup.piii.services;
+package ar.edu.utn.frc.tup.piii.services.impl;
 
 import ar.edu.utn.frc.tup.piii.dtos.response.MissionClaimResponseDto;
 import ar.edu.utn.frc.tup.piii.dtos.response.MissionResponseDto;
 import ar.edu.utn.frc.tup.piii.entities.MissionsEntity;
 import ar.edu.utn.frc.tup.piii.repositories.MissionsRepository;
+import ar.edu.utn.frc.tup.piii.services.ILevelService;
+import ar.edu.utn.frc.tup.piii.services.IMissionService;
 import jakarta.transaction.Transactional;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
@@ -14,13 +16,13 @@ import java.util.UUID;
 
 @Service
 @RequiredArgsConstructor
-public class MissionService {
+public class MissionServiceImpl implements IMissionService {
 
     private final MissionsRepository missionRepository;
-    private final LevelService levelService;
+    private final ILevelService levelService;
 
+    @Override
     public List<MissionResponseDto> getPlayerMissions(UUID playerId) {
-
         return missionRepository.findByPlayerId(playerId)
                 .stream()
                 .map(mission -> new MissionResponseDto(
@@ -36,9 +38,9 @@ public class MissionService {
                 .toList();
     }
 
+    @Override
     @Transactional
     public MissionClaimResponseDto claimMissionReward(UUID missionId, UUID playerId) {
-
         MissionsEntity mission = missionRepository.findById(missionId)
                 .orElseThrow(() -> new IllegalArgumentException(
                         "Mission not found with id=" + missionId

@@ -6,7 +6,7 @@ import ar.edu.utn.frc.tup.piii.dtos.auth.LoginRequestDto;
 import ar.edu.utn.frc.tup.piii.dtos.auth.RegisterRequestDto;
 import ar.edu.utn.frc.tup.piii.dtos.common.ApiResponse;
 import ar.edu.utn.frc.tup.piii.dtos.common.ErrorApi;
-import ar.edu.utn.frc.tup.piii.services.AuthService;
+import ar.edu.utn.frc.tup.piii.services.IAuthService;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.media.Content;
 import io.swagger.v3.oas.annotations.media.Schema;
@@ -31,7 +31,7 @@ import org.springframework.web.bind.annotation.RestController;
 @Tag(name = "Auth", description = "Player registration, login and password management")
 public class AuthController {
 
-    private final AuthService authService;
+    private final IAuthService authService;
 
     /**
      * Registers a new player account.

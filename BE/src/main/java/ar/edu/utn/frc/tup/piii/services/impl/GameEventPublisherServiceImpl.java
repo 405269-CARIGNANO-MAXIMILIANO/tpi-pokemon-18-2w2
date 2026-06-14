@@ -1,4 +1,4 @@
-package ar.edu.utn.frc.tup.piii.services;
+package ar.edu.utn.frc.tup.piii.services.impl;
 
 import ar.edu.utn.frc.tup.piii.engine.observer.GameEventPublisherInterface;
 import ar.edu.utn.frc.tup.piii.engine.observer.events.AttackEvent;
@@ -8,14 +8,15 @@ import ar.edu.utn.frc.tup.piii.engine.observer.events.PlayCardEvent;
 import ar.edu.utn.frc.tup.piii.engine.observer.events.StatusEffectEvent;
 import ar.edu.utn.frc.tup.piii.engine.observer.events.TurnPhaseEvent;
 import ar.edu.utn.frc.tup.piii.enums.EventTypeEnum;
+import ar.edu.utn.frc.tup.piii.services.IEventStoreService;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
 
 @Service
 @RequiredArgsConstructor
-public class GameEventPublisherService implements GameEventPublisherInterface {
+public class GameEventPublisherServiceImpl implements GameEventPublisherInterface {
 
-    private final EventStoreService eventStore;
+    private final IEventStoreService eventStore;
 
     @Override
     public void publish(DrawCardEvent event) {

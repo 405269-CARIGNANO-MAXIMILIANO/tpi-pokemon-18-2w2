@@ -3,7 +3,7 @@ package ar.edu.utn.frc.tup.piii.controllers;
 import ar.edu.utn.frc.tup.piii.dtos.common.ApiResponse;
 import ar.edu.utn.frc.tup.piii.dtos.common.ErrorApi;
 import ar.edu.utn.frc.tup.piii.dtos.response.StateSnapshotResponseDto;
-import ar.edu.utn.frc.tup.piii.services.StateSnapshotService;
+import ar.edu.utn.frc.tup.piii.services.IStateSnapshotService;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.media.Content;
 import io.swagger.v3.oas.annotations.media.Schema;
@@ -25,7 +25,7 @@ import java.util.UUID;
 @RequiredArgsConstructor
 public class GameSnapshotController {
 
-    private final StateSnapshotService snapshotService;
+    private final IStateSnapshotService snapshotService;
 
     @Operation(summary = "Get latest snapshot for reconnection recovery",
             description = "Returns the most recent state snapshot for a game. Used by clients to recover state after disconnection.")
