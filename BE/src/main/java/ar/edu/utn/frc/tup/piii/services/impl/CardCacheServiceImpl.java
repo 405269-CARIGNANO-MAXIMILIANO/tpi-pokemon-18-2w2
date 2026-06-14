@@ -21,7 +21,7 @@ import java.util.List;
 
 @Slf4j
 @Service
-public class CardCacheServiceImpl implements ICardCacheService {
+public class CardCacheServiceImpl implements CardCacheService {
 
     private static final int MINIMUM_CACHED_CARDS = 146;
     private static final String CARDS_QUERY_URL = "/cards?q=set.id:xy1&pageSize=250";

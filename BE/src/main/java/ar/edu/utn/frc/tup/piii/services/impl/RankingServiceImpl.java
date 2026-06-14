@@ -9,7 +9,7 @@ import java.util.List;
 
 @Service
 @RequiredArgsConstructor
-public class RankingServiceImpl implements IRankingService {
+public class RankingServiceImpl implements RankingService {
 
     @Override
     public List<RankingEntryDto> getLeaderboard(int limit) {

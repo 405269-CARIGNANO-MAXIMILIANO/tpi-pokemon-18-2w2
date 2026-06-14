@@ -9,4 +9,6 @@ public interface AuthService {
     AuthResponseDto registerPlayer(RegisterRequestDto request);
     AuthResponseDto authenticatePlayer(LoginRequestDto request);
     void changePassword(String username, ChangePasswordRequestDto request);
+
+    boolean checkUsername(String username);
 }

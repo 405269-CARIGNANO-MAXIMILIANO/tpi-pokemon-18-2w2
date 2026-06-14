@@ -35,63 +35,91 @@ public class AuthServiceImpl implements AuthService {
         if (playerRepository.existsByUsername(request.getUsername())) {
             throw new IllegalArgumentException("Username already taken: " + request.getUsername());
         }
+        if (playerRepository.existsByEmail(request.getEmail())) {
+            throw new IllegalArgumentException("Email already in use: " + request.getEmail());
+        }
 
-        PlayerEntity playerEntity = PlayerEntity.builder()
+        PlayerEntity player = PlayerEntity.builder()
                 .username(request.getUsername())
+                .email(request.getEmail())
                 .passwordHash(passwordEncoder.encode(request.getPassword()))
                 .createdAt(LocalDateTime.now())
                 .firstLogin(true)
                 .build();
 
-        playerRepository.save(playerEntity);
+        playerRepository.save(player);
         log.info("Registered new player: {}", request.getUsername());
 
         String token = jwtUtil.generateToken(request.getUsername());
 
         return AuthResponseDto.builder()
                 .token(token)
-                .username(request.getUsername())
+                .username(player.getUsername())
+                .email(player.getEmail())
+                .avatarUrl(player.getAvatarUrl())
                 .firstLogin(true)
+                .elo(0)
+                .rankName(toRankName(0))
+                .credits(0)
                 .build();
     }
 
     @Override
     @Transactional
     public AuthResponseDto authenticatePlayer(LoginRequestDto request) {
+        PlayerEntity player = playerRepository
+                .findByUsernameOrEmail(request.getIdentifier(), request.getIdentifier())
+                .orElseThrow(() -> new UsernameNotFoundException(
+                        "Player not found: " + request.getIdentifier()));
+
         authenticationManager.authenticate(
-                new UsernamePasswordAuthenticationToken(request.getUsername(), request.getPassword()));
+                new UsernamePasswordAuthenticationToken(player.getUsername(), request.getPassword()));
 
-        PlayerEntity playerEntity = playerRepository.findByUsername(request.getUsername())
-                .orElseThrow(() -> new UsernameNotFoundException("Player not found: " + request.getUsername()));
-
-        boolean wasFirstLogin = playerEntity.isFirstLogin();
-
+        boolean wasFirstLogin = player.isFirstLogin();
         if (wasFirstLogin) {
-            playerEntity.setFirstLogin(false);
-            playerRepository.save(playerEntity);
+            player.setFirstLogin(false);
+            playerRepository.save(player);
         }
 
-        String token = jwtUtil.generateToken(request.getUsername());
+        String token = jwtUtil.generateToken(player.getUsername());
 
         return AuthResponseDto.builder()
                 .token(token)
-                .username(request.getUsername())
+                .username(player.getUsername())
+                .email(player.getEmail())
+                .avatarUrl(player.getAvatarUrl())
                 .firstLogin(wasFirstLogin)
+                .elo(player.getElo())
+                .rankName(toRankName(player.getElo()))
+                .credits(player.getCredits())
                 .build();
     }
 
     @Override
     @Transactional
     public void changePassword(String username, ChangePasswordRequestDto request) {
-        PlayerEntity playerEntity = playerRepository.findByUsername(username)
+        PlayerEntity player = playerRepository.findByUsername(username)
                 .orElseThrow(() -> new UsernameNotFoundException("Player not found: " + username));
 
-        if (!passwordEncoder.matches(request.getCurrentPassword(), playerEntity.getPasswordHash())) {
+        if (!passwordEncoder.matches(request.getCurrentPassword(), player.getPasswordHash())) {
             throw new IllegalArgumentException("Current password is incorrect");
         }
 
-        playerEntity.setPasswordHash(passwordEncoder.encode(request.getNewPassword()));
-        playerRepository.save(playerEntity);
+        player.setPasswordHash(passwordEncoder.encode(request.getNewPassword()));
+        playerRepository.save(player);
         log.info("Password changed for player: {}", username);
+    }
+
+    @Override
+    public boolean checkUsername(String username) {
+        return !playerRepository.existsByUsername(username);
+    }
+
+    private String toRankName(int elo) {
+        if (elo >= 2000) return "Diamond";
+        if (elo >= 1500) return "Platinum";
+        if (elo >= 1000) return "Gold";
+        if (elo >= 500)  return "Silver";
+        return "Bronze";
     }
 }

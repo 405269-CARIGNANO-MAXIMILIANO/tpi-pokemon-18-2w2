@@ -29,4 +29,10 @@ public interface PlayerRepository extends JpaRepository<PlayerEntity, UUID> {
      * @return true if a player with that username exists
      */
     boolean existsByUsername(String username);
+
+    Optional<PlayerEntity> findByEmail(String email);
+
+    boolean existsByEmail(String email);
+
+    Optional<PlayerEntity> findByUsernameOrEmail(String username, String email);
 }
