@@ -202,7 +202,7 @@ public class DeckServiceImpl implements DeckService {
     private List<CardResponseDto> resolveCards(List<String> cardIds) {
         List<CardResponseDto> resolved = new ArrayList<>(cardIds.size());
         for (String cardId : cardIds) {
-            List<CardResponseDto> found = cardCacheService.searchCards(cardId);
+            List<CardResponseDto> found = cardCacheService.searchCards(cardId, null, null, 0, 1);
             if (found.isEmpty()) {
                 throw new CardNotFoundException(cardId);
             }

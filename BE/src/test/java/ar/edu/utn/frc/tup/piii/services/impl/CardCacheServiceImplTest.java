@@ -146,9 +146,9 @@ class CardCacheServiceImplTest {
         entity.setCardId(card.id());
         entity.setCardData(objectMapper.writeValueAsString(card));
 
-        when(repository.searchByName("Venusaur")).thenReturn(List.of(entity));
+        when(repository.searchWithFilters("Venusaur", null, null, 20, 0)).thenReturn(List.of(entity));
 
-        var result = service.searchCards("Venusaur");
+        var result = service.searchCards("Venusaur", null, null, 0, 20);
 
         assertThat(result).hasSize(1);
         assertThat(result.get(0).id()).isEqualTo("xy1-1");
@@ -160,9 +160,9 @@ class CardCacheServiceImplTest {
         var card1 = buildCard("xy1-1", "Venusaur-EX");
         var card2 = buildCard("xy1-2", "Charmander");
 
-        when(repository.searchByName(null)).thenReturn(List.of(entityFor(card1), entityFor(card2)));
+        when(repository.searchWithFilters(null, null, null, 20, 0)).thenReturn(List.of(entityFor(card1), entityFor(card2)));
 
-        var result = service.searchCards(null);
+        var result = service.searchCards(null, null, null, 0, 20);
 
         assertThat(result).hasSize(2);
         assertThat(result).extracting("id").containsExactly("xy1-1", "xy1-2");
@@ -170,9 +170,9 @@ class CardCacheServiceImplTest {
 
     @Test
     void searchCards_returnsEmptyListWhenNoCardsMatch() {
-        when(repository.searchByName("NonExistent")).thenReturn(List.of());
+        when(repository.searchWithFilters("NonExistent", null, null, 20, 0)).thenReturn(List.of());
 
-        var result = service.searchCards("NonExistent");
+        var result = service.searchCards("NonExistent", null, null, 0, 20);
 
         assertThat(result).isEmpty();
     }

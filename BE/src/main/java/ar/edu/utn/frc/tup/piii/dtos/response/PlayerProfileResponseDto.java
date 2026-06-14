@@ -6,7 +6,10 @@ import java.util.UUID;
 public record PlayerProfileResponseDto(
         UUID id,
         String username,
+        String email,
+        String avatarUrl,
         LocalDateTime createdAt,
-        int level,
-        int experience
+        int elo,
+        String rankName,
+        int credits
 ) {}

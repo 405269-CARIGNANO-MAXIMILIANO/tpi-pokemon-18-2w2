@@ -11,5 +11,5 @@ public interface CardCacheService {
 
     void loadCardsOnStartup();
 
-    List<CardResponseDto> searchCards(String name);
+    List<CardResponseDto> searchCards(String name, String type, String rarity, int page, int size);
 }

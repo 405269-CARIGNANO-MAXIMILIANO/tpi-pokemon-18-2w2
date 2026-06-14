@@ -1,14 +1,22 @@
 package ar.edu.utn.frc.tup.piii.controllers;
 
+import ar.edu.utn.frc.tup.piii.dtos.common.ApiResponse;
 import ar.edu.utn.frc.tup.piii.dtos.response.MissionClaimResponseDto;
 import ar.edu.utn.frc.tup.piii.dtos.response.MissionResponseDto;
 import ar.edu.utn.frc.tup.piii.dtos.response.PlayerProfileResponseDto;
 import ar.edu.utn.frc.tup.piii.dtos.response.PlayerProgressResponseDto;
 import ar.edu.utn.frc.tup.piii.services.MissionService;
 import ar.edu.utn.frc.tup.piii.services.PlayerService;
+import io.swagger.v3.oas.annotations.Operation;
+import io.swagger.v3.oas.annotations.tags.Tag;
 import lombok.RequiredArgsConstructor;
 import org.springframework.http.ResponseEntity;
-import org.springframework.web.bind.annotation.*;
+import org.springframework.security.core.context.SecurityContextHolder;
+import org.springframework.web.bind.annotation.GetMapping;
+import org.springframework.web.bind.annotation.PathVariable;
+import org.springframework.web.bind.annotation.PostMapping;
+import org.springframework.web.bind.annotation.RequestMapping;
+import org.springframework.web.bind.annotation.RestController;
 
 import java.util.List;
 import java.util.UUID;
@@ -16,36 +24,40 @@ import java.util.UUID;
 @RestController
 @RequestMapping("/api/players")
 @RequiredArgsConstructor
+@Tag(name = "Players", description = "Player profile and mission management")
 public class PlayerController {
+
     private final PlayerService playerService;
     private final MissionService missionService;
 
+    @Operation(summary = "Get authenticated player profile")
     @GetMapping("/me")
-    public ResponseEntity<PlayerProfileResponseDto> getMyProfile(
-            @RequestAttribute("playerId") UUID playerId) {
-
-        return ResponseEntity.ok(playerService.getPlayerProfile(playerId));
+    public ResponseEntity<ApiResponse<PlayerProfileResponseDto>> getMyProfile() {
+        String username = SecurityContextHolder.getContext().getAuthentication().getName();
+        return ResponseEntity.ok(ApiResponse.of(playerService.getPlayerProfile(username)));
     }
 
+    @Operation(summary = "Get authenticated player progress")
     @GetMapping("/me/progress")
-    public ResponseEntity<PlayerProgressResponseDto> getProgress(
-            @RequestAttribute("playerId") UUID playerId) {
-
-        return ResponseEntity.ok(playerService.getPlayerProgress(playerId));
+    public ResponseEntity<ApiResponse<PlayerProgressResponseDto>> getProgress() {
+        String username = SecurityContextHolder.getContext().getAuthentication().getName();
+        PlayerProfileResponseDto profile = playerService.getPlayerProfile(username);
+        return ResponseEntity.ok(ApiResponse.of(playerService.getPlayerProgress(profile.id())));
     }
 
+    @Operation(summary = "Get missions for the authenticated player")
     @GetMapping("/me/missions")
-    public ResponseEntity<List<MissionResponseDto>> getMissions(
-            @RequestAttribute("playerId") UUID playerId) {
-
-        return ResponseEntity.ok(missionService.getPlayerMissions(playerId));
+    public ResponseEntity<ApiResponse<List<MissionResponseDto>>> getMissions() {
+        String username = SecurityContextHolder.getContext().getAuthentication().getName();
+        PlayerProfileResponseDto profile = playerService.getPlayerProfile(username);
+        return ResponseEntity.ok(ApiResponse.of(missionService.getPlayerMissions(profile.id())));
     }
 
+    @Operation(summary = "Claim a mission reward")
     @PostMapping("/me/missions/{id}/claim")
-    public ResponseEntity<MissionClaimResponseDto> claimMission(
-            @PathVariable UUID id,
-            @RequestAttribute("playerId") UUID playerId) {
-
-        return ResponseEntity.ok(missionService.claimMissionReward(id, playerId));
+    public ResponseEntity<ApiResponse<MissionClaimResponseDto>> claimMission(@PathVariable UUID id) {
+        String username = SecurityContextHolder.getContext().getAuthentication().getName();
+        PlayerProfileResponseDto profile = playerService.getPlayerProfile(username);
+        return ResponseEntity.ok(ApiResponse.of(missionService.claimMissionReward(id, profile.id())));
     }
 }

@@ -6,6 +6,6 @@ import ar.edu.utn.frc.tup.piii.dtos.response.PlayerProgressResponseDto;
 import java.util.UUID;
 
 public interface PlayerService {
-    PlayerProfileResponseDto getPlayerProfile(UUID playerId);
+    PlayerProfileResponseDto getPlayerProfile(String username);
     PlayerProgressResponseDto getPlayerProgress(UUID playerId);
 }

@@ -81,8 +81,9 @@ public class CardCacheServiceImpl implements CardCacheService {
 
     @Override
     @Transactional(readOnly = true)
-    public List<CardResponseDto> searchCards(String name) {
-        return repository.searchByName(name).stream()
+    public List<CardResponseDto> searchCards(String name, String type, String rarity, int page, int size) {
+        int offset = page * size;
+        return repository.searchWithFilters(name, type, rarity, size, offset).stream()
                 .map(this::toResponseDto)
                 .toList();
     }

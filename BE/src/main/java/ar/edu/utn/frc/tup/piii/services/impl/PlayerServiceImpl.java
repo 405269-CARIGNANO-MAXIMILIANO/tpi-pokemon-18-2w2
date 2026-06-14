@@ -7,6 +7,7 @@ import ar.edu.utn.frc.tup.piii.repositories.PlayerProgressRepository;
 import ar.edu.utn.frc.tup.piii.repositories.PlayerRepository;
 import ar.edu.utn.frc.tup.piii.services.PlayerService;
 import lombok.RequiredArgsConstructor;
+import org.springframework.security.core.userdetails.UsernameNotFoundException;
 import org.springframework.stereotype.Service;
 
 import java.util.UUID;
@@ -19,18 +20,19 @@ public class PlayerServiceImpl implements PlayerService {
     private final PlayerProgressRepository playerProgressRepository;
 
     @Override
-    public PlayerProfileResponseDto getPlayerProfile(UUID playerId) {
-        PlayerEntity player = playerRepository.findById(playerId)
-                .orElseThrow(() -> new IllegalArgumentException(
-                        "Player not found with id=" + playerId
-                ));
+    public PlayerProfileResponseDto getPlayerProfile(String username) {
+        PlayerEntity player = playerRepository.findByUsername(username)
+                .orElseThrow(() -> new UsernameNotFoundException("Player not found: " + username));
 
         return new PlayerProfileResponseDto(
                 player.getId(),
                 player.getUsername(),
+                player.getEmail(),
+                player.getAvatarUrl(),
                 player.getCreatedAt(),
-                player.getProgress().getLevel(),
-                player.getProgress().getExperience()
+                player.getElo(),
+                toRankName(player.getElo()),
+                player.getCredits()
         );
     }
 
@@ -48,5 +50,13 @@ public class PlayerServiceImpl implements PlayerService {
                 .orElseThrow(() -> new IllegalStateException(
                         "Progress not found for player with id=" + playerId
                 ));
+    }
+
+    private String toRankName(int elo) {
+        if (elo >= 2000) return "Diamond";
+        if (elo >= 1500) return "Platinum";
+        if (elo >= 1000) return "Gold";
+        if (elo >= 500)  return "Silver";
+        return "Bronze";
     }
 }
