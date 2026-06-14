@@ -17,16 +17,12 @@ import org.springframework.transaction.annotation.Transactional;
 import java.time.LocalDateTime;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Map;
 import java.util.Optional;
 import java.util.UUID;
 import java.util.concurrent.ConcurrentHashMap;
 import java.util.concurrent.locks.ReentrantLock;
 
-/**
- * Append-only event log for game sessions.
- * Thread-safe per game: each gameId gets its own ReentrantLock so concurrent
- * matches never block each other while still guaranteeing sequential sequence numbers.
- */
 @Slf4j
 @Service
 @RequiredArgsConstructor
@@ -36,30 +32,26 @@ public class EventStoreServiceImpl implements EventStoreService {
     private final StateSnapshotJpaRepository snapshotRepository;
     private final ObjectMapper objectMapper;
 
-    private final ConcurrentHashMap<UUID, ReentrantLock> gameLocks = new ConcurrentHashMap<>();
+    private final Map<UUID, ReentrantLock> gameLocks = new ConcurrentHashMap<>();
 
     @Override
+    @Transactional
     public GameEventEntity appendEvent(UUID gameId, EventTypeEnum eventType, Object payloadObj) {
         ReentrantLock lock = gameLocks.computeIfAbsent(gameId, id -> new ReentrantLock());
         lock.lock();
         try {
             Integer nextSeq = gameEventRepository
-                .findTopByGameIdOrderBySequenceNumberDesc(gameId)
-                .map(e -> e.getSequenceNumber() + 1)
-                .orElse(1);
+                    .findTopByGameIdOrderBySequenceNumberDesc(gameId)
+                    .map(e -> e.getSequenceNumber() + 1)
+                    .orElse(1);
 
-            GameEventEntity event = GameEventEntity.builder()
-                .gameId(gameId)
-                .sequenceNumber(nextSeq)
-                .eventType(eventType)
-                .payload(toJson(payloadObj))
-                .createdAt(LocalDateTime.now())
-                .build();
-
-            GameEventEntity saved = gameEventRepository.save(event);
-            log.debug("Event appended: game={} seq={} type={}", gameId, nextSeq, eventType);
-            return saved;
-
+            return gameEventRepository.save(GameEventEntity.builder()
+                    .gameId(gameId)
+                    .sequenceNumber(nextSeq)
+                    .eventType(eventType)
+                    .payload(toJson(payloadObj))
+                    .createdAt(LocalDateTime.now())
+                    .build());
         } finally {
             lock.unlock();
         }
@@ -68,7 +60,7 @@ public class EventStoreServiceImpl implements EventStoreService {
     @Override
     public List<GameEventEntity> getEventsSince(UUID gameId, Integer fromSequence) {
         return gameEventRepository
-            .findByGameIdAndSequenceNumberGreaterThanEqualOrderBySequenceNumberAsc(gameId, fromSequence);
+                .findByGameIdAndSequenceNumberGreaterThanEqualOrderBySequenceNumberAsc(gameId, fromSequence);
     }
 
     @Override
@@ -93,20 +85,20 @@ public class EventStoreServiceImpl implements EventStoreService {
         lock.lock();
         try {
             Integer baseSeq = gameEventRepository
-                .findTopByGameIdOrderBySequenceNumberDesc(gameId)
-                .map(e -> e.getSequenceNumber() + 1)
-                .orElse(1);
+                    .findTopByGameIdOrderBySequenceNumberDesc(gameId)
+                    .map(e -> e.getSequenceNumber() + 1)
+                    .orElse(1);
 
             List<GameEventEntity> events = new ArrayList<>();
             for (int i = 0; i < items.size(); i++) {
                 EventBatchItem item = items.get(i);
                 events.add(GameEventEntity.builder()
-                    .gameId(gameId)
-                    .sequenceNumber(baseSeq + i)
-                    .eventType(item.getEventType())
-                    .payload(toJson(item.getPayload()))
-                    .createdAt(LocalDateTime.now())
-                    .build());
+                        .gameId(gameId)
+                        .sequenceNumber(baseSeq + i)
+                        .eventType(item.getEventType())
+                        .payload(toJson(item.getPayload()))
+                        .createdAt(LocalDateTime.now())
+                        .build());
             }
             return gameEventRepository.saveAll(events);
         } finally {
@@ -117,9 +109,9 @@ public class EventStoreServiceImpl implements EventStoreService {
     @Override
     public Integer getLastSequenceNumber(UUID gameId) {
         return gameEventRepository
-            .findTopByGameIdOrderBySequenceNumberDesc(gameId)
-            .map(e -> e.getSequenceNumber())
-            .orElse(0);
+                .findTopByGameIdOrderBySequenceNumberDesc(gameId)
+                .map(GameEventEntity::getSequenceNumber)
+                .orElse(0);
     }
 
     private String toJson(Object obj) {

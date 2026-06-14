@@ -20,7 +20,6 @@ public class PlayerServiceImpl implements PlayerService {
 
     @Override
     public PlayerProfileResponseDto getPlayerProfile(UUID playerId) {
-
         PlayerEntity player = playerRepository.findById(playerId)
                 .orElseThrow(() -> new IllegalArgumentException(
                         "Player not found with id=" + playerId
@@ -37,7 +36,6 @@ public class PlayerServiceImpl implements PlayerService {
 
     @Override
     public PlayerProgressResponseDto getPlayerProgress(UUID playerId) {
-
         return playerProgressRepository.findByPlayerId(playerId)
                 .map(progress -> new PlayerProgressResponseDto(
                         progress.getLevel(),

@@ -19,9 +19,6 @@ import org.springframework.transaction.annotation.Transactional;
 
 import java.time.LocalDateTime;
 
-/**
- * Service handling player registration, authentication and password management.
- */
 @Slf4j
 @Service
 @RequiredArgsConstructor
@@ -32,15 +29,8 @@ public class AuthServiceImpl implements AuthService {
     private final AuthenticationManager authenticationManager;
     private final JwtUtil jwtUtil;
 
-    /**
-     * Registers a new player, hashes their password, and returns a JWT token.
-     *
-     * @param request the registration request containing username and raw password
-     * @return an AuthResponse with the JWT token and player metadata
-     * @throws IllegalArgumentException if the username is already taken
-     */
-    @Transactional
     @Override
+    @Transactional
     public AuthResponseDto registerPlayer(RegisterRequestDto request) {
         if (playerRepository.existsByUsername(request.getUsername())) {
             throw new IllegalArgumentException("Username already taken: " + request.getUsername());
@@ -65,15 +55,8 @@ public class AuthServiceImpl implements AuthService {
                 .build();
     }
 
-    /**
-     * Authenticates a player using their credentials and returns a JWT token.
-     * On the first successful login, the firstLogin flag is cleared to false.
-     *
-     * @param request the login request containing username and raw password
-     * @return an AuthResponse with the JWT token and the original firstLogin flag value
-     */
-    @Transactional
     @Override
+    @Transactional
     public AuthResponseDto authenticatePlayer(LoginRequestDto request) {
         authenticationManager.authenticate(
                 new UsernamePasswordAuthenticationToken(request.getUsername(), request.getPassword()));
@@ -97,16 +80,8 @@ public class AuthServiceImpl implements AuthService {
                 .build();
     }
 
-    /**
-     * Changes a player's password after verifying their current password.
-     *
-     * @param username the username of the authenticated player
-     * @param request  the change-password request with current and new passwords
-     * @throws UsernameNotFoundException if the player is not found
-     * @throws IllegalArgumentException  if the current password does not match
-     */
-    @Transactional
     @Override
+    @Transactional
     public void changePassword(String username, ChangePasswordRequestDto request) {
         PlayerEntity playerEntity = playerRepository.findByUsername(username)
                 .orElseThrow(() -> new UsernameNotFoundException("Player not found: " + username));

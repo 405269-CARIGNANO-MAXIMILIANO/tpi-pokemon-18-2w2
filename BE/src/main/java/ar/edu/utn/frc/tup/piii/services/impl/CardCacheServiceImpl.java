@@ -19,17 +19,9 @@ import org.springframework.web.client.RestClient;
 import java.time.LocalDateTime;
 import java.util.List;
 
-/**
- * Service responsible for populating and querying the local cards cache.
- *
- * <p>On application startup, fetches the XY1 (XY Base Set) card list from the
- * Pokemon TCG API and stores it as JSONB in {@code cards_cache}. Subsequent
- * starts are idempotent: the import is skipped when the table already holds
- * at least 146 cards.
- */
 @Slf4j
 @Service
-public class CardCacheServiceImpl implements CardCacheService {
+public class CardCacheServiceImpl implements ICardCacheService {
 
     private static final int MINIMUM_CACHED_CARDS = 146;
     private static final String CARDS_QUERY_URL = "/cards?q=set.id:xy1&pageSize=250";
@@ -53,15 +45,6 @@ public class CardCacheServiceImpl implements CardCacheService {
         this.restClient = restClient;
     }
 
-    /**
-     * Imports XY1 cards from the Pokemon TCG API on first startup.
-     *
-     * <p>If the cache already contains at least {@value #MINIMUM_CACHED_CARDS}
-     * rows the method returns immediately without touching the API.
-     * All cards are persisted in a single {@code saveAll()} call for
-     * optimal batch-insert performance.
-     */
-    @Override
     @EventListener(ApplicationReadyEvent.class)
     @Transactional
     public void loadCardsOnStartup() {
@@ -96,12 +79,6 @@ public class CardCacheServiceImpl implements CardCacheService {
         }
     }
 
-    /**
-     * Searches cached cards by name fragment.
-     *
-     * @param name optional name filter; {@code null} returns all cached cards
-     * @return list of matching cards mapped to the public response DTO
-     */
     @Override
     @Transactional(readOnly = true)
     public List<CardResponseDto> searchCards(String name) {
@@ -110,15 +87,12 @@ public class CardCacheServiceImpl implements CardCacheService {
                 .toList();
     }
 
-    // --- private helpers ---
-
     private CardCacheEntity toEntity(PokemonTcgCardDto card) {
         try {
             var entity = new CardCacheEntity();
             entity.setCardId(card.id());
             entity.setCardData(objectMapper.writeValueAsString(card));
             entity.setCachedAt(LocalDateTime.now());
-            entity.setExpiresAt(LocalDateTime.now().plusHours(24));
             return entity;
         } catch (JsonProcessingException ex) {
             throw new IllegalStateException("Failed to serialize card with id=" + card.id(), ex);
