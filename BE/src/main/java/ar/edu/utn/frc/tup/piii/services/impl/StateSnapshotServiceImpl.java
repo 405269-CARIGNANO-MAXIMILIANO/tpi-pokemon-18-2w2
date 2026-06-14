@@ -25,11 +25,6 @@ import java.util.UUID;
 import java.util.zip.GZIPInputStream;
 import java.util.zip.GZIPOutputStream;
 
-/**
- * Service for managing game state snapshots.
- * Handles GZip compression transparently when state exceeds 10KB.
- * PTCG-60: auto-creates snapshots every N events and on every phase transition.
- */
 @Service
 @RequiredArgsConstructor
 public class StateSnapshotServiceImpl implements StateSnapshotService {
@@ -37,12 +32,12 @@ public class StateSnapshotServiceImpl implements StateSnapshotService {
     private static final int COMPRESSION_THRESHOLD_BYTES = 10_240;
     private static final int CURRENT_VERSION = 1;
 
-    @Value("${game.snapshot.frequency:10}")
-    private int snapshotFrequency;
-
     private final StateSnapshotJpaRepository repository;
     private final ObjectMapper objectMapper;
     private final EventStoreService eventStore;
+
+    @Value("${game.snapshot.frequency:10}")
+    private int snapshotFrequency;
 
     @Override
     @Transactional
@@ -77,9 +72,6 @@ public class StateSnapshotServiceImpl implements StateSnapshotService {
         return repository.deleteOldSnapshots(gameId, keepLast);
     }
 
-    /**
-     * Called after each player action. Creates a snapshot every snapshotFrequency events.
-     */
     @Override
     @Transactional
     public void onActionCompleted(UUID gameId, Object gameState) {
@@ -91,9 +83,6 @@ public class StateSnapshotServiceImpl implements StateSnapshotService {
         }
     }
 
-    /**
-     * Called on every phase transition — always creates a snapshot.
-     */
     @Override
     @Transactional
     public void onPhaseTransition(UUID gameId, Object gameState, String phase) {

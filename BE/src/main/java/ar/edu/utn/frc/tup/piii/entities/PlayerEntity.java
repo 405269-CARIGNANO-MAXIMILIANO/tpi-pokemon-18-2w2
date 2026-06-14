@@ -36,14 +36,32 @@ public class PlayerEntity {
     @Column(name = "first_login")
     private boolean firstLogin = true;
 
-    // One-to-one relationship with PlayerProgress
+    @Column(name = "email", unique = true)
+    private String email;
+
+    @Column(name = "avatar_url")
+    private String avatarUrl;
+
+    @Column(name = "credits", nullable = false)
+    private int credits = 0;
+
+    @Column(name = "elo", nullable = false)
+    private int elo = 0;
+
+    @Column(name = "updated_at")
+    private LocalDateTime updatedAt;
+
     @OneToOne(mappedBy = "player", cascade = CascadeType.ALL, fetch = FetchType.LAZY)
     private PlayerProgressEntity progress;
 
-    // Automatically executed before inserting into the DB
     @PrePersist
     protected void onCreate() {
         createdAt = LocalDateTime.now();
+        updatedAt = LocalDateTime.now();
+    }
 
+    @PreUpdate
+    protected void onUpdate() {
+        updatedAt = LocalDateTime.now();
     }
 }

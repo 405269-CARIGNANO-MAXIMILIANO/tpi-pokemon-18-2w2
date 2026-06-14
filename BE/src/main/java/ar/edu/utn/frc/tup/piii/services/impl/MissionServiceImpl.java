@@ -23,7 +23,6 @@ public class MissionServiceImpl implements MissionService {
 
     @Override
     public List<MissionResponseDto> getPlayerMissions(UUID playerId) {
-
         return missionRepository.findByPlayerId(playerId)
                 .stream()
                 .map(mission -> new MissionResponseDto(
@@ -42,7 +41,6 @@ public class MissionServiceImpl implements MissionService {
     @Override
     @Transactional
     public MissionClaimResponseDto claimMissionReward(UUID missionId, UUID playerId) {
-
         MissionsEntity mission = missionRepository.findById(missionId)
                 .orElseThrow(() -> new IllegalArgumentException(
                         "Mission not found with id=" + missionId
