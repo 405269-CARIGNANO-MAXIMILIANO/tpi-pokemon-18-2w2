@@ -1,0 +1,15 @@
+<header class="flex items-center justify-between px-4 py-3 bg-[#b2ffe3] border-b-4 border-[#232323]">
+  <span class="font-press-start text-sm leading-none">
+    <span class="text-[#00e3b4]">Card</span><span class="text-[#232323]">Clash</span>
+  </span>
+
+  <div class="flex items-center gap-3">
+    @if (playerName) {
+      <span class="font-press-start text-[8px] text-[#232323] truncate max-w-[100px]">{{ playerName }}</span>
+    }
+    <div class="flex items-center gap-1 bg-[#f8c52c] border-2 border-[#232323] px-2 py-1">
+      <span class="text-xs">💰</span>
+      <span class="font-press-start text-[8px] text-[#232323]">{{ credits }}</span>
+    </div>
+  </div>
+</header>

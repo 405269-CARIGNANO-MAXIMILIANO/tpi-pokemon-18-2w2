@@ -1,0 +1,38 @@
+<div class="relative min-h-screen flex flex-col items-center justify-center overflow-hidden">
+
+  <!-- Fondo: 4 franjas verticales -->
+  <div class="fixed inset-0 -z-10 flex">
+    <div class="flex-1 bg-red-400 opacity-70"></div>
+    <div class="flex-1 bg-blue-400 opacity-70"></div>
+    <div class="flex-1 bg-green-500 opacity-70"></div>
+    <div class="flex-1 bg-yellow-300 opacity-70"></div>
+  </div>
+
+  <!-- Panel central -->
+  <div class="flex flex-col items-center gap-8 bg-white border-4 border-[#232323] shadow-[8px_8px_0px_#232323] px-8 py-10 w-full max-w-sm mx-4">
+
+    <!-- Logo -->
+    <h1 class="font-press-start text-2xl leading-tight text-center">
+      <span class="text-[#00e3b4]">Card</span><span class="text-[#232323]">Clash</span>
+    </h1>
+
+    <!-- Starters -->
+    <div class="flex gap-4 text-4xl">
+      <span title="Charmander">🔥</span>
+      <span title="Pikachu">⚡</span>
+      <span title="Bulbasaur">🌿</span>
+      <span title="Squirtle">💧</span>
+    </div>
+
+    <!-- Botones -->
+    <div class="flex flex-col gap-3 w-full">
+      <app-button variant="secondary" (clicked)="goToLogin()">
+        INICIAR SESIÓN
+      </app-button>
+      <app-button variant="primary" (clicked)="goToRegister()">
+        REGISTRARSE
+      </app-button>
+    </div>
+
+  </div>
+</div>

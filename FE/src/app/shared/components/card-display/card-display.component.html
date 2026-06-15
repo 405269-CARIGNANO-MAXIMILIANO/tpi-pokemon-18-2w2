@@ -1,0 +1,42 @@
+<div [class]="containerClasses" (click)="onClick()">
+  @if (selected) {
+    <div class="absolute top-1 right-1 z-10 w-5 h-5 bg-[#00e3b4] border-2 border-[#232323] flex items-center justify-center font-bold text-[#232323] text-[10px]">
+      ✓
+    </div>
+  }
+
+  @if (card.imageUrl) {
+    <img [src]="card.imageUrl" [alt]="card.name" class="w-full h-24 object-cover" />
+  } @else {
+    <div class="w-full h-24 bg-[#b2ffe3] flex items-center justify-center border-b-4 border-[#232323]">
+      <span class="font-press-start text-[#232323] text-2xl">?</span>
+    </div>
+  }
+
+  <div class="px-2 pt-1 font-press-start text-[7px] text-[#232323] truncate leading-tight">
+    {{ card.name }}
+  </div>
+
+  <div class="px-2 pb-2 pt-1">
+    @switch (variant) {
+      @case ('pokemon') {
+        <div class="flex items-center gap-1 flex-wrap">
+          @if (energyType) {
+            <app-badge [type]="energyType" />
+          }
+          @if (card.hp) {
+            <span class="font-press-start text-[7px] text-red-600">HP {{ card.hp }}</span>
+          }
+        </div>
+      }
+      @case ('energy') {
+        @if (energyType) {
+          <app-badge [type]="energyType" />
+        }
+      }
+      @case ('trainer') {
+        <span class="font-press-start text-[7px] text-purple-700">TRAINER</span>
+      }
+    }
+  </div>
+</div>

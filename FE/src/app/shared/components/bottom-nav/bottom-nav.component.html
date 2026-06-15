@@ -1,0 +1,8 @@
+<nav class="fixed bottom-0 left-0 right-0 z-30 flex bg-[#b2ffe3] border-t-4 border-[#232323]">
+  @for (tab of tabs; track tab.id) {
+    <a [routerLink]="tab.route" [class]="tabClasses(tab.id)">
+      <span class="text-base leading-none">{{ tab.emoji }}</span>
+      <span>{{ tab.label }}</span>
+    </a>
+  }
+</nav>

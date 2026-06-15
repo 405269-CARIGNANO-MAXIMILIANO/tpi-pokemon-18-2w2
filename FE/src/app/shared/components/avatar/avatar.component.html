@@ -1,0 +1,11 @@
+@if (src) {
+  <img
+    [src]="src"
+    [alt]="username"
+    [class]="'object-cover bg-[#b2ffe3] border-4 border-[#232323] ' + sizeClass" />
+} @else {
+  <div
+    [class]="'flex items-center justify-center bg-[#b2ffe3] border-4 border-[#232323] font-press-start text-[#232323] ' + sizeClass">
+    {{ initial }}
+  </div>
+}
