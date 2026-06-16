@@ -21,7 +21,7 @@ import java.util.UUID;
  * REST endpoints for game snapshot recovery (e.g. reconnection).
  */
 @RestController
-@RequestMapping("/api/v1/games")
+@RequestMapping("/api/games")
 @RequiredArgsConstructor
 public class GameSnapshotController {
 

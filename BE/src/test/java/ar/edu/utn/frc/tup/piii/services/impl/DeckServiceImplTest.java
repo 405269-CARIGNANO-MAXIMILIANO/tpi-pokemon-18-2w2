@@ -33,6 +33,7 @@ import java.util.UUID;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.ArgumentMatchers.anyInt;
 import static org.mockito.ArgumentMatchers.anyString;
 import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.Mockito.never;
@@ -167,7 +168,7 @@ class DeckServiceImplTest {
             when(deckValidator.validateMaxDecks(0)).thenReturn(true);
             when(deckRepository.existsByPlayerIdAndNameIgnoreCase(playerId, "Champion Deck"))
                     .thenReturn(false);
-            when(cardCacheService.searchCards(anyString()))
+            when(cardCacheService.searchCards(anyString(), any(), any(), anyInt(), anyInt()))
                     .thenReturn(List.of(basicPokemonCard("xy1-1", "Bulbasaur")));
             when(deckValidator.isValidDeck(any())).thenReturn(DeckValidationResult.ok());
 
@@ -202,7 +203,7 @@ class DeckServiceImplTest {
             when(deckValidator.validateMaxDecks(0)).thenReturn(true);
             when(deckRepository.existsByPlayerIdAndNameIgnoreCase(playerId, "Work In Progress"))
                     .thenReturn(false);
-            when(cardCacheService.searchCards(anyString()))
+            when(cardCacheService.searchCards(anyString(), any(), any(), anyInt(), anyInt()))
                     .thenReturn(List.of(basicPokemonCard("xy1-1", "Bulbasaur")));
             when(deckValidator.isValidDeck(any()))
                     .thenReturn(DeckValidationResult.failure(List.of(issue)));
@@ -266,7 +267,7 @@ class DeckServiceImplTest {
             when(deckValidator.validateMaxDecks(0)).thenReturn(true);
             when(deckRepository.existsByPlayerIdAndNameIgnoreCase(any(), anyString()))
                     .thenReturn(false);
-            when(cardCacheService.searchCards("unknown-card")).thenReturn(Collections.emptyList());
+            when(cardCacheService.searchCards(eq("unknown-card"), any(), any(), anyInt(), anyInt())).thenReturn(Collections.emptyList());
 
             CreateDeckRequestDto request = CreateDeckRequestDto.builder()
                     .name("Bad Deck").cardIds(List.of("unknown-card")).build();
@@ -291,7 +292,7 @@ class DeckServiceImplTest {
             when(deckValidator.validateMaxDecks(0)).thenReturn(true);
             when(deckRepository.existsByPlayerIdAndNameIgnoreCase(any(), anyString()))
                     .thenReturn(false);
-            when(cardCacheService.searchCards(anyString()))
+            when(cardCacheService.searchCards(anyString(), any(), any(), anyInt(), anyInt()))
                     .thenReturn(List.of(basicPokemonCard("xy1-1", "Bulbasaur")));
             when(deckValidator.isValidDeck(any())).thenReturn(DeckValidationResult.ok());
 
@@ -324,7 +325,7 @@ class DeckServiceImplTest {
                     .thenReturn(Optional.of(existing));
             when(deckRepository.existsByPlayerIdAndNameIgnoreCase(playerId, "New Name"))
                     .thenReturn(false);
-            when(cardCacheService.searchCards(anyString()))
+            when(cardCacheService.searchCards(anyString(), any(), any(), anyInt(), anyInt()))
                     .thenReturn(List.of(basicPokemonCard("xy1-1", "Bulbasaur")));
             when(deckValidator.isValidDeck(any())).thenReturn(DeckValidationResult.ok());
 
@@ -391,7 +392,7 @@ class DeckServiceImplTest {
 
             when(deckRepository.findByIdAndPlayerId(deckId, playerId))
                     .thenReturn(Optional.of(existing));
-            when(cardCacheService.searchCards(anyString()))
+            when(cardCacheService.searchCards(anyString(), any(), any(), anyInt(), anyInt()))
                     .thenReturn(List.of(basicPokemonCard("xy1-1", "Bulbasaur")));
             when(deckValidator.isValidDeck(any())).thenReturn(DeckValidationResult.ok());
 

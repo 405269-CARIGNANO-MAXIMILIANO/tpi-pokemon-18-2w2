@@ -21,7 +21,7 @@ import java.util.List;
 
 @Slf4j
 @Service
-public class CardCacheServiceImpl implements ICardCacheService {
+public class CardCacheServiceImpl implements CardCacheService {
 
     private static final int MINIMUM_CACHED_CARDS = 146;
     private static final String CARDS_QUERY_URL = "/cards?q=set.id:xy1&pageSize=250";
@@ -81,8 +81,9 @@ public class CardCacheServiceImpl implements ICardCacheService {
 
     @Override
     @Transactional(readOnly = true)
-    public List<CardResponseDto> searchCards(String name) {
-        return repository.searchByName(name).stream()
+    public List<CardResponseDto> searchCards(String name, String type, String rarity, int page, int size) {
+        int offset = page * size;
+        return repository.searchWithFilters(name, type, rarity, size, offset).stream()
                 .map(this::toResponseDto)
                 .toList();
     }

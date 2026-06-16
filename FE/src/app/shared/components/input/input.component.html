@@ -1,0 +1,13 @@
+<div class="flex flex-col gap-1 w-full">
+  @if (label) {
+    <label class="font-press-start text-xs text-[#232323]">{{ label }}</label>
+  }
+  <input
+    [type]="type"
+    [placeholder]="placeholder"
+    [class]="inputClasses"
+    (input)="onInput($event)" />
+  @if (error) {
+    <span class="font-inter text-xs text-red-500">{{ error }}</span>
+  }
+</div>

@@ -1,1 +1,11 @@
-/* You can add global styles to this file, and also import other style files */
+@import "tailwindcss";
+@source "./**/*.{html,ts}";
+
+@theme {
+  --font-press-start: 'Press Start 2P', cursive;
+  --font-inter: 'Inter', sans-serif;
+  --color-accent: #00e3b4;
+  --color-brand-dark: #232323;
+  --color-navbar: #b2ffe3;
+  --color-yellow: #f8c52c;
+}
