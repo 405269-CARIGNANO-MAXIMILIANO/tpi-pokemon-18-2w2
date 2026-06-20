@@ -1,5 +1,7 @@
 package ar.edu.utn.frc.tup.piii.entities;
 
+import jakarta.persistence.*;
+import lombok.*;
 import ar.edu.utn.frc.tup.piii.enums.GameStatusEnum;
 import jakarta.persistence.*;
 import lombok.AllArgsConstructor;

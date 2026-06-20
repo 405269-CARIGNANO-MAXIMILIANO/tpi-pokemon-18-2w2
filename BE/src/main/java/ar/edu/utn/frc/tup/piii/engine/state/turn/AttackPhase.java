@@ -1,24 +1,100 @@
 package ar.edu.utn.frc.tup.piii.engine.state.turn;
 
+import ar.edu.utn.frc.tup.piii.engine.KnockoutProcessor;
+import ar.edu.utn.frc.tup.piii.engine.RuleValidator;
+import ar.edu.utn.frc.tup.piii.engine.VictoryConditionChecker;
+import ar.edu.utn.frc.tup.piii.engine.chain.AttackContext;
+import ar.edu.utn.frc.tup.piii.engine.chain.AttackPipeline;
+import ar.edu.utn.frc.tup.piii.engine.model.KnockoutResult;
+import ar.edu.utn.frc.tup.piii.engine.model.ValidationResult;
+import ar.edu.utn.frc.tup.piii.engine.model.card.Attack;
+import ar.edu.utn.frc.tup.piii.engine.model.card.PokemonCard;
+import ar.edu.utn.frc.tup.piii.engine.observer.GameEventPublisherInterface;
+import ar.edu.utn.frc.tup.piii.engine.observer.events.TurnPhaseEvent;
+import ar.edu.utn.frc.tup.piii.engine.state.ActiveState;
 import ar.edu.utn.frc.tup.piii.engine.state.GameState;
 import ar.edu.utn.frc.tup.piii.enums.ActionTypeEnum;
+import ar.edu.utn.frc.tup.piii.enums.EventTypeEnum;
 import ar.edu.utn.frc.tup.piii.enums.TurnPhaseTypeEnum;
+import ar.edu.utn.frc.tup.piii.services.EventStoreService;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
 
 import java.util.Set;
+import java.util.UUID;
 
 /**
- * Player attacks with their Active Pokemon.
- * Attack resolution uses the Chain of Responsibility — see engine/chain/.
- * Not available on the first player's very first turn.
- * Attacking ends the turn automatically.
- * Transitions to BetweenTurnsPhase or GAME_OVER if a victory condition is met.
+ * PTCG-54 — Attack phase.
+ *
+ * Manages the attack resolution for the active player's Pokémon:
+ * - Validates the attacker can attack (not Asleep/Paralyzed, enough energy)
+ * - Builds an AttackContext from the current GameState
+ * - Executes the 7-step AttackPipeline (chain of responsibility)
+ * - Processes KO results and checks victory conditions
+ * - Transitions to BETWEEN_TURNS or GAME_OVER
+ *
+ * Valid actions:
+ *   USE_ATTACK  — run the pipeline; always ends the turn
+ *   SKIP_ATTACK — pass without attacking; transitions to BETWEEN_TURNS
  */
 public class AttackPhase extends BaseTurnPhase {
 
+    private static final Logger log = LoggerFactory.getLogger(AttackPhase.class);
+
+    private final AttackPipeline attackPipeline;
+    private final KnockoutProcessor knockoutProcessor;
+    private final VictoryConditionChecker victoryConditionChecker;
+    private final RuleValidator ruleValidator;
+    private final EventStoreService eventStore;
+    private final GameEventPublisherInterface eventPublisher;
+
+    public AttackPhase(AttackPipeline attackPipeline,
+                       KnockoutProcessor knockoutProcessor,
+                       VictoryConditionChecker victoryConditionChecker,
+                       RuleValidator ruleValidator,
+                       EventStoreService eventStore,
+                       GameEventPublisherInterface eventPublisher) {
+        this.attackPipeline = attackPipeline;
+        this.knockoutProcessor = knockoutProcessor;
+        this.victoryConditionChecker = victoryConditionChecker;
+        this.ruleValidator = ruleValidator;
+        this.eventStore = eventStore;
+        this.eventPublisher = eventPublisher;
+    }
+
+    @Override
+    public void onEnter(GameState state) {
+        super.onEnter(state);
+        ActiveState active = requireActiveState(state);
+        UUID currentPlayerId = active.getCurrentTurnPlayerId();
+
+        eventPublisher.publish(new TurnPhaseEvent(
+                active.getGameId(), currentPlayerId, TurnPhaseTypeEnum.ATTACK));
+
+        active.getActivePokemon(currentPlayerId).ifPresent(attacker ->
+                log.info("ATTACK phase — atacante: {} (status: {})",
+                        attacker.getName(), attacker.getPrimaryStatus()));
+    }
+
     @Override
     public PhaseResult handleAction(GameState state, PlayerAction action) {
-        // TODO: implement
-        return null;
+        validateAction(state, action);
+        ActiveState active = requireActiveState(state);
+
+        ActionTypeEnum type = action.getActionType();
+
+        if (type == ActionTypeEnum.SKIP_ATTACK) {
+            log.info("Jugador {} pasó sin atacar", active.getCurrentTurnPlayerId());
+            eventStore.appendEvent(active.getGameId(), EventTypeEnum.ATTACK_DECLARED,
+                    new SkipPayload(active.getCurrentTurnPlayerId()));
+            return PhaseResult.successWithTransition(TurnPhaseTypeEnum.BETWEEN_TURNS);
+        }
+
+        if (type == ActionTypeEnum.USE_ATTACK) {
+            return handleAttack(active, action);
+        }
+
+        return PhaseResult.failure("Acción no válida en ATTACK phase: " + type);
     }
 
     @Override
@@ -30,4 +106,102 @@ public class AttackPhase extends BaseTurnPhase {
     public TurnPhaseTypeEnum getPhaseType() {
         return TurnPhaseTypeEnum.ATTACK;
     }
+
+    // ─── private ─────────────────────────────────────────────────────────────
+
+    private PhaseResult handleAttack(ActiveState state, PlayerAction action) {
+        UUID currentPlayerId = state.getCurrentTurnPlayerId();
+        UUID opponentId = state.getOpponentPlayerId(currentPlayerId);
+
+        PokemonCard attacker = state.getActivePokemon(currentPlayerId)
+                .orElseThrow(() -> new IllegalStateException(
+                        "Jugador " + currentPlayerId + " no tiene Pokémon Activo"));
+
+        PokemonCard defender = state.getActivePokemon(opponentId)
+                .orElseThrow(() -> new IllegalStateException(
+                        "Oponente " + opponentId + " no tiene Pokémon Activo"));
+
+        ValidationResult canAttack = ruleValidator.validateAttack(
+                attacker, resolveAttack(attacker, action));
+        if (canAttack.isInvalid()) {
+            log.warn("Ataque rechazado para {}: {}", attacker.getName(), canAttack.getErrorMessage());
+            return PhaseResult.failure(canAttack.getErrorMessage());
+        }
+
+        Attack attack = resolveAttack(attacker, action);
+        log.info("{} usa {} contra {}", attacker.getName(), attack.getName(), defender.getName());
+
+        AttackContext context = AttackContext.builder()
+                .attacker(attacker)
+                .defender(defender)
+                .attack(attack)
+                .gameState(state)
+                .build();
+
+        AttackContext result = attackPipeline.executeAttack(context);
+
+        eventStore.appendEvent(state.getGameId(), EventTypeEnum.ATTACK_RESOLVED,
+                new AttackPayload(currentPlayerId, attacker.getName(),
+                        attack.getName(), result.getDamage().intValue()));
+
+        return processPostAttack(state, result, attacker, defender,
+                currentPlayerId, opponentId);
+    }
+
+    private PhaseResult processPostAttack(ActiveState state,
+                                          AttackContext result,
+                                          PokemonCard attacker,
+                                          PokemonCard defender,
+                                          UUID currentPlayerId,
+                                          UUID opponentId) {
+
+        boolean defenderKO = knockoutProcessor.isKnockedOut(result.getDefender());
+        boolean attackerKO = knockoutProcessor.isKnockedOut(result.getAttacker());
+
+        if (defenderKO) {
+            KnockoutResult ko = knockoutProcessor.process(
+                    state, result.getDefender(), opponentId, currentPlayerId, state.getGameId());
+            log.info("KO! {} derrotado — premios: {}", defender.getName(), ko.getPrizeCardsGranted());
+            if (ko.isGameEnded()) {
+                return PhaseResult.successWithTransition(TurnPhaseTypeEnum.GAME_OVER);
+            }
+        }
+
+        if (attackerKO) {
+            KnockoutResult ko = knockoutProcessor.process(
+                    state, result.getAttacker(), currentPlayerId, opponentId, state.getGameId());
+            log.info("Recoil KO! {} derrotado — premios: {}", attacker.getName(), ko.getPrizeCardsGranted());
+            if (ko.isGameEnded()) {
+                return PhaseResult.successWithTransition(TurnPhaseTypeEnum.GAME_OVER);
+            }
+        }
+
+        return PhaseResult.successWithTransition(TurnPhaseTypeEnum.BETWEEN_TURNS);
+    }
+
+    private Attack resolveAttack(PokemonCard attacker, PlayerAction action) {
+        if (action.hasAttackName()) {
+            return attacker.getAttacks().stream()
+                    .filter(a -> a.getName().equals(action.getAttackName()))
+                    .findFirst()
+                    .orElseThrow(() -> new IllegalArgumentException(
+                            "Ataque '" + action.getAttackName()
+                            + "' no encontrado en " + attacker.getName()));
+        }
+        if (attacker.getAttacks().isEmpty()) {
+            throw new IllegalStateException(attacker.getName() + " no tiene ataques");
+        }
+        return attacker.getAttacks().get(0);
+    }
+
+    private ActiveState requireActiveState(GameState state) {
+        if (!(state instanceof ActiveState)) {
+            throw new IllegalStateException(
+                    "AttackPhase requiere ActiveState, recibió: " + state.getClass().getSimpleName());
+        }
+        return (ActiveState) state;
+    }
+
+    private record SkipPayload(UUID playerId) {}
+    private record AttackPayload(UUID playerId, String attackerName, String attackName, int damage) {}
 }

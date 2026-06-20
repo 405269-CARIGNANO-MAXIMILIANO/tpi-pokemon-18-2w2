@@ -1,0 +1,132 @@
+package ar.edu.utn.frc.tup.piii.engine.model;
+
+import ar.edu.utn.frc.tup.piii.engine.model.card.Card;
+import ar.edu.utn.frc.tup.piii.engine.model.card.PokemonCard;
+
+import java.util.ArrayList;
+import java.util.Collections;
+import java.util.List;
+import java.util.Objects;
+import java.util.UUID;
+
+/**
+ * Holds the in-memory per-player state during an active game session.
+ */
+public class PlayerGameState {
+
+    private final UUID playerId;
+    private final List<Card> deck;
+    private final List<Card> hand;
+    private final List<PokemonCard> bench;
+    private PokemonCard activePokemon;
+    private final List<Card> prizeCards;
+    private final List<Card> discardPile;
+    private int points;
+    private int mulliganCount;
+    private boolean firstTurnDrawSkipped;
+
+    public PlayerGameState(UUID playerId, List<Card> deck) {
+        this.playerId = Objects.requireNonNull(playerId);
+        this.deck = new ArrayList<>(Objects.requireNonNull(deck));
+        this.hand = new ArrayList<>();
+        this.bench = new ArrayList<>();
+        this.prizeCards = new ArrayList<>();
+        this.discardPile = new ArrayList<>();
+        this.points = 0;
+        this.mulliganCount = 0;
+        this.firstTurnDrawSkipped = false;
+    }
+
+    public void shuffle() {
+        Collections.shuffle(deck);
+    }
+
+    public List<Card> drawCards(int count) {
+        int actual = Math.min(count, deck.size());
+        List<Card> drawn = new ArrayList<>(deck.subList(0, actual));
+        deck.subList(0, actual).clear();
+        hand.addAll(drawn);
+        return Collections.unmodifiableList(drawn);
+    }
+
+    public Card drawOneCard() {
+        if (deck.isEmpty()) return null;
+        Card card = deck.remove(0);
+        hand.add(card);
+        return card;
+    }
+
+    public void returnHandToDeck() {
+        deck.addAll(hand);
+        hand.clear();
+    }
+
+    public void setupPrizeCards(int count) {
+        int actual = Math.min(count, deck.size());
+        prizeCards.addAll(deck.subList(0, actual));
+        deck.subList(0, actual).clear();
+    }
+
+    public Card takePrizeCard() {
+        if (prizeCards.isEmpty()) {
+            throw new IllegalStateException("No prize cards left for player " + playerId);
+        }
+        Card card = prizeCards.remove(0);
+        hand.add(card);
+        return card;
+    }
+
+    public void addToDiscard(Card card) {
+        discardPile.add(Objects.requireNonNull(card));
+    }
+
+    public void removeFromHand(Card card) {
+        hand.remove(card);
+    }
+
+    public boolean setActivePokemon(PokemonCard pokemon) {
+        if (activePokemon != null) return false;
+        this.activePokemon = pokemon;
+        hand.remove(pokemon);
+        return true;
+    }
+
+    public boolean addToBench(PokemonCard pokemon) {
+        if (bench.size() >= 5) return false;
+        bench.add(pokemon);
+        hand.remove(pokemon);
+        return true;
+    }
+
+    public void addPoints(int pts) {
+        this.points += pts;
+    }
+
+    public void incrementMulliganCount() {
+        this.mulliganCount++;
+    }
+
+    public boolean hasPokemonInPlay() {
+        return activePokemon != null || !bench.isEmpty();
+    }
+
+    public List<PokemonCard> getAllPokemon() {
+        List<PokemonCard> all = new ArrayList<>();
+        if (activePokemon != null) all.add(activePokemon);
+        all.addAll(bench);
+        return Collections.unmodifiableList(all);
+    }
+
+    public UUID getPlayerId() { return playerId; }
+    public List<Card> getDeck() { return Collections.unmodifiableList(deck); }
+    public List<Card> getHand() { return Collections.unmodifiableList(hand); }
+    public List<PokemonCard> getBench() { return Collections.unmodifiableList(bench); }
+    public PokemonCard getActivePokemon() { return activePokemon; }
+    public List<Card> getPrizeCards() { return Collections.unmodifiableList(prizeCards); }
+    public List<Card> getDiscardPile() { return Collections.unmodifiableList(discardPile); }
+    public int getPoints() { return points; }
+    public int getMulliganCount() { return mulliganCount; }
+    public int getDeckSize() { return deck.size(); }
+    public boolean isFirstTurnDrawSkipped() { return firstTurnDrawSkipped; }
+    public void setFirstTurnDrawSkipped(boolean skipped) { this.firstTurnDrawSkipped = skipped; }
+}

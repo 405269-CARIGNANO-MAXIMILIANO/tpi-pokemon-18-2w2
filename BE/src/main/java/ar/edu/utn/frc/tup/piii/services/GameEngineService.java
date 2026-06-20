@@ -1,10 +1,294 @@
 package ar.edu.utn.frc.tup.piii.services;
 
-/**
- * Contract for the Game Engine facade.
- * This is the only entry point for game logic from the service layer.
- */
-public interface GameEngineService {
+import ar.edu.utn.frc.tup.piii.dtos.response.GameStatusResponseDto;
+import ar.edu.utn.frc.tup.piii.engine.RuleValidator;
+import ar.edu.utn.frc.tup.piii.engine.TurnManager;
+import ar.edu.utn.frc.tup.piii.engine.VictoryConditionChecker;
+import ar.edu.utn.frc.tup.piii.engine.chain.AttackContext;
+import ar.edu.utn.frc.tup.piii.engine.chain.AttackPipeline;
+import ar.edu.utn.frc.tup.piii.engine.model.ActionResult;
+import ar.edu.utn.frc.tup.piii.engine.model.PlayerGameState;
+import ar.edu.utn.frc.tup.piii.engine.model.VictoryResult;
+import ar.edu.utn.frc.tup.piii.engine.state.ActiveState;
+import ar.edu.utn.frc.tup.piii.engine.state.GameState;
+import ar.edu.utn.frc.tup.piii.engine.state.SetupState;
+import ar.edu.utn.frc.tup.piii.engine.state.WaitingState;
+import ar.edu.utn.frc.tup.piii.engine.state.turn.PlayerAction;
+import ar.edu.utn.frc.tup.piii.entities.GameEntity;
+import ar.edu.utn.frc.tup.piii.enums.ActionTypeEnum;
+import ar.edu.utn.frc.tup.piii.enums.EventTypeEnum;
+import ar.edu.utn.frc.tup.piii.enums.TurnPhaseTypeEnum;
+import ar.edu.utn.frc.tup.piii.repositories.GameRepository;
+import lombok.RequiredArgsConstructor;
+import lombok.extern.slf4j.Slf4j;
+import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
 
-    // TODO: declare game action methods once GameState and ActionDto are finalized
+import java.util.HashMap;
+import java.util.List;
+import java.util.Map;
+import java.util.Optional;
+import java.util.Set;
+import java.util.UUID;
+import java.util.concurrent.ConcurrentHashMap;
+import java.util.stream.Collectors;
+
+/**
+ * PTCG-61 — Game Engine Facade.
+ *
+ * This is the single entry point for all game logic. Controllers and other services
+ * must call this class — never individual engine components directly.
+ *
+ * Coordinates:
+ *   - TurnManager     — phase transitions and action dispatch
+ *   - RuleValidator   — pre-action validation
+ *   - AttackPipeline  — 7-step attack resolution
+ *   - VictoryConditionChecker — win condition evaluation
+ *   - EventStoreService       — audit log
+ *   - StateSnapshotService    — reconnection recovery
+ */
+@Service
+@RequiredArgsConstructor
+@Slf4j
+public class GameEngineService {
+
+    private final RuleValidator ruleValidator;
+    private final StatusEffectManagerService statusEffectManager;
+    private final VictoryConditionChecker victoryConditionChecker;
+    private final TurnManager turnManager;
+    private final AttackPipeline attackPipeline;
+    private final EventStoreService eventStore;
+    private final StateSnapshotService snapshotService;
+    private final GameRepository gameRepository;
+
+    /** In-memory registry of active game states (keyed by gameId). */
+    private final Map<UUID, GameState> activeGames = new ConcurrentHashMap<>();
+    /** Tracks which player is currently taking their turn per game. */
+    private final Map<UUID, UUID> currentTurnPlayer = new ConcurrentHashMap<>();
+
+    // ─── PTCG-61 Facade API ─────────────────────────────────────────────────
+
+    /**
+     * Creates a new game session, persists the GameEntity, and initialises the
+     * in-memory WaitingState. Both players must call startBattle() before setup begins.
+     */
+    @Transactional
+    public UUID createNewGame(UUID player1Id, UUID player2Id) {
+        GameEntity entity = GameEntity.builder()
+                .player1Id(player1Id)
+                .player2Id(player2Id)
+                .gameState("WAITING")
+                .build();
+        GameEntity saved = gameRepository.save(entity);
+        UUID gameId = saved.getId();
+
+        activeGames.put(gameId, new WaitingState());
+
+        eventStore.appendEvent(gameId, EventTypeEnum.GAME_CREATED,
+                Map.of("player1Id", player1Id, "player2Id", player2Id));
+
+        log.info("Juego {} creado — jugadores: {}, {}", gameId, player1Id, player2Id);
+        return gameId;
+    }
+
+    /**
+     * Transitions the game from WaitingState to SetupState once player game states
+     * have been loaded (deck shuffled, initial hand dealt by FieldSetupService).
+     */
+    public void startSetup(UUID gameId,
+                           PlayerGameState player1State,
+                           PlayerGameState player2State) {
+        requireGame(gameId);
+        Map<UUID, PlayerGameState> states = new HashMap<>();
+        states.put(player1State.getPlayerId(), player1State);
+        states.put(player2State.getPlayerId(), player2State);
+
+        SetupState setupState = new SetupState(gameId, states);
+        activeGames.put(gameId, setupState);
+        turnManager.initGame(gameId, setupState, TurnPhaseTypeEnum.SETUP);
+
+        updatePersistedState(gameId, "SETUP");
+        log.info("Juego {} — transición a SETUP", gameId);
+    }
+
+    /**
+     * Transitions the game from SetupState to ActiveState after both players confirm
+     * their initial Pokémon placement and prize cards are set.
+     */
+    public void activateGame(UUID gameId, UUID firstPlayerId) {
+        GameState current = requireGame(gameId);
+        if (!(current instanceof SetupState setupState)) {
+            throw new IllegalStateException("El juego no está en SETUP: " + gameId);
+        }
+
+        ActiveState activeState = new ActiveState(gameId,
+                setupState.getAllPlayerStates(), TurnPhaseTypeEnum.DRAW);
+        activeGames.put(gameId, activeState);
+        currentTurnPlayer.put(gameId, firstPlayerId);
+
+        turnManager.initGame(gameId, activeState, TurnPhaseTypeEnum.DRAW);
+        updatePersistedState(gameId, "ACTIVE");
+        snapshotService.onPhaseTransition(gameId, activeState, TurnPhaseTypeEnum.DRAW.name());
+
+        log.info("Juego {} — ACTIVO. Primer turno: {}", gameId, firstPlayerId);
+    }
+
+    /**
+     * Executes a player action through the current turn phase.
+     * Validates that it is the player's turn before dispatching.
+     */
+    public ActionResult executeAction(UUID gameId, UUID playerId, ActionTypeEnum actionType) {
+        requireGame(gameId);
+        validateTurnOwnership(gameId, playerId);
+
+        log.info("Juego {} — jugador {} ejecuta {}", gameId, playerId, actionType);
+        PlayerAction action = new PlayerAction(actionType);
+        ActionResult result = turnManager.handleAction(gameId, action);
+
+        if (result.isSuccess()) {
+            eventStore.appendEvent(gameId, EventTypeEnum.TURN_ENDED,
+                    Map.of("playerId", playerId, "action", actionType.name()));
+
+            if (result.hasTransition()
+                    && result.getNextPhase() == TurnPhaseTypeEnum.BETWEEN_TURNS) {
+                handleBetweenTurns(gameId);
+            }
+        }
+
+        return result;
+    }
+
+    /**
+     * Returns the live in-memory GameState for the given game.
+     */
+    public GameState getGameState(UUID gameId) {
+        return requireGame(gameId);
+    }
+
+    /**
+     * Returns the set of actions currently valid for the given game.
+     */
+    public Set<ActionTypeEnum> getValidActions(UUID gameId) {
+        requireGame(gameId);
+        return turnManager.getCurrentValidActions(gameId);
+    }
+
+    /**
+     * Returns a DTO summarising the current game status for API responses.
+     */
+    public GameStatusResponseDto getGameStatus(UUID gameId) {
+        requireGame(gameId);
+        GameEntity entity = gameRepository.findById(gameId)
+                .orElseThrow(() -> new IllegalArgumentException("Juego no encontrado: " + gameId));
+
+        Set<String> validActions = turnManager.getCurrentValidActions(gameId).stream()
+                .map(Enum::name)
+                .collect(Collectors.toSet());
+
+        List<String> history = turnManager.getPhaseHistory(gameId).stream()
+                .map(Enum::name)
+                .toList();
+
+        return new GameStatusResponseDto(
+                gameId,
+                entity.getGameState(),
+                turnManager.getCurrentPhaseType(gameId).name(),
+                currentTurnPlayer.get(gameId),
+                entity.getTurnNumber(),
+                entity.getWinnerId(),
+                validActions,
+                history
+        );
+    }
+
+    /**
+     * Evaluates victory conditions after an attack or KO event.
+     * If a winner is found, transitions to GAME_OVER and persists the result.
+     */
+    public Optional<VictoryResult> checkVictory(UUID gameId,
+                                                 UUID player1Id, UUID player2Id) {
+        GameState state = requireGame(gameId);
+        if (!(state instanceof ActiveState active)) return Optional.empty();
+
+        PlayerGameState p1 = active.getPlayerState(player1Id);
+        PlayerGameState p2 = active.getPlayerState(player2Id);
+
+        Optional<VictoryResult> result = victoryConditionChecker.check(
+                p1.getPoints(), p2.getPoints(),
+                !p1.hasPokemonInPlay(), !p2.hasPokemonInPlay(),
+                p1.getDeckSize() == 0,
+                p1.getPrizeCards(), p2.getPrizeCards(),
+                gameId, player1Id, player2Id);
+
+        result.ifPresent(victory -> {
+            turnManager.transitionTo(gameId, TurnPhaseTypeEnum.GAME_OVER);
+            updatePersistedState(gameId, "FINISHED");
+            gameRepository.findById(gameId).ifPresent(g -> {
+                g.setWinnerId(victory.getWinnerId());
+                gameRepository.save(g);
+            });
+            turnManager.removeSession(gameId);
+            activeGames.remove(gameId);
+            currentTurnPlayer.remove(gameId);
+            log.info("Juego {} finalizado — ganador: {}", gameId, victory.getWinnerId());
+        });
+
+        return result;
+    }
+
+    // ─── Internal helpers ────────────────────────────────────────────────────
+
+    private void handleBetweenTurns(UUID gameId) {
+        // Apply status effects (poison, burn, sleep, paralysis) and then advance to next player's draw
+        // Status processing is handled by StatusEffectManagerService in a future integration point.
+        switchTurn(gameId);
+        turnManager.transitionTo(gameId, TurnPhaseTypeEnum.DRAW);
+    }
+
+    private void switchTurn(UUID gameId) {
+        UUID current = currentTurnPlayer.get(gameId);
+        if (current == null) return;
+
+        GameState state = activeGames.get(gameId);
+        if (!(state instanceof ActiveState active)) return;
+
+        UUID next = active.getAllPlayerStates().keySet().stream()
+                .filter(id -> !id.equals(current))
+                .findFirst()
+                .orElse(current);
+
+        currentTurnPlayer.put(gameId, next);
+        gameRepository.findById(gameId).ifPresent(g -> {
+            g.setCurrentTurnPlayerId(next);
+            g.setTurnNumber(g.getTurnNumber() + 1);
+            gameRepository.save(g);
+        });
+
+        eventStore.appendEvent(gameId, EventTypeEnum.TURN_STARTED,
+                Map.of("playerId", next));
+        log.info("Juego {} — turno cambiado a {}", gameId, next);
+    }
+
+    private void validateTurnOwnership(UUID gameId, UUID playerId) {
+        UUID expected = currentTurnPlayer.get(gameId);
+        if (expected != null && !expected.equals(playerId)) {
+            throw new IllegalStateException(
+                    "No es el turno de " + playerId + ". Turno actual: " + expected);
+        }
+    }
+
+    private GameState requireGame(UUID gameId) {
+        GameState state = activeGames.get(gameId);
+        if (state == null) {
+            throw new IllegalArgumentException("Juego no encontrado en sesión activa: " + gameId);
+        }
+        return state;
+    }
+
+    private void updatePersistedState(UUID gameId, String newState) {
+        gameRepository.findById(gameId).ifPresent(g -> {
+            g.setGameState(newState);
+            gameRepository.save(g);
+        });
+    }
 }
