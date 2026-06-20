@@ -55,15 +55,47 @@ public class GlobalExceptionHandler {
     }
 
     /**
-     * Handles IllegalStateException as a 409 Conflict response.
-     * Used for game engine errors: wrong turn, invalid phase transition, etc.
+     * Handles DeckNotFoundException as a 404 Not Found response.
+     *
+     * @param ex the exception
+     * @return a 404 error response
+     */
+    @ExceptionHandler(DeckNotFoundException.class)
+    public ResponseEntity<ErrorApi> handleDeckNotFound(DeckNotFoundException ex) {
+        return buildResponse(HttpStatus.NOT_FOUND, ex.getMessage());
+    }
+
+    /**
+     * Handles MaxDecksReachedException as a 422 Unprocessable Entity response.
+     *
+     * @param ex the exception
+     * @return a 422 error response
+     */
+    @ExceptionHandler(MaxDecksReachedException.class)
+    public ResponseEntity<ErrorApi> handleMaxDecksReached(MaxDecksReachedException ex) {
+        return buildResponse(HttpStatus.UNPROCESSABLE_ENTITY, ex.getMessage());
+    }
+
+    /**
+     * Handles DeckNameAlreadyExistsException as a 409 Conflict response.
      *
      * @param ex the exception
      * @return a 409 error response
      */
-    @ExceptionHandler(IllegalStateException.class)
-    public ResponseEntity<ErrorApi> handleIllegalState(IllegalStateException ex) {
+    @ExceptionHandler(DeckNameAlreadyExistsException.class)
+    public ResponseEntity<ErrorApi> handleDeckNameConflict(DeckNameAlreadyExistsException ex) {
         return buildResponse(HttpStatus.CONFLICT, ex.getMessage());
+    }
+
+    /**
+     * Handles CardNotFoundException as a 404 Not Found response.
+     *
+     * @param ex the exception
+     * @return a 404 error response
+     */
+    @ExceptionHandler(CardNotFoundException.class)
+    public ResponseEntity<ErrorApi> handleCardNotFound(CardNotFoundException ex) {
+        return buildResponse(HttpStatus.NOT_FOUND, ex.getMessage());
     }
 
     /**

@@ -1,0 +1,23 @@
+@if (visible) {
+  <div
+    class="fixed inset-0 z-40 bg-black/60 flex items-center justify-center p-4"
+    (click)="onClose()">
+    <div
+      class="relative z-50 w-full max-w-lg border-4 border-[#232323] shadow-[8px_8px_0px_#232323] bg-white"
+      (click)="$event.stopPropagation()">
+
+      <div class="bg-[#b2ffe3] border-b-4 border-[#232323] px-4 py-3 flex items-center justify-between">
+        <span class="font-press-start text-[10px] text-[#232323]">{{ title }}</span>
+        <button
+          class="font-press-start text-[#232323] hover:text-red-600 text-lg leading-none cursor-pointer bg-transparent border-none"
+          (click)="onClose()">
+          ✕
+        </button>
+      </div>
+
+      <div class="p-4">
+        <ng-content />
+      </div>
+    </div>
+  </div>
+}

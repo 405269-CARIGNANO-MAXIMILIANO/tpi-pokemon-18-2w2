@@ -27,6 +27,20 @@ public interface CardCacheJpaRepository extends JpaRepository<CardCacheEntity, S
 
     @Query(value = """
             SELECT * FROM cards_cache
+            WHERE (:name IS NULL OR card_data->>'name' ILIKE CONCAT('%', :name, '%'))
+            AND (:type IS NULL OR card_data->>'supertype' ILIKE :type)
+            AND (:rarity IS NULL OR card_data->>'rarity' ILIKE :rarity)
+            LIMIT :size OFFSET :offset
+            """, nativeQuery = true)
+    List<CardCacheEntity> searchWithFilters(
+            @Param("name") String name,
+            @Param("type") String type,
+            @Param("rarity") String rarity,
+            @Param("size") int size,
+            @Param("offset") int offset);
+
+    @Query(value = """
+            SELECT * FROM cards_cache
             WHERE card_id LIKE CONCAT(:setCode, '-%')
             """, nativeQuery = true)
     List<CardCacheEntity> findBySetCode(@Param("setCode") String setCode);

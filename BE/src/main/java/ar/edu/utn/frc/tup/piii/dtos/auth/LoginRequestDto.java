@@ -14,10 +14,10 @@ import lombok.NoArgsConstructor;
 public class LoginRequestDto {
 
     /**
-     * The player's username.
+     * The player's username or email address.
      */
     @NotBlank
-    private String username;
+    private String identifier;
 
     /**
      * The player's password.

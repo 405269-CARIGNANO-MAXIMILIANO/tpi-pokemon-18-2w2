@@ -5,6 +5,7 @@ import ar.edu.utn.frc.tup.piii.enums.CoinResultEnum;
 import ar.edu.utn.frc.tup.piii.enums.StatusEffectEnum;
 import ar.edu.utn.frc.tup.piii.services.CoinTossService;
 import ar.edu.utn.frc.tup.piii.services.StatusEffectManagerService;
+import ar.edu.utn.frc.tup.piii.services.impl.StatusEffectManagerServiceImpl;
 import ar.edu.utn.frc.tup.piii.engine.model.StatusEffectResult;
 import ar.edu.utn.frc.tup.piii.engine.model.card.PokemonCard;
 import ar.edu.utn.frc.tup.piii.engine.model.card.PokemonStage;
@@ -36,7 +37,7 @@ class StatusEffectManagerServiceTest {
         coinToss = mock(CoinTossService.class);
         exclusiveHandler = new ExclusiveStatusHandler();
         stackableHandler = new StackableStatusHandler();
-        manager = new StatusEffectManagerService(coinToss, exclusiveHandler, stackableHandler);
+        manager = new StatusEffectManagerServiceImpl(coinToss, exclusiveHandler, stackableHandler);
     }
 
     // ── PTCG-48: Exclusivity ──────────────────────────────────────

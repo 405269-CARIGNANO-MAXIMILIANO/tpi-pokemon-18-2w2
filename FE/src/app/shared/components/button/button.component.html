@@ -1,0 +1,6 @@
+<button [class]="classes" [disabled]="disabled || loading" (click)="onClick()">
+  @if (loading) {
+    <app-loading-spinner size="sm" />
+  }
+  <ng-content />
+</button>

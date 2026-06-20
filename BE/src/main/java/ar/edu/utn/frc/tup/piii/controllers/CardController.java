@@ -21,7 +21,7 @@ import java.util.List;
  * REST endpoints for browsing the local Pokemon card cache.
  */
 @RestController
-@RequestMapping("/api/v1/cards")
+@RequestMapping("/api/cards")
 @RequiredArgsConstructor
 public class CardController {
 
@@ -29,8 +29,7 @@ public class CardController {
 
     @Operation(
             summary = "Search cached Pokemon cards",
-            description = "Returns all cards stored in the local cache. "
-                    + "Optionally filters by name fragment (case-insensitive)."
+            description = "Returns cards from the local cache. Supports filtering by name, supertype and rarity, with pagination."
     )
     @ApiResponses(value = {
             @io.swagger.v3.oas.annotations.responses.ApiResponse(
@@ -41,9 +40,17 @@ public class CardController {
     })
     @GetMapping
     public ResponseEntity<ApiResponse<List<CardResponseDto>>> getCards(
-            @Parameter(description = "Optional name fragment for case-insensitive filtering")
-            @RequestParam(required = false) String name) {
-        var cards = cardCacheService.searchCards(name);
+            @Parameter(description = "Optional name fragment (case-insensitive)")
+            @RequestParam(required = false) String name,
+            @Parameter(description = "Filter by supertype (e.g. Pokémon, Trainer, Energy)")
+            @RequestParam(required = false) String type,
+            @Parameter(description = "Filter by rarity (e.g. Common, Rare)")
+            @RequestParam(required = false) String rarity,
+            @Parameter(description = "Page number, zero-based")
+            @RequestParam(defaultValue = "0") int page,
+            @Parameter(description = "Page size")
+            @RequestParam(defaultValue = "20") int size) {
+        var cards = cardCacheService.searchCards(name, type, rarity, page, size);
         return ResponseEntity.ok(ApiResponse.of(cards));
     }
 }

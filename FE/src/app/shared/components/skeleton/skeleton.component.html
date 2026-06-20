@@ -1,0 +1,27 @@
+@for (item of items; track item) {
+  <div class="animate-pulse">
+    @switch (variant) {
+      @case ('card') {
+        <div class="w-full h-48 bg-gray-200 border-4 border-[#232323]"></div>
+      }
+      @case ('text') {
+        <div class="w-full h-4 bg-gray-200 rounded-none mb-2"></div>
+      }
+      @case ('avatar') {
+        <div class="w-12 h-12 bg-gray-200 border-4 border-[#232323]"></div>
+      }
+      @case ('button') {
+        <div class="w-32 h-10 bg-gray-200 border-4 border-[#232323]"></div>
+      }
+      @case ('list-item') {
+        <div class="flex items-center gap-3 w-full">
+          <div class="w-10 h-10 bg-gray-200 border-4 border-[#232323] shrink-0"></div>
+          <div class="flex-1 h-4 bg-gray-200"></div>
+        </div>
+      }
+      @case ('row') {
+        <div class="w-full h-16 bg-gray-200 border-4 border-[#232323]"></div>
+      }
+    }
+  </div>
+}
