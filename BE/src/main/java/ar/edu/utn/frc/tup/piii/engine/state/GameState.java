@@ -18,12 +18,20 @@ import java.util.UUID;
  */
 public interface GameState {
 
+    default UUID getGameId() {
+        throw new UnsupportedOperationException("getGameId not implemented for " + getClass().getSimpleName());
+    }
+
     default Optional<PokemonCard> findPokemonById(UUID id) {
         throw new UnsupportedOperationException("findPokemonById not implemented for " + getClass().getSimpleName());
     }
 
     default TurnPhaseTypeEnum getCurrentPhase() {
         throw new UnsupportedOperationException("getCurrentPhase not implemented for " + getClass().getSimpleName());
+    }
+
+    default Optional<PokemonCard> getActivePokemon(UUID playerId) {
+        throw new UnsupportedOperationException("getActivePokemon not implemented for " + getClass().getSimpleName());
     }
 
     default Optional<PokemonCard> getOpponentActivePokemon(PokemonCard attacker) {
@@ -48,5 +56,21 @@ public interface GameState {
 
     default void discardCard(Card card) {
         throw new UnsupportedOperationException("discardCard not implemented for " + getClass().getSimpleName());
+    }
+
+    default int getDeckSize(UUID playerId) {
+        throw new UnsupportedOperationException("getDeckSize not implemented for " + getClass().getSimpleName());
+    }
+
+    default UUID getCurrentTurnPlayerId() {
+        throw new UnsupportedOperationException("getCurrentTurnPlayerId not implemented for " + getClass().getSimpleName());
+    }
+
+    default void setCurrentTurnPlayerId(UUID playerId) {
+        throw new UnsupportedOperationException("setCurrentTurnPlayerId not implemented for " + getClass().getSimpleName());
+    }
+
+    default UUID getOpponentPlayerId(UUID currentPlayerId) {
+        throw new UnsupportedOperationException("getOpponentPlayerId not implemented for " + getClass().getSimpleName());
     }
 }

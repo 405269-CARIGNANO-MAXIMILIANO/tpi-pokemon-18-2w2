@@ -55,6 +55,18 @@ public class GlobalExceptionHandler {
     }
 
     /**
+     * Handles IllegalStateException as a 409 Conflict response.
+     * Used for game engine errors: wrong turn, invalid phase transition, etc.
+     *
+     * @param ex the exception
+     * @return a 409 error response
+     */
+    @ExceptionHandler(IllegalStateException.class)
+    public ResponseEntity<ErrorApi> handleIllegalState(IllegalStateException ex) {
+        return buildResponse(HttpStatus.CONFLICT, ex.getMessage());
+    }
+
+    /**
      * Handles bean validation failures as a 400 Bad Request response with field-level detail.
      *
      * @param ex the validation exception
