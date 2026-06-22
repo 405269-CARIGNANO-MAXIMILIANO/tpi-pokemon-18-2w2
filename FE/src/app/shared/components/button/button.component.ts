@@ -12,18 +12,25 @@ export class ButtonComponent {
   @Input() variant: 'primary' | 'secondary' | 'ghost' | 'danger' = 'primary';
   @Input() disabled = false;
   @Input() loading = false;
+  @Input() size: 'sm' | 'md' | 'lg' = 'md';
   @Output() clicked = new EventEmitter<void>();
 
   private readonly variantClasses: Record<string, string> = {
-    primary:   'bg-[#00e3b4] text-[#232323] hover:brightness-90',
-    secondary: 'bg-[#f8c52c] text-[#232323] hover:brightness-90',
+    primary:   'bg-[#00e3b4] text-[#232323] hover:brightness-60',
+    secondary: 'bg-[#f8c52c] text-[#232323] hover:brightness-60',
     ghost:     'bg-transparent hover:bg-[#b2ffe3] text-[#232323]',
     danger:    'bg-red-500 text-white hover:bg-red-600'
   };
 
+  private readonly sizeClasses: Record<string, string> = {
+    sm: 'w-32 text-xs',
+    md: 'w-40 text-sm',
+    lg: 'w-48 text-base'
+  };
+
   get classes(): string {
-    const base = 'font-press-start border-4 border-[#232323] shadow-[4px_4px_0px_#232323] px-4 py-2 flex items-center gap-2 transition-all cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed';
-    return `${base} ${this.variantClasses[this.variant]}`;
+    const base = 'font-press-start border-2 rounded-s border-[#232323] shadow-[5px_3px_1px_#353535] px-4 py-2 flex items-center gap-2 transition-all cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed';
+    return `${base} ${this.variantClasses[this.variant]} ${this.sizeClasses[this.size]}`;
   }
 
   onClick(): void {

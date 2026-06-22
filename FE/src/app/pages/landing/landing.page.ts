@@ -1,6 +1,6 @@
 import { ChangeDetectionStrategy, Component, OnInit, inject } from '@angular/core';
 import { Router } from '@angular/router';
-import { ButtonComponent } from '../../../../shared/components';
+import { ButtonComponent } from '../../shared/components';
 
 @Component({
   selector: 'app-landing-page',
