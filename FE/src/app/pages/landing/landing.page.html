@@ -1,0 +1,16 @@
+<div style="background-image: url('/landing-bg.png')" class="relative min-h-screen bg-cover bg-center flex flex-col items-center justify-center align-center">
+  <div class="flex flex-col items-center justify-center">  
+    <div class="mb-8">
+      <img src="/logo.png" alt="Logo" class="w-48">
+    </div>
+  
+    <div class="flex flex-col gap-3">
+      <app-button variant="secondary" size="md" (clicked)="goToLogin()">
+        LOGIN
+      </app-button>
+      <app-button variant="primary" size="md" (clicked)="goToRegister()">
+        REGISTER
+      </app-button>
+    </div>
+  </div>
+</div>
