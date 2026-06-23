@@ -1,0 +1,13 @@
+<app-bottom-nav [activeTab]="activeTab"></app-bottom-nav>
+
+<div class="min-h-screen bg-gradient-to-b from-[#f0f0a0] to-[#6ecfbe] flex flex-col pl-28">
+
+  <div class="bg-[#29b6f6] border-b-4 border-[#232323] px-6 py-4 flex-shrink-0">
+    <h1 class="font-press-start text-base text-[#232323] tracking-wide">{{ title }}</h1>
+  </div>
+
+  <div [class]="scrollable ? 'flex-1 overflow-y-auto' : 'flex-1 overflow-hidden flex flex-col'">
+    <ng-content></ng-content>
+  </div>
+
+</div>

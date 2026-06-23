@@ -8,7 +8,9 @@ import ar.edu.utn.frc.tup.piii.enums.StatusEffectEnum;
 import ar.edu.utn.frc.tup.piii.enums.StepResultEnum;
 import ar.edu.utn.frc.tup.piii.enums.TurnPhaseTypeEnum;
 import lombok.Builder;
-import lombok.Value;
+import lombok.EqualsAndHashCode;
+import lombok.Getter;
+import lombok.ToString;
 
 import java.math.BigDecimal;
 import java.util.ArrayList;
@@ -22,29 +24,31 @@ import java.util.UUID;
  * Carries the shared state of an attack resolution across all pipeline steps.
  * Immutable: each with* method returns a new instance rather than mutating the current one.
  */
-@Value
+@Getter
+@ToString
+@EqualsAndHashCode
 @Builder(toBuilder = true)
 public class AttackContext {
 
-    PokemonCard attacker;
-    PokemonCard defender;
-    Attack attack;
-    GameState gameState;
+    private final PokemonCard attacker;
+    private final PokemonCard defender;
+    private final Attack attack;
+    private final GameState gameState;
 
     @Builder.Default
-    List<DamageModifier> modifiers = List.of();
+    private final List<DamageModifier> modifiers = List.of();
 
     @Builder.Default
-    Map<String, CoinResultEnum> coinFlips = Map.of();
+    private final Map<String, CoinResultEnum> coinFlips = Map.of();
 
     @Builder.Default
-    BigDecimal damage = BigDecimal.ZERO;
+    private final BigDecimal damage = BigDecimal.ZERO;
 
     @Builder.Default
-    StepResultEnum stepResult = StepResultEnum.CONTINUE;
+    private final StepResultEnum stepResult = StepResultEnum.CONTINUE;
 
     @Builder.Default
-    int headsCount = 0;
+    private final int headsCount = 0;
 
     public static AttackContext fromGameState(
             GameState gameState,

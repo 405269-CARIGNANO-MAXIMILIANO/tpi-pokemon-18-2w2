@@ -12,6 +12,7 @@ import ar.edu.utn.frc.tup.piii.entities.GameEntity;
 import ar.edu.utn.frc.tup.piii.entities.PlayerProgressEntity;
 import ar.edu.utn.frc.tup.piii.enums.CoinResultEnum;
 import ar.edu.utn.frc.tup.piii.enums.EventTypeEnum;
+import ar.edu.utn.frc.tup.piii.enums.GameStatusEnum;
 import ar.edu.utn.frc.tup.piii.enums.SuperTypeEnum;
 import ar.edu.utn.frc.tup.piii.repositories.DeckRepository;
 import ar.edu.utn.frc.tup.piii.repositories.GameRepository;
@@ -208,7 +209,7 @@ public class FieldSetupService {
 
         gameRepository.findById(gameId).ifPresent(game -> {
             game.setCurrentTurnPlayerId(firstPlayer);
-            game.setGameState("SETUP");
+            game.setGameState(GameStatusEnum.SETUP);
             gameRepository.save(game);
         });
 

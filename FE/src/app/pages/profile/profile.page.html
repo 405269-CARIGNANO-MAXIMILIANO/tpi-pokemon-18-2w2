@@ -1,1 +1,108 @@
-<p>profile — placeholder</p>
+<app-page-layout title="TRAINER PROFILE" activeTab="profile">
+
+  <div class="flex-1 pb-20">
+
+    <!-- Identity -->
+    <div class="p-4 border-b-4 border-[#232323] bg-white/60">
+      @if (loadingPlayer) {
+        <div class="h-16 bg-white/60 animate-pulse border-4 border-[#232323]"></div>
+      } @else if (player) {
+        <div class="flex items-center gap-4">
+          <app-avatar [src]="player.avatarUrl ?? ''" [username]="player.name" size="lg"></app-avatar>
+          <div class="flex-1">
+            <h2 class="font-press-start text-[#232323] text-xs">{{ player.name }}</h2>
+            <div class="flex gap-2 mt-2 flex-wrap">
+              <span class="px-2 py-1 border-2 border-[#232323] font-press-start text-[8px] rounded-none">
+                {{ player.rank }}
+              </span>
+              <span class="px-2 py-1 bg-[#f8c52c] text-[#232323] font-press-start text-[8px] rounded-none">
+                ID: {{ player.id.slice(0, 8) }}
+              </span>
+            </div>
+            <div class="flex gap-6 mt-3">
+              <div class="text-center">
+                <p class="font-press-start text-[7px] text-gray-500">CARDS</p>
+                <p class="font-press-start text-xs text-[#232323] mt-1">{{ player.cardCount }}</p>
+              </div>
+              <div class="text-center">
+                <p class="font-press-start text-[7px] text-gray-500">DECKS</p>
+                <p class="font-press-start text-xs text-[#232323] mt-1">{{ player.deckCount }}</p>
+              </div>
+            </div>
+          </div>
+        </div>
+      }
+    </div>
+
+    <!-- Stats -->
+    <div class="p-4 border-b-4 border-[#232323] bg-white/60">
+      <h3 class="font-press-start text-[#232323] text-[10px] mb-3">STATS</h3>
+      @if (loadingStats) {
+        <div class="grid grid-cols-4 gap-2">
+          @for (i of [1,2,3,4]; track i) {
+            <div class="border-4 border-[#232323] h-16 animate-pulse bg-white"></div>
+          }
+        </div>
+      } @else if (stats) {
+        <div class="grid grid-cols-4 gap-2">
+          <div class="border-4 border-[#232323] p-2 text-center bg-white rounded-none">
+            <p class="font-press-start text-[7px] text-gray-500">GAMES</p>
+            <p class="font-press-start text-sm text-[#232323] mt-1">{{ stats.total }}</p>
+          </div>
+          <div class="border-4 border-[#232323] p-2 text-center bg-green-100 rounded-none">
+            <p class="font-press-start text-[7px] text-gray-500">WON</p>
+            <p class="font-press-start text-sm text-[#232323] mt-1">{{ stats.wins }}</p>
+          </div>
+          <div class="border-4 border-[#232323] p-2 text-center bg-pink-100 rounded-none">
+            <p class="font-press-start text-[7px] text-gray-500">LOST</p>
+            <p class="font-press-start text-sm text-[#232323] mt-1">{{ stats.losses }}</p>
+          </div>
+          <div class="border-4 border-[#232323] p-2 text-center bg-white rounded-none">
+            <p class="font-press-start text-[7px] text-gray-500">RANK</p>
+            <p class="font-press-start text-sm text-[#232323] mt-1">#{{ stats.ranking }}</p>
+          </div>
+        </div>
+        <div class="mt-4">
+          <div class="flex justify-between mb-2">
+            <span class="font-press-start text-[8px] text-[#232323]">WIN RATE</span>
+            <span class="font-press-start text-[8px] text-[#00e3b4]">{{ winRate }}%</span>
+          </div>
+          <div class="w-full h-4 border-4 border-[#232323] bg-white overflow-hidden">
+            <div class="h-full bg-[#00e3b4] transition-all duration-500" [style.width.%]="winRate"></div>
+          </div>
+        </div>
+      }
+    </div>
+
+    <!-- Recent games -->
+    <div class="p-4 bg-white/60">
+      <h3 class="font-press-start text-[#232323] text-[10px] mb-3">RECENT GAMES</h3>
+      @if (loadingHistory) {
+        @for (i of [1,2,3,4,5]; track i) {
+          <div class="border-b-2 border-gray-200 py-3 h-12 animate-pulse bg-white/60"></div>
+        }
+      } @else {
+        @for (game of history; track game.id) {
+          <div class="flex items-center justify-between border-b-2 border-gray-200 py-3">
+            <div>
+              <p class="font-press-start text-[9px] text-[#232323]">{{ game.opponentName }}</p>
+              <p class="font-press-start text-[7px] text-gray-400 mt-1">{{ game.date | date:'dd/MM/yyyy' }}</p>
+            </div>
+            @if (game.result === 'WIN') {
+              <span class="px-2 py-1 bg-green-400 text-[#232323] font-press-start text-[8px] rounded-none">WIN</span>
+            } @else {
+              <span class="px-2 py-1 bg-pink-400 text-[#232323] font-press-start text-[8px] rounded-none">LOSE</span>
+            }
+          </div>
+        }
+        @if (hasMore) {
+          <button class="w-full mt-4 border-4 border-[#232323] py-3 font-press-start text-[8px] text-[#232323] hover:bg-[#232323] hover:text-white transition-colors rounded-none cursor-pointer">
+            SEE MORE
+          </button>
+        }
+      }
+    </div>
+
+  </div>
+
+</app-page-layout>

@@ -1,1 +1,152 @@
-<p>deck-editor — placeholder</p>
+<app-page-layout
+  [title]="deckId ? 'EDIT DECK' : 'BUILD NEW DECK'"
+  activeTab="decks"
+  [scrollable]="false">
+
+  <!-- Controls row -->
+  <div class="px-6 py-3 flex gap-3 items-center flex-shrink-0">
+    <input
+      class="flex-1 bg-white border-4 border-[#232323] px-3 py-2 font-press-start text-[9px] text-[#232323] outline-none focus:border-[#00e3b4] rounded-none"
+      type="text"
+      placeholder="Deck name..."
+      [value]="deckName"
+      (input)="deckName = $any($event.target).value">
+    <app-button variant="primary" [loading]="saving" (clicked)="save()">SAVE</app-button>
+    <span class="px-4 py-2 bg-[#f5c518] border-4 border-[#232323] font-press-start text-[8px] text-[#232323] whitespace-nowrap rounded-none">
+      {{ cardCount }} / 60 CARDS
+    </span>
+  </div>
+
+  <!-- Panels -->
+  <div class="flex gap-4 px-6 pb-6 flex-1 overflow-hidden min-h-0">
+
+    <!-- Left panel: catalog -->
+    <div class="flex-1 flex flex-col bg-white border-4 border-[#232323] overflow-hidden">
+
+      <!-- Search + type chips -->
+      <div class="p-3 border-b-4 border-[#232323] flex-shrink-0">
+        <div class="flex items-center gap-2 border-4 border-[#232323] px-3 py-2 bg-[#f0f0f0] mb-2">
+          <svg class="w-4 h-4 text-gray-400 flex-shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5">
+            <circle cx="11" cy="11" r="8"/><path d="m21 21-4.35-4.35"/>
+          </svg>
+          <input
+            class="flex-1 bg-transparent font-press-start text-[9px] text-[#232323] outline-none placeholder:text-gray-400"
+            type="search"
+            placeholder="Search cards..."
+            (input)="onSearch($any($event.target).value)">
+        </div>
+        <div class="flex gap-1 flex-wrap">
+          @for (type of energyTypes; track type) {
+            <button
+              class="px-2 py-1 font-press-start text-[7px] border-2 rounded-none transition-colors cursor-pointer text-[#232323] border-[#232323]"
+              [style.background]="selectedEnergyType === type ? typeColor(type) : '#ffffff'"
+              (click)="selectEnergyType(type)">
+              {{ type }}
+            </button>
+          }
+        </div>
+      </div>
+
+      <!-- Card grid -->
+      <div class="flex-1 overflow-y-auto p-3">
+        @if (loadingCatalog) {
+          <div class="grid grid-cols-4 gap-3">
+            @for (i of [1,2,3,4,5,6,7,8,9,10,11,12]; track i) {
+              <div class="animate-pulse border-4 border-[#232323] bg-gray-200 aspect-[5/7]"></div>
+            }
+          </div>
+        } @else if (catalogCards.length === 0) {
+          <p class="font-press-start text-[8px] text-gray-400 text-center mt-8">NO RESULTS</p>
+        } @else {
+          <div class="grid grid-cols-4 gap-3">
+            @for (card of catalogCards; track card.id) {
+              <div class="flex flex-col">
+                <div class="relative">
+                  <app-card-display [card]="card"></app-card-display>
+                  <button
+                    class="absolute bottom-1 right-1 w-6 h-6 bg-[#29b6f6] border-2 border-[#232323] font-bold text-sm text-white flex items-center justify-center cursor-pointer hover:brightness-90 rounded-full leading-none"
+                    (click)="addCard(card)">+</button>
+                </div>
+                <span class="font-press-start text-[6px] text-[#232323] text-center mt-1 truncate px-1">{{ card.name }}</span>
+              </div>
+            }
+          </div>
+        }
+      </div>
+    </div>
+
+    <!-- Right panel: my deck -->
+    <div class="w-64 flex flex-col bg-[#fef9c3] border-4 border-[#232323] overflow-hidden flex-shrink-0">
+
+      <div class="p-3 border-b-4 border-[#232323] flex-shrink-0">
+        <h2 class="font-press-start text-[10px] text-[#232323]">MY DECK</h2>
+        <p class="font-press-start text-[7px] text-gray-500 mt-1">{{ cardCount }} cards</p>
+      </div>
+
+      <!-- Distribution -->
+      @if (typeDistribution.length > 0) {
+        <div class="p-3 border-b border-[#e5d9a0] flex-shrink-0">
+          <p class="font-press-start text-[6px] text-gray-400 tracking-widest mb-2">DISTRIBUTION:</p>
+          @for (bar of typeDistribution; track bar.type) {
+            <div class="mb-2">
+              <div class="flex items-center gap-1 mb-1">
+                <span class="w-2 h-2 rounded-full flex-shrink-0" [style.background]="typeColor(bar.type)"></span>
+                <span class="font-press-start text-[6px] text-[#232323] flex-1">{{ bar.type }}</span>
+                <span class="font-press-start text-[6px] text-gray-500">{{ bar.count }}</span>
+              </div>
+              <div class="w-full h-2 bg-gray-200 overflow-hidden">
+                <div class="h-full transition-all duration-300"
+                     [style.width.%]="bar.pct"
+                     [style.background]="typeColor(bar.type)"></div>
+              </div>
+            </div>
+          }
+        </div>
+      }
+
+      <!-- Cards list -->
+      <div class="flex-1 overflow-y-auto">
+        <p class="font-press-start text-[6px] text-gray-400 tracking-widest px-3 pt-3 pb-1">CARDS IN DECK:</p>
+        @if (deckSlots.length === 0) {
+          <p class="font-press-start text-[7px] text-gray-400 text-center mt-4 px-3">ADD CARDS FROM THE CATALOG</p>
+        } @else {
+          @for (slot of deckSlots; track slot.card.id) {
+            <div class="flex items-center gap-2 px-3 py-2 border-b border-[#e5d9a0]">
+              @if (slot.card.imageUrl) {
+                <img [src]="slot.card.imageUrl" [alt]="slot.card.name" class="w-8 h-10 object-contain flex-shrink-0">
+              } @else {
+                <div class="w-8 h-10 bg-gray-200 flex items-center justify-center flex-shrink-0">
+                  <span class="font-press-start text-[6px] text-gray-400">?</span>
+                </div>
+              }
+              <div class="flex-1 min-w-0">
+                <p class="font-press-start text-[7px] text-[#232323] truncate">{{ slot.card.name }}</p>
+                <p class="font-press-start text-[6px] mt-0.5"
+                   [style.color]="typeColor(slot.card.types?.[0]?.toUpperCase() ?? 'COLORLESS')">
+                  x{{ slot.count }}
+                </p>
+              </div>
+              <button
+                class="w-5 h-5 bg-red-500 border-2 border-[#232323] text-white flex items-center justify-center cursor-pointer hover:bg-red-600 rounded-full flex-shrink-0 text-xs font-bold"
+                (click)="removeCard(slot.card.id)">×</button>
+            </div>
+          }
+        }
+      </div>
+    </div>
+
+  </div>
+
+  <!-- Validation modal -->
+  <app-modal title="INVALID DECK" [visible]="showValidationModal" (closed)="closeValidationModal()">
+    <ul class="mb-4 list-none p-0">
+      @for (error of validationErrors; track error) {
+        <li class="font-press-start text-[8px] text-red-600 mb-2">• {{ error }}</li>
+      }
+    </ul>
+    <div class="flex justify-end">
+      <app-button variant="primary" (clicked)="closeValidationModal()">GOT IT</app-button>
+    </div>
+  </app-modal>
+
+</app-page-layout>

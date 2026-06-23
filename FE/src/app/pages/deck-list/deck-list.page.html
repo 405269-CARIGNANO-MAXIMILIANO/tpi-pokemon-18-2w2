@@ -1,1 +1,94 @@
-<p>deck-list — placeholder</p>
+<app-page-layout title="MY DECKS" activeTab="decks">
+
+  <!-- Summary bar -->
+  <div class="px-6 py-3 flex items-center gap-4">
+    <div class="flex items-center border-4 border-[#232323] bg-white">
+      <span class="font-press-start text-[8px] text-[#232323] px-4 py-2">{{ decks.length }} decks</span>
+      @if (bestDeck) {
+        <span class="font-press-start text-[8px] text-[#232323] border-l-4 border-[#232323] px-4 py-2">
+          BETTER: {{ bestDeck.name }}
+        </span>
+      }
+    </div>
+    <app-button variant="primary" (clicked)="goToNew()">+ NEW DECK</app-button>
+  </div>
+
+  <div class="px-6 pb-20">
+
+    <div class="flex items-center gap-2 mb-4">
+      <span class="font-press-start text-[10px] text-[#29b6f6]">▶ ALL DECKS</span>
+    </div>
+
+    @if (loading) {
+      <div class="grid grid-cols-3 gap-4">
+        @for (i of [1,2,3,4,5,6]; track i) {
+          <div class="border-4 border-[#232323] bg-white/60 h-64 animate-pulse"></div>
+        }
+      </div>
+    } @else if (decks.length === 0) {
+      <div class="border-4 border-[#232323] p-8 text-center bg-white rounded-none">
+        <p class="font-press-start text-[9px] text-gray-500">NO DECKS YET</p>
+        <app-button variant="primary" class="mt-4 inline-block" (clicked)="goToNew()">
+          CREATE FIRST DECK
+        </app-button>
+      </div>
+    } @else {
+      <div class="grid grid-cols-3 gap-4">
+        @for (deck of decks; track deck.id) {
+          <div class="border-4 p-4 rounded-none shadow-[4px_4px_0px_#232323] flex flex-col gap-2"
+               [style.background]="deckBgColor(deck)"
+               [style.borderColor]="deckBorderColor(deck)">
+
+            <!-- Preview cartas -->
+            <div class="flex gap-1">
+              @for (img of previewCards(deck); track img) {
+                <img [src]="img" class="w-16 h-20 object-contain" />
+              }
+              @if (previewCards(deck).length === 0) {
+                @for (i of [1,2,3]; track i) {
+                  <div class="w-16 h-20 bg-white/60 border-2 border-[#232323] flex items-center justify-center">
+                    <span class="font-press-start text-[6px] text-gray-400">?</span>
+                  </div>
+                }
+              }
+            </div>
+
+            <h2 class="font-press-start text-[10px] text-[#232323]">{{ deck.name }}</h2>
+
+            <div>
+              <p class="font-press-start text-[7px] text-gray-500 uppercase">{{ primaryType(deck) }}</p>
+              <p class="font-press-start text-[7px] text-gray-400">{{ deck.cardCount }} cards</p>
+            </div>
+
+            <div>
+              <div class="w-full h-2 bg-white/60 border border-gray-300 overflow-hidden">
+                <div class="h-full bg-[#22c55e] transition-all" [style.width.%]="winRate(deck)"></div>
+              </div>
+              <p class="font-press-start text-[6px] text-gray-500 mt-1">
+                {{ winRate(deck) }}% WR {{ deck.wins ?? 0 }}W/{{ deck.losses ?? 0 }}L
+              </p>
+            </div>
+
+            <div class="flex gap-2 mt-auto pt-2">
+              <app-button variant="secondary" (clicked)="goToEdit(deck.id)">CHANGE</app-button>
+              <app-button variant="danger" (clicked)="confirmDelete(deck)">DELETE</app-button>
+            </div>
+
+          </div>
+        }
+      </div>
+    }
+
+  </div>
+
+  <app-modal title="DELETE DECK" [visible]="!!deckToDelete" (closed)="cancelDelete()">
+    <p class="font-press-start text-[9px] text-[#232323] mb-4">
+      Are you sure you want to delete <strong>{{ deckToDelete?.name }}</strong>?
+    </p>
+    <div class="flex gap-3 justify-end">
+      <app-button variant="ghost" (clicked)="cancelDelete()">CANCEL</app-button>
+      <app-button variant="danger" [loading]="deleting" (clicked)="deleteDeck()">DELETE</app-button>
+    </div>
+  </app-modal>
+
+</app-page-layout>

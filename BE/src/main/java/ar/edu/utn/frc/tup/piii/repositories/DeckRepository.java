@@ -54,4 +54,6 @@ public interface DeckRepository extends JpaRepository<DeckEntity, UUID> {
      */
     @Query("SELECT COUNT(d) > 0 FROM DeckEntity d WHERE d.playerId = :playerId AND LOWER(d.name) = LOWER(:name)")
     boolean existsByPlayerIdAndNameIgnoreCase(@Param("playerId") UUID playerId, @Param("name") String name);
+
+    List<DeckEntity> findByPlayerIdAndIsValid(UUID playerId, boolean isValid);
 }

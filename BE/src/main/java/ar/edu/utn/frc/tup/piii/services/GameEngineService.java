@@ -17,6 +17,7 @@ import ar.edu.utn.frc.tup.piii.engine.state.turn.PlayerAction;
 import ar.edu.utn.frc.tup.piii.entities.GameEntity;
 import ar.edu.utn.frc.tup.piii.enums.ActionTypeEnum;
 import ar.edu.utn.frc.tup.piii.enums.EventTypeEnum;
+import ar.edu.utn.frc.tup.piii.enums.GameStatusEnum;
 import ar.edu.utn.frc.tup.piii.enums.TurnPhaseTypeEnum;
 import ar.edu.utn.frc.tup.piii.repositories.GameRepository;
 import lombok.RequiredArgsConstructor;
@@ -77,7 +78,7 @@ public class GameEngineService {
         GameEntity entity = GameEntity.builder()
                 .player1Id(player1Id)
                 .player2Id(player2Id)
-                .gameState("WAITING")
+                .gameState(GameStatusEnum.WAITING)
                 .build();
         GameEntity saved = gameRepository.save(entity);
         UUID gameId = saved.getId();
@@ -107,7 +108,7 @@ public class GameEngineService {
         activeGames.put(gameId, setupState);
         turnManager.initGame(gameId, setupState, TurnPhaseTypeEnum.SETUP);
 
-        updatePersistedState(gameId, "SETUP");
+        updatePersistedState(gameId, GameStatusEnum.SETUP);
         log.info("Juego {} — transición a SETUP", gameId);
     }
 
@@ -127,7 +128,7 @@ public class GameEngineService {
         currentTurnPlayer.put(gameId, firstPlayerId);
 
         turnManager.initGame(gameId, activeState, TurnPhaseTypeEnum.DRAW);
-        updatePersistedState(gameId, "ACTIVE");
+        updatePersistedState(gameId, GameStatusEnum.ACTIVE);
         snapshotService.onPhaseTransition(gameId, activeState, TurnPhaseTypeEnum.DRAW.name());
 
         log.info("Juego {} — ACTIVO. Primer turno: {}", gameId, firstPlayerId);
@@ -191,7 +192,7 @@ public class GameEngineService {
 
         return new GameStatusResponseDto(
                 gameId,
-                entity.getGameState(),
+                entity.getGameState().name(),
                 turnManager.getCurrentPhaseType(gameId).name(),
                 currentTurnPlayer.get(gameId),
                 entity.getTurnNumber(),
@@ -222,7 +223,7 @@ public class GameEngineService {
 
         result.ifPresent(victory -> {
             turnManager.transitionTo(gameId, TurnPhaseTypeEnum.GAME_OVER);
-            updatePersistedState(gameId, "FINISHED");
+            updatePersistedState(gameId, GameStatusEnum.FINISHED);
             gameRepository.findById(gameId).ifPresent(g -> {
                 g.setWinnerId(victory.getWinnerId());
                 gameRepository.save(g);
@@ -285,7 +286,7 @@ public class GameEngineService {
         return state;
     }
 
-    private void updatePersistedState(UUID gameId, String newState) {
+    private void updatePersistedState(UUID gameId, GameStatusEnum newState) {
         gameRepository.findById(gameId).ifPresent(g -> {
             g.setGameState(newState);
             gameRepository.save(g);
