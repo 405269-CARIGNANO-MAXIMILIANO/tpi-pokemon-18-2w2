@@ -10,14 +10,13 @@ import { DeckService } from '../../core/services/deck.service';
 import type { Deck } from '../../shared/models/deck.model';
 import {
   ButtonComponent,
-  ModalComponent,
-  PageLayoutComponent
+  ModalComponent
 } from '../../shared/components';
 
 @Component({
   selector: 'app-deck-list-page',
   standalone: true,
-  imports: [ButtonComponent, ModalComponent, PageLayoutComponent],
+  imports: [ButtonComponent, ModalComponent],
   templateUrl: './deck-list.page.html',
   styleUrl: './deck-list.page.css',
   changeDetection: ChangeDetectionStrategy.OnPush

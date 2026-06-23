@@ -8,12 +8,12 @@ import {
 import { DatePipe } from '@angular/common';
 import { PlayerService } from '../../core/services/player.service';
 import type { Player, PlayerStats, GameHistory } from '../../shared/models/player.model';
-import { AvatarComponent, PageLayoutComponent } from '../../shared/components';
+import { AvatarComponent } from '../../shared/components';
 
 @Component({
   selector: 'app-profile-page',
   standalone: true,
-  imports: [DatePipe, AvatarComponent, PageLayoutComponent],
+  imports: [DatePipe, AvatarComponent],
   templateUrl: './profile.page.html',
   styleUrl: './profile.page.css',
   changeDetection: ChangeDetectionStrategy.OnPush

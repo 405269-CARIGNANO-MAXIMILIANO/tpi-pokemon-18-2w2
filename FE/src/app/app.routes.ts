@@ -7,44 +7,51 @@ export const routes: Routes = [
       import('./pages/landing/landing.page').then(m => m.LandingPage)
   },
   {
-    path: 'lobby',
-    loadComponent: () =>
-      import('./pages/lobby/lobby.page').then(m => m.LobbyPage)
-  },
-  {
     path: 'register',
     loadComponent: () =>
       import('./pages/registration/registration.page').then(m => m.RegistrationPage)
   },
   {
-    path: 'player/:id',
+    path: '',
     loadComponent: () =>
-      import('./pages/profile/profile.page').then(m => m.ProfilePage)
-  },
-  {
-    path: 'decks',
-    loadComponent: () =>
-      import('./pages/deck-list/deck-list.page').then(m => m.DeckListPage)
-  },
-  {
-    path: 'decks/new',
-    loadComponent: () =>
-      import('./pages/deck-editor/deck-editor.page').then(m => m.DeckEditorPage)
-  },
-  {
-    path: 'decks/:id/edit',
-    loadComponent: () =>
-      import('./pages/deck-editor/deck-editor.page').then(m => m.DeckEditorPage)
-  },
-  {
-    path: 'game/:id',
-    loadComponent: () =>
-      import('./pages/game/game.page').then(m => m.GamePage)
-  },
-  {
-    path: 'pokedex',
-    loadComponent: () =>
-      import('./pages/pokedex/pokedex.page').then(m => m.PokedexPage)
+      import('./layouts/main-layout.component').then(m => m.MainLayoutComponent),
+    children: [
+      {
+        path: 'lobby',
+        loadComponent: () =>
+          import('./pages/lobby/lobby.page').then(m => m.LobbyPage)
+      },
+      {
+        path: 'player/:id',
+        loadComponent: () =>
+          import('./pages/profile/profile.page').then(m => m.ProfilePage)
+      },
+      {
+        path: 'decks',
+        loadComponent: () =>
+          import('./pages/deck-list/deck-list.page').then(m => m.DeckListPage)
+      },
+      {
+        path: 'decks/new',
+        loadComponent: () =>
+          import('./pages/deck-editor/deck-editor.page').then(m => m.DeckEditorPage)
+      },
+      {
+        path: 'decks/:id/edit',
+        loadComponent: () =>
+          import('./pages/deck-editor/deck-editor.page').then(m => m.DeckEditorPage)
+      },
+      {
+        path: 'game',
+        loadComponent: () =>
+          import('./pages/game/game.page').then(m => m.GamePage)
+      },
+      {
+        path: 'pokedex',
+        loadComponent: () =>
+          import('./pages/pokedex/pokedex.page').then(m => m.PokedexPage)
+      }
+    ]
   },
   {
     path: '**',

@@ -29,7 +29,7 @@ export class ButtonComponent {
   };
 
   get classes(): string {
-    const base = 'font-press-start border-2 rounded-s border-[#232323] shadow-[5px_3px_1px_#353535] px-4 py-2 flex items-center gap-2 transition-all cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed';
+    const base = 'font-press-start border-2 rounded-s border-[#232323] shadow-[5px_3px_1px_#000000a3] px-4 py-2 flex justify-center gap-2 transition-all cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed';
     return `${base} ${this.variantClasses[this.variant]} ${this.sizeClasses[this.size]}`;
   }
 

@@ -16,8 +16,7 @@ import type { EnergyType } from '../../shared/models/energy-type.model';
 import {
   ButtonComponent,
   CardDisplayComponent,
-  ModalComponent,
-  PageLayoutComponent
+  ModalComponent
 } from '../../shared/components';
 
 const ENERGY_TYPES: EnergyType[] = [
@@ -31,7 +30,7 @@ interface TypeBar { type: string; count: number; pct: number; }
 @Component({
   selector: 'app-deck-editor-page',
   standalone: true,
-  imports: [ButtonComponent, CardDisplayComponent, ModalComponent, PageLayoutComponent],
+  imports: [ButtonComponent, CardDisplayComponent, ModalComponent],
   templateUrl: './deck-editor.page.html',
   styleUrl: './deck-editor.page.css',
   changeDetection: ChangeDetectionStrategy.OnPush
