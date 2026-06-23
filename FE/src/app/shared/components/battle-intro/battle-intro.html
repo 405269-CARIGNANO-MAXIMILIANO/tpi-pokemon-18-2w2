@@ -1,0 +1,74 @@
+<div class="intro-overlay" [@overlayFade]="overlayState">
+ 
+  <!-- 3DS SCENE -->
+  <div class="ds-scene" @sceneAppear>
+    <div class="ds-wrapper">
+ 
+      <!-- TOP LID: .open se agrega cuando lidOpen = true -->
+      <div class="ds-lid" [class.open]="lidOpen">
+        <div class="camera-dot"></div>
+ 
+        <div class="ds-screen-top">
+          <div class="screen-content">
+            POKÉMON TCG<br />
+            BATTLE START!<br />
+            ───────────<br />
+            Dealing cards...
+          </div>
+        </div>
+      </div>
+ 
+      <!-- HINGE -->
+      <div class="ds-hinge">
+        <div class="hinge-bolt"></div>
+        <div class="hinge-bolt"></div>
+      </div>
+ 
+      <!-- BOTTOM BASE -->
+      <div class="ds-base">
+        <div class="circle-pad"></div>
+ 
+        <!-- Pantalla táctil inferior con repartición de cartas -->
+        <div class="ds-screen-bottom">
+          <div class="bottom-screen-inner">
+            <div class="card-deal-container">
+              <!-- @for — sintaxis de Angular 17+ (Angular 21 compatible) -->
+              @for (card of cards; track card.cls) {
+                <div class="mini-card" [class]="card.cls"></div>
+              }
+            </div>
+          </div>
+        </div>
+ 
+        <!-- D-pad -->
+        <div class="dpad">
+          <div class="dpad-h"></div>
+          <div class="dpad-v"></div>
+          <div class="dpad-center"></div>
+        </div>
+ 
+        <!-- ABXY -->
+        <div class="abxy">
+          <div class="btn-circle btn-x">X</div>
+          <div class="btn-circle btn-y">Y</div>
+          <div class="btn-circle btn-a">A</div>
+          <div class="btn-circle btn-b">B</div>
+        </div>
+ 
+        <!-- Botones inferiores -->
+        <div class="bottom-btns">
+          <div class="bottom-btn">SELECT</div>
+          <div class="bottom-btn">&#9675;HOME</div>
+          <div class="bottom-btn">START</div>
+        </div>
+ 
+        <div class="power-led"></div>
+      </div><!-- /ds-base -->
+ 
+    </div><!-- /ds-wrapper -->
+  </div><!-- /ds-scene -->
+ 
+  <!-- Saltar intro -->
+  <button class="skip-btn" (click)="skip()">[ SKIP ]</button>
+ 
+</div>

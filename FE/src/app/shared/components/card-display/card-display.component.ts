@@ -23,7 +23,7 @@ export class CardDisplayComponent {
   }
 
   get containerClasses(): string {
-    const base = 'relative border-4 border-[#232323] shadow-[4px_4px_0px_#232323] bg-white overflow-hidden transition-transform';
+    const base = 'relative border-2 border-[#232323] shadow-[5px_3px_0px_#000000a3] bg-white overflow-hidden transition-transform';
     const interactive = this.selectable ? 'cursor-pointer hover:-translate-y-1' : '';
     const highlight = this.selected ? 'ring-2 ring-[#00e3b4] ring-offset-1' : '';
     return `${base} ${interactive} ${highlight}`.trim();

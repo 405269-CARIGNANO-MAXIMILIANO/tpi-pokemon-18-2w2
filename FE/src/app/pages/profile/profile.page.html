@@ -1,11 +1,9 @@
-<app-page-layout title="TRAINER PROFILE" activeTab="profile">
-
-  <div class="flex-1 pb-20">
-
+<div class="flex-1 pb-20">
+<div class="h-16 bg-[#52AFF2] rounded-xs font-press-start flex items-center px-4 m-4">TRAINER PROFILE</div>
     <!-- Identity -->
-    <div class="p-4 border-b-4 border-[#232323] bg-white/60">
+    <div class="p-4 border-b-2 border-[#232323]">
       @if (loadingPlayer) {
-        <div class="h-16 bg-white/60 animate-pulse border-4 border-[#232323]"></div>
+        <div class="h-16 bg-white/60 animate-pulse border-2 border-[#232323] rounded-xs"></div>
       } @else if (player) {
         <div class="flex items-center gap-4">
           <app-avatar [src]="player.avatarUrl ?? ''" [username]="player.name" size="lg"></app-avatar>
@@ -35,29 +33,29 @@
     </div>
 
     <!-- Stats -->
-    <div class="p-4 border-b-4 border-[#232323] bg-white/60">
+    <div class="p-4 border-b-2 border-[#232323]">
       <h3 class="font-press-start text-[#232323] text-[10px] mb-3">STATS</h3>
       @if (loadingStats) {
         <div class="grid grid-cols-4 gap-2">
           @for (i of [1,2,3,4]; track i) {
-            <div class="border-4 border-[#232323] h-16 animate-pulse bg-white"></div>
+            <div class="border-2 rounded-xs border-[#232323] h-16 animate-pulse bg-white"></div>
           }
         </div>
       } @else if (stats) {
         <div class="grid grid-cols-4 gap-2">
-          <div class="border-4 border-[#232323] p-2 text-center bg-white rounded-none">
+          <div class="border-2 border-[#232323] rounded-xs p-2 text-center bg-white">
             <p class="font-press-start text-[7px] text-gray-500">GAMES</p>
             <p class="font-press-start text-sm text-[#232323] mt-1">{{ stats.total }}</p>
           </div>
-          <div class="border-4 border-[#232323] p-2 text-center bg-green-100 rounded-none">
+          <div class="border-2 border-[#232323] rounded-xs p-2 text-center bg-green-100">
             <p class="font-press-start text-[7px] text-gray-500">WON</p>
             <p class="font-press-start text-sm text-[#232323] mt-1">{{ stats.wins }}</p>
           </div>
-          <div class="border-4 border-[#232323] p-2 text-center bg-pink-100 rounded-none">
+          <div class="border-2 border-[#232323] rounded-xs p-2 text-center bg-pink-100">
             <p class="font-press-start text-[7px] text-gray-500">LOST</p>
             <p class="font-press-start text-sm text-[#232323] mt-1">{{ stats.losses }}</p>
           </div>
-          <div class="border-4 border-[#232323] p-2 text-center bg-white rounded-none">
+          <div class="border-2 border-[#232323] rounded-xs p-2 text-center bg-white">
             <p class="font-press-start text-[7px] text-gray-500">RANK</p>
             <p class="font-press-start text-sm text-[#232323] mt-1">#{{ stats.ranking }}</p>
           </div>
@@ -67,7 +65,7 @@
             <span class="font-press-start text-[8px] text-[#232323]">WIN RATE</span>
             <span class="font-press-start text-[8px] text-[#00e3b4]">{{ winRate }}%</span>
           </div>
-          <div class="w-full h-4 border-4 border-[#232323] bg-white overflow-hidden">
+          <div class="w-full h-4 border-2 border-[#232323] bg-white overflow-hidden">
             <div class="h-full bg-[#00e3b4] transition-all duration-500" [style.width.%]="winRate"></div>
           </div>
         </div>
@@ -75,7 +73,7 @@
     </div>
 
     <!-- Recent games -->
-    <div class="p-4 bg-white/60">
+    <div class="p-4">
       <h3 class="font-press-start text-[#232323] text-[10px] mb-3">RECENT GAMES</h3>
       @if (loadingHistory) {
         @for (i of [1,2,3,4,5]; track i) {
@@ -104,5 +102,3 @@
     </div>
 
   </div>
-
-</app-page-layout>

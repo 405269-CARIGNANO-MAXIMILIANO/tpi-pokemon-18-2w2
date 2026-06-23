@@ -1,8 +1,6 @@
-<app-page-layout title="MY DECKS" activeTab="decks">
-
-  <!-- Summary bar -->
-  <div class="px-6 py-3 flex items-center gap-4">
-    <div class="flex items-center border-4 border-[#232323] bg-white">
+<div class="h-16 bg-[#52AFF2] rounded-xs font-press-start flex items-center px-4 m-4 shadow-[5px_3px_0px_#000000a3]">MY DECKS</div>
+<div class="px-6 py-3 flex items-center gap-4">
+    <div class="flex items-center border-2 border-[#232323] bg-white rounded-xs shadow-[5px_3px_0px_#000000a3]">
       <span class="font-press-start text-[8px] text-[#232323] px-4 py-2">{{ decks.length }} decks</span>
       @if (bestDeck) {
         <span class="font-press-start text-[8px] text-[#232323] border-l-4 border-[#232323] px-4 py-2">
@@ -10,23 +8,23 @@
         </span>
       }
     </div>
-    <app-button variant="primary" (clicked)="goToNew()">+ NEW DECK</app-button>
-  </div>
+    <app-button variant="primary" (clicked)="goToNew()" size="sm">+ NEW DECK</app-button>
+</div>
 
   <div class="px-6 pb-20">
 
     <div class="flex items-center gap-2 mb-4">
-      <span class="font-press-start text-[10px] text-[#29b6f6]">▶ ALL DECKS</span>
+      <span class="font-press-start text-[15px] text-[#29b6f6]">▶ ALL DECKS</span>
     </div>
 
     @if (loading) {
       <div class="grid grid-cols-3 gap-4">
         @for (i of [1,2,3,4,5,6]; track i) {
-          <div class="border-4 border-[#232323] bg-white/60 h-64 animate-pulse"></div>
+          <div class="border-2 border-[#232323] bg-white/60 h-64 animate-pulse"></div>
         }
       </div>
     } @else if (decks.length === 0) {
-      <div class="border-4 border-[#232323] p-8 text-center bg-white rounded-none">
+      <div class="border-2 border-[#232323] p-8 text-center bg-white rounded-xs">
         <p class="font-press-start text-[9px] text-gray-500">NO DECKS YET</p>
         <app-button variant="primary" class="mt-4 inline-block" (clicked)="goToNew()">
           CREATE FIRST DECK
@@ -35,7 +33,7 @@
     } @else {
       <div class="grid grid-cols-3 gap-4">
         @for (deck of decks; track deck.id) {
-          <div class="border-4 p-4 rounded-none shadow-[4px_4px_0px_#232323] flex flex-col gap-2"
+          <div class="border-2 p-4 rounded-xs shadow-[5px_3px_0px_#000000a3] flex flex-col gap-2"
                [style.background]="deckBgColor(deck)"
                [style.borderColor]="deckBorderColor(deck)">
 
@@ -90,5 +88,3 @@
       <app-button variant="danger" [loading]="deleting" (clicked)="deleteDeck()">DELETE</app-button>
     </div>
   </app-modal>
-
-</app-page-layout>

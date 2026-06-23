@@ -7,6 +7,4 @@ export { SkeletonComponent } from './skeleton/skeleton.component';
 export type { SkeletonVariant } from './skeleton/skeleton.component';
 export { CardDisplayComponent } from './card-display/card-display.component';
 export { ModalComponent } from './modal/modal.component';
-export { AppBarComponent } from './app-bar/app-bar.component';
-export { BottomNavComponent } from './bottom-nav/bottom-nav.component';
-export { PageLayoutComponent } from './page-layout/page-layout.component';
+export { SideBarComponent } from './side-bar/side-bar.component';
