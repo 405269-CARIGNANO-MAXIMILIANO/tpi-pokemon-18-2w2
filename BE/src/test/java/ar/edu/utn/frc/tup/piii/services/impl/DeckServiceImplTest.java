@@ -458,10 +458,10 @@ class DeckServiceImplTest {
                 .id(id)
                 .playerId(playerId)
                 .name(name)
-                .cards("[\"xy1-1\",\"xy1-2\"]")
+                .cards(List.of("xy1-1", "xy1-2"))
                 .cardCount(60)
                 .energyTypeCount(1)
-                .valid(valid)
+                .isValid(valid)
                 .createdAt(LocalDateTime.now())
                 .updatedAt(LocalDateTime.now())
                 .build();

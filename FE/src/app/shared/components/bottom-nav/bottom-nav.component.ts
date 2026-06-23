@@ -1,12 +1,12 @@
 import { ChangeDetectionStrategy, Component, Input } from '@angular/core';
 import { RouterLink } from '@angular/router';
 
-type ActiveTab = 'lobby' | 'pokedex' | 'decks' | 'battle' | 'packs';
+export type ActiveTab = 'lobby' | 'pokedex' | 'decks' | 'battle' | 'packs' | 'profile';
 
 interface NavTab {
   id: ActiveTab;
   label: string;
-  emoji: string;
+  icon: string;
   route: string;
 }
 
@@ -21,18 +21,19 @@ export class BottomNavComponent {
   @Input() activeTab: ActiveTab = 'lobby';
 
   readonly tabs: NavTab[] = [
-    { id: 'lobby',   label: 'Home',   emoji: '🏠', route: '/lobby'   },
-    { id: 'pokedex', label: 'Cards',  emoji: '📖', route: '/pokedex' },
-    { id: 'decks',   label: 'Decks',  emoji: '🃏', route: '/decks'   },
-    { id: 'battle',  label: 'Battle', emoji: '⚔️', route: '/battle'  },
-    { id: 'packs',   label: 'Packs',  emoji: '📦', route: '/packs'   },
+    { id: 'lobby',   label: 'Home',    icon: '/icons/Group.svg',                              route: '/lobby'   },
+    { id: 'pokedex', label: 'Cards',   icon: '/icons/arcticons_pokemon-tcgp.svg',             route: '/pokedex' },
+    { id: 'decks',   label: 'Decks',   icon: '/icons/Vector.svg',                             route: '/decks'   },
+    { id: 'packs',   label: 'Trade',   icon: '/icons/game-icons_card-exchange.svg',           route: '/packs'   },
+    { id: 'battle',  label: 'Battle',  icon: '/icons/arcticons_pokemon-masters-ex-alt-2.svg', route: '/battle'  },
+    { id: 'profile', label: 'Profile', icon: '/icons/arcticons_pokemon-sleep.svg',            route: '/profile' },
   ];
 
   tabClasses(tabId: ActiveTab): string {
-    const base = 'flex-1 flex flex-col items-center gap-1 px-3 py-2 font-press-start text-[7px] border-t-2 no-underline transition-colors';
+    const base = 'flex flex-col items-center gap-0.5 px-1 py-2 w-full font-press-start text-[6px] no-underline transition-colors rounded-xl';
     const active = tabId === this.activeTab
-      ? 'text-[#00e3b4] border-[#00e3b4]'
-      : 'text-[#232323] border-transparent hover:text-[#00e3b4]';
+      ? 'text-[#232323] bg-white/60'
+      : 'text-[#232323] hover:bg-white/40';
     return `${base} ${active}`;
   }
 }

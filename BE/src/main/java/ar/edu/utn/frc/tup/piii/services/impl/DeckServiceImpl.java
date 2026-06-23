@@ -14,9 +14,6 @@ import ar.edu.utn.frc.tup.piii.repositories.DeckRepository;
 import ar.edu.utn.frc.tup.piii.services.CardCacheService;
 import ar.edu.utn.frc.tup.piii.services.DeckService;
 import ar.edu.utn.frc.tup.piii.validators.DeckValidator;
-import com.fasterxml.jackson.core.JsonProcessingException;
-import com.fasterxml.jackson.core.type.TypeReference;
-import com.fasterxml.jackson.databind.ObjectMapper;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.stereotype.Service;
@@ -51,7 +48,6 @@ public class DeckServiceImpl implements DeckService {
     private final DeckRepository deckRepository;
     private final CardCacheService cardCacheService;
     private final DeckValidator deckValidator;
-    private final ObjectMapper objectMapper;
 
     // ── Queries ───────────────────────────────────────────────────────────────
 
@@ -115,10 +111,10 @@ public class DeckServiceImpl implements DeckService {
         DeckEntity entity = DeckEntity.builder()
                 .playerId(playerId)
                 .name(request.getName())
-                .cards(serializeCardIds(request.getCardIds()))
+                .cards(request.getCardIds())
                 .cardCount(cards.size())
                 .energyTypeCount(countEnergyTypes(cards))
-                .valid(validation.isValid())
+                .isValid(validation.isValid())
                 .build();
 
         DeckEntity saved = deckRepository.save(entity);
@@ -153,7 +149,7 @@ public class DeckServiceImpl implements DeckService {
         DeckValidationResult validation = deckValidator.isValidDeck(cards);
 
         entity.setName(request.getName());
-        entity.setCards(serializeCardIds(request.getCardIds()));
+        entity.setCards(request.getCardIds());
         entity.setCardCount(cards.size());
         entity.setEnergyTypeCount(countEnergyTypes(cards));
         entity.setValid(validation.isValid());
@@ -227,34 +223,6 @@ public class DeckServiceImpl implements DeckService {
     }
 
     /**
-     * Serialises a list of card IDs to a JSON string for storage in the {@code cards} JSONB column.
-     *
-     * @param cardIds the list of card IDs
-     * @return JSON array string
-     */
-    private String serializeCardIds(List<String> cardIds) {
-        try {
-            return objectMapper.writeValueAsString(cardIds);
-        } catch (JsonProcessingException ex) {
-            throw new IllegalStateException("Failed to serialize card IDs", ex);
-        }
-    }
-
-    /**
-     * Deserialises the {@code cards} JSONB column back to a list of card ID strings.
-     *
-     * @param json the JSON string stored in the entity
-     * @return list of card IDs
-     */
-    private List<String> deserializeCardIds(String json) {
-        try {
-            return objectMapper.readValue(json, new TypeReference<List<String>>() {});
-        } catch (JsonProcessingException ex) {
-            throw new IllegalStateException("Failed to deserialize card IDs", ex);
-        }
-    }
-
-    /**
      * Maps a {@link DeckEntity} to a {@link DeckResponseDto} without re-running validation.
      * Used for read operations where the stored {@code valid} flag is authoritative.
      *
@@ -266,7 +234,7 @@ public class DeckServiceImpl implements DeckService {
                 .id(entity.getId())
                 .playerId(entity.getPlayerId())
                 .name(entity.getName())
-                .cardIds(deserializeCardIds(entity.getCards()))
+                .cardIds(entity.getCards())
                 .cardCount(entity.getCardCount())
                 .energyTypeCount(entity.getEnergyTypeCount())
                 .valid(entity.isValid())
@@ -289,7 +257,7 @@ public class DeckServiceImpl implements DeckService {
                 .id(entity.getId())
                 .playerId(entity.getPlayerId())
                 .name(entity.getName())
-                .cardIds(deserializeCardIds(entity.getCards()))
+                .cardIds(entity.getCards())
                 .cardCount(entity.getCardCount())
                 .energyTypeCount(entity.getEnergyTypeCount())
                 .valid(entity.isValid())
