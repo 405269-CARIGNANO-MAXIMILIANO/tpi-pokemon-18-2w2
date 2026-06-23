@@ -1,1 +1,51 @@
-<p>registration — placeholder</p>
+<div style="background-image: url('/landing-bg.png')" class="min-h-screen bg-cover bg-center flex items-center justify-center p-4">
+  <div
+    class="bg-white border-4 border-[#232323] shadow-[8px_6px_0_#353535] p-8 w-full max-w-sm flex flex-col gap-5"
+    (keydown.enter)="submit()">
+
+    <div class="flex justify-center">
+      <img src="/logo.png" alt="Logo" class="w-28">
+    </div>
+
+    <h1 class="font-press-start text-center text-base text-[#232323]">REGISTRO</h1>
+
+    <div class="flex flex-col gap-4">
+      <div class="flex flex-col gap-1">
+        <app-input
+          label="Usuario"
+          placeholder="ash_ketchum"
+          [error]="usernameAvailable() === false ? 'Nombre de usuario no disponible' : ''"
+          (valueChange)="onUsernameChange($event)" />
+        @if (checkingUsername()) {
+          <span class="font-inter text-xs text-[#232323]">Verificando disponibilidad...</span>
+        } @else if (usernameAvailable() === true) {
+          <span class="font-inter text-xs text-[#00e3b4]">Usuario disponible</span>
+        }
+      </div>
+
+      <app-input
+        label="Email"
+        placeholder="ash@pokemon.com"
+        (valueChange)="email = $event" />
+
+      <app-input
+        type="password"
+        label="Contraseña"
+        placeholder="••••••"
+        (valueChange)="password = $event" />
+    </div>
+
+    @if (error()) {
+      <p class="font-inter text-xs text-red-500 text-center">{{ error() }}</p>
+    }
+
+    <app-button variant="primary" size="lg" [loading]="loading()" (clicked)="submit()">
+      REGISTRARSE
+    </app-button>
+
+    <p class="font-inter text-xs text-center text-[#232323]">
+      ¿Ya tenés cuenta?
+      <button class="underline cursor-pointer ml-1" (click)="goToLogin()">Iniciá sesión</button>
+    </p>
+  </div>
+</div>

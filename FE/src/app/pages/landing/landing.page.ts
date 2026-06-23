@@ -1,6 +1,9 @@
 import { ChangeDetectionStrategy, Component, OnInit, inject } from '@angular/core';
 import { Router } from '@angular/router';
 import { ButtonComponent } from '../../shared/components';
+import {AuthService} from '../../core/services/auth.service';
+
+
 
 @Component({
   selector: 'app-landing-page',
@@ -12,9 +15,10 @@ import { ButtonComponent } from '../../shared/components';
 })
 export class LandingPage implements OnInit {
   private readonly router = inject(Router);
+  private readonly authService = inject(AuthService);
 
   ngOnInit(): void {
-    if (localStorage.getItem('token')) {
+    if (this.authService.isAuthenticated()) {
       this.router.navigate(['/lobby']);
     }
   }
