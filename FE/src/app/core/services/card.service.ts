@@ -1,7 +1,7 @@
 import { inject, Injectable } from '@angular/core';
 import { HttpClient, HttpParams } from '@angular/common/http';
 import { map, type Observable } from 'rxjs';
-import { API_ENDPOINTS } from '../constants/api';
+import { API_ROUTES } from '../constants/api';
 import type { Card } from '../../shared/models/card.model';
 import type { EnergyType } from '../../shared/models/energy-type.model';
 
@@ -27,7 +27,7 @@ export class CardService {
     if (filters?.search) params = params.set('name', filters.search);
     if (filters?.energyType) params = params.set('energyType', filters.energyType);
 
-    return this.http.get<ApiResponse<BackendCard[]>>(API_ENDPOINTS.cards, { params }).pipe(
+    return this.http.get<ApiResponse<BackendCard[]>>(API_ROUTES.cards, { params }).pipe(
       map(res => res.data.map(c => ({
         ...c,
         imageUrl: c.images?.small ?? null,

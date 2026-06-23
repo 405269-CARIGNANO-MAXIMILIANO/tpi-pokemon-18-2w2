@@ -1,0 +1,38 @@
+<div style="background-image: url('/landing-bg.png')" class="min-h-screen bg-cover bg-center flex items-center justify-center p-4">
+  <div
+    class="bg-white border-4 border-[#232323] shadow-[8px_6px_0_#353535] p-8 w-full max-w-sm flex flex-col gap-5"
+    (keydown.enter)="submit()">
+
+    <div class="flex justify-center">
+      <img src="/logo.png" alt="Logo" class="w-28">
+    </div>
+
+    <h1 class="font-press-start text-center text-base text-[#232323]">LOGIN</h1>
+
+    <div class="flex flex-col gap-4">
+      <app-input
+        label="Usuario o email"
+        placeholder="ash_ketchum"
+        (valueChange)="identifier = $event" />
+
+      <app-input
+        type="password"
+        label="Contraseña"
+        placeholder="••••••"
+        (valueChange)="password = $event" />
+    </div>
+
+    @if (error()) {
+      <p class="font-inter text-xs text-red-500 text-center">{{ error() }}</p>
+    }
+
+    <app-button variant="primary" size="lg" [loading]="loading()" (clicked)="submit()">
+      INGRESAR
+    </app-button>
+
+    <p class="font-inter text-xs text-center text-[#232323]">
+      ¿No tenés cuenta?
+      <button class="underline cursor-pointer ml-1" (click)="goToRegister()">Registrate</button>
+    </p>
+  </div>
+</div>
