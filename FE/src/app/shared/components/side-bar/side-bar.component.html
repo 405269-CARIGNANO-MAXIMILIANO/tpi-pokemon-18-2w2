@@ -1,40 +1,42 @@
-<div class="flex flex-col items-center gap-3 h-full">
-  <img src="/logo.png" alt="CardClash logo" class="w-20 h-auto flex-none" />
+<div class="flex flex-col items-center gap-3">
+  <img src="/logo.png" alt="CardClash logo" class="w-20 h-auto" />
 
-  <nav class="flex-1 flex flex-col items-center bg-[#b2ffe3] border-4 border-[#232323] rounded-3xl py-3 w-20 shadow-[4px_4px_0px_#232323]">
-    <div class="flex-1 flex flex-col w-full px-1 gap-1">
-      @for (item of navItems; track item.route) {
-        <a
-          [routerLink]="item.route"
-          routerLinkActive
-          #rla="routerLinkActive"
-          [routerLinkActiveOptions]="{ exact: item.route === '/lobby' }"
-          class="group flex flex-col items-center gap-1 w-full py-2 rounded-2xl transition-colors"
-          [class.bg-white]="rla.isActive"
-        >
-          <img
-            [src]="item.imagen"
-            [alt]="item.label"
-            class="w-8 h-8 object-contain transition-transform duration-200 group-hover:scale-110"
-          />
-          <span
-            class="font-press-start text-[6px] text-[#232323] leading-none"
-          >{{ item.label }}</span>
-        </a>
-      }
-    </div>
+<nav class="flex flex-col items-center justify-between bg-[#b2ffe3] rounded-full p-6 w-[80px] shadow-xl">
+  <div class="flex flex-col items-center w-full">
+    @for (item of navItems; track item.route) {
+      <a
+        [routerLink]="item.route"
+        routerLinkActive
+        #rla="routerLinkActive"
+        [routerLinkActiveOptions]="{ exact: item.route === '/lobby' }"
+        class="group flex flex-col items-center gap-1 w-full py-3"
+      >
+        <img
+          [src]="item.imagen"
+          [alt]="item.label"
+          class="w-8 h-8 transition-transform duration-200 group-hover:scale-125"
+          [class.scale-125]="rla.isActive"
+        />
+        <span
+          class="font-press-start text-[8px] text-[#232323] leading-none transition-transform duration-200 group-hover:scale-110 mt-1"
+          [class.scale-110]="rla.isActive"
+        >{{ item.label }}</span>
+      </a>
+    }
+  </div>
 
-    <button
-      (click)="onLogout()"
-      class="flex flex-col items-center gap-1 w-full px-1 py-2 cursor-pointer bg-transparent border-none hover:text-red-500 transition-colors"
-      aria-label="Logout"
-    >
-      <img
-        src="/icons/solar_logout-outline.svg"
-        alt="Logout"
-        class="w-8 h-8 object-contain transition-transform duration-200 group-hover:scale-110"
-      />
-      <span class="font-press-start text-[6px] text-[#232323]">Logout</span>
-    </button>
-  </nav>
+  <div class="w-8 border-t-2 border-[#232323] my-1"></div>
+
+  <button
+    (click)="onLogout()"
+    class="group flex items-center justify-center w-10 h-10 mt-4"
+    aria-label="Logout"
+  >
+    <img
+      src="/logout.png"
+      alt="Logout"
+      class="w-8 h-8 transition-transform duration-200 group-hover:scale-125"
+    />
+  </button>
+</nav>
 </div>

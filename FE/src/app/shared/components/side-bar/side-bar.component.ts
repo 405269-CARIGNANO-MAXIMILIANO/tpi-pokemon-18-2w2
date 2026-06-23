@@ -24,7 +24,7 @@ export class SideBarComponent {
     { label: 'Decks', route: '/decks', imagen: '/icons/Vector.svg' },
     // { label: 'Trade', route: '/trade', imagen: '/trade.png' },
     { label: 'Battle', route: '/game', imagen: '/icons/arcticons_pokemon-masters-ex-alt-2.svg' },
-    { label: 'Profile', route: '/profile', imagen: '/icons/arcticons_pokemon-sleep.svg' }
+    { label: 'Profile', route: `/profile/${this.playerId}`, imagen: '/icons/arcticons_pokemon-sleep.svg' }
   ];
 
   onLogout(): void {

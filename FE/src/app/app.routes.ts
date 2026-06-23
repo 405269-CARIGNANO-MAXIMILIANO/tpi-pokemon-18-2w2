@@ -29,7 +29,7 @@ export const routes: Routes = [
           import('./pages/lobby/lobby.page').then(m => m.LobbyPage)
       },
       {
-        path: 'profile',
+        path: 'player/:id',
         loadComponent: () =>
           import('./pages/profile/profile.page').then(m => m.ProfilePage)
       },
@@ -49,7 +49,7 @@ export const routes: Routes = [
           import('./pages/deck-editor/deck-editor.page').then(m => m.DeckEditorPage)
       },
       {
-        path: 'game/:id',
+        path: 'game',
         loadComponent: () =>
           import('./pages/game/game.page').then(m => m.GamePage)
       },
@@ -57,7 +57,7 @@ export const routes: Routes = [
         path: 'pokedex',
         loadComponent: () =>
           import('./pages/pokedex/pokedex.page').then(m => m.PokedexPage)
-      },
+      }
     ]
   },
   {
