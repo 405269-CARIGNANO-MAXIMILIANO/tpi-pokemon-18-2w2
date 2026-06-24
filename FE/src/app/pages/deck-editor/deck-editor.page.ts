@@ -7,7 +7,7 @@ import {
   inject
 } from '@angular/core';
 import { ActivatedRoute, Router } from '@angular/router';
-import { Subject, Subscription, of } from 'rxjs';
+import { Subject, Subscription, of, forkJoin } from 'rxjs';
 import { debounceTime, switchMap, catchError } from 'rxjs/operators';
 import { DeckService } from '../../core/services/deck.service';
 import { CardService } from '../../core/services/card.service';
@@ -81,14 +81,20 @@ export class DeckEditorPage implements OnInit, OnDestroy {
     this.search$.next('');
 
     if (this.deckId) {
-      this.deckService.getDeck(this.deckId).subscribe({
-        next: deck => {
+      forkJoin({
+        deck: this.deckService.getDeck(this.deckId),
+        cards: this.cardService.getCards({ size: 250 })
+      }).subscribe({
+        next: ({ deck, cards }) => {
           this.deckName = deck.name;
-          if (deck.cards) {
-            for (const slot of deck.cards) {
-              this.deckCards.set(slot.card.id, { card: slot.card, count: slot.count });
-            }
-          }
+          const cardMap = new Map(cards.map(c => [c.id, c]));
+          const ids: string[] = (deck as any).cardIds ?? [];
+          const counts = new Map<string, number>();
+          for (const id of ids) counts.set(id, (counts.get(id) ?? 0) + 1);
+          counts.forEach((count, id) => {
+            const card = cardMap.get(id);
+            if (card) this.deckCards.set(id, { card, count });
+          });
           this.cdr.markForCheck();
         }
       });
@@ -173,14 +179,7 @@ export class DeckEditorPage implements OnInit, OnDestroy {
       : this.deckService.createDeck(dto);
 
     save$.subscribe({
-      next: result => {
-        if (!result.valid && result.issues?.length) {
-          this.validationErrors = result.issues.map(i => i.message);
-          this.showValidationModal = true;
-          this.saving = false;
-          this.cdr.markForCheck();
-          return;
-        }
+      next: () => {
         this.router.navigate(['/decks']);
       },
       error: () => { this.saving = false; this.cdr.markForCheck(); }

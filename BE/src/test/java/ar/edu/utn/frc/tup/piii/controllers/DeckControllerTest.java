@@ -3,6 +3,7 @@ package ar.edu.utn.frc.tup.piii.controllers;
 import ar.edu.utn.frc.tup.piii.dtos.deck.CreateDeckRequestDto;
 import ar.edu.utn.frc.tup.piii.dtos.deck.DeckResponseDto;
 import ar.edu.utn.frc.tup.piii.dtos.deck.UpdateDeckRequestDto;
+import ar.edu.utn.frc.tup.piii.exception.CardNotFoundException;
 import ar.edu.utn.frc.tup.piii.exception.DeckNameAlreadyExistsException;
 import ar.edu.utn.frc.tup.piii.exception.DeckNotFoundException;
 import ar.edu.utn.frc.tup.piii.exception.GlobalExceptionHandler;
@@ -220,6 +221,23 @@ class DeckControllerTest {
                             .content(invalidBody))
                     .andExpect(status().isBadRequest());
         }
+
+        @Test
+        @DisplayName("should return 404 when a card ID in the list is not found")
+        void shouldReturn404WhenCardNotFound() throws Exception {
+            UUID playerId = UUID.randomUUID();
+            CreateDeckRequestDto request = CreateDeckRequestDto.builder()
+                    .name("Mystery Deck")
+                    .cardIds(List.of("unknown-card"))
+                    .build();
+            when(deckService.createDeck(eq(playerId), any()))
+                    .thenThrow(new CardNotFoundException("unknown-card"));
+
+            mockMvc.perform(post(BASE_URL, playerId)
+                            .contentType(MediaType.APPLICATION_JSON)
+                            .content(objectMapper.writeValueAsString(request)))
+                    .andExpect(status().isNotFound());
+        }
     }
 
     // ── PUT /decks/{deckId} ───────────────────────────────────────────────────
@@ -263,6 +281,42 @@ class DeckControllerTest {
                     .thenThrow(new DeckNotFoundException(deckId, playerId));
 
             // When / Then
+            mockMvc.perform(put(BASE_URL + "/{deckId}", playerId, deckId)
+                            .contentType(MediaType.APPLICATION_JSON)
+                            .content(objectMapper.writeValueAsString(request)))
+                    .andExpect(status().isNotFound());
+        }
+
+        @Test
+        @DisplayName("should return 409 when updated name is already taken")
+        void shouldReturn409WhenUpdatedNameIsTaken() throws Exception {
+            UUID playerId = UUID.randomUUID();
+            UUID deckId = UUID.randomUUID();
+            UpdateDeckRequestDto request = UpdateDeckRequestDto.builder()
+                    .name("Taken Name")
+                    .cardIds(buildCardIdList(60))
+                    .build();
+            when(deckService.updateDeck(eq(deckId), eq(playerId), any()))
+                    .thenThrow(new DeckNameAlreadyExistsException("Taken Name"));
+
+            mockMvc.perform(put(BASE_URL + "/{deckId}", playerId, deckId)
+                            .contentType(MediaType.APPLICATION_JSON)
+                            .content(objectMapper.writeValueAsString(request)))
+                    .andExpect(status().isConflict());
+        }
+
+        @Test
+        @DisplayName("should return 404 when a card ID in the update list is not found")
+        void shouldReturn404WhenCardNotFoundOnUpdate() throws Exception {
+            UUID playerId = UUID.randomUUID();
+            UUID deckId = UUID.randomUUID();
+            UpdateDeckRequestDto request = UpdateDeckRequestDto.builder()
+                    .name("Deck")
+                    .cardIds(List.of("ghost-card"))
+                    .build();
+            when(deckService.updateDeck(eq(deckId), eq(playerId), any()))
+                    .thenThrow(new CardNotFoundException("ghost-card"));
+
             mockMvc.perform(put(BASE_URL + "/{deckId}", playerId, deckId)
                             .contentType(MediaType.APPLICATION_JSON)
                             .content(objectMapper.writeValueAsString(request)))

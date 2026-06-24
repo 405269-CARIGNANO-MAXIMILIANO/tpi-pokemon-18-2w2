@@ -33,45 +33,60 @@
     } @else {
       <div class="grid grid-cols-3 gap-4">
         @for (deck of decks; track deck.id) {
-          <div class="border-2 p-4 rounded-xs shadow-[5px_3px_0px_#000000a3] flex flex-col gap-2"
-               [style.background]="deckBgColor(deck)"
+          <div class="border-4 rounded-xs shadow-[5px_3px_0px_#000000a3] flex flex-col overflow-hidden"
                [style.borderColor]="deckBorderColor(deck)">
 
-            <!-- Preview cartas -->
-            <div class="flex gap-1">
-              @for (img of previewCards(deck); track img) {
-                <img [src]="img" class="w-16 h-20 object-contain" />
-              }
-              @if (previewCards(deck).length === 0) {
-                @for (i of [1,2,3]; track i) {
-                  <div class="w-16 h-20 bg-white/60 border-2 border-[#232323] flex items-center justify-center">
-                    <span class="font-press-start text-[6px] text-gray-400">?</span>
-                  </div>
+            <!-- Header tipo dominante -->
+            <div class="px-3 py-2 flex items-center justify-between"
+                 [style.background]="deckBorderColor(deck)">
+              <span class="font-press-start text-[8px] text-white drop-shadow-[1px_1px_0px_rgba(0,0,0,0.6)]">
+                {{ primaryType(deck) }}
+              </span>
+              <span class="font-press-start text-[7px] text-white/80">
+                {{ deck.cardCount }}/60
+              </span>
+            </div>
+
+            <!-- Cuerpo -->
+            <div class="relative p-3 flex flex-col gap-2 flex-1 overflow-hidden"
+                 [style.background]="deckBgColor(deck)">
+
+              <!-- Pokémon animado de fondo (cuerpo completo) -->
+              <img [src]="typeMascotUrl(deck)"
+                   class="absolute right-0 bottom-0 translate-x-1/2 h-full w-auto opacity-50 pointer-events-none select-none"
+                   alt="" />
+
+              <!-- Preview cartas -->
+              <div class="relative z-10 flex gap-1">
+                @for (img of previewCards(deck); track img) {
+                  <img [src]="img" class="w-16 h-20 object-contain" />
                 }
-              }
-            </div>
-
-            <h2 class="font-press-start text-[10px] text-[#232323]">{{ deck.name }}</h2>
-
-            <div>
-              <p class="font-press-start text-[7px] text-gray-500 uppercase">{{ primaryType(deck) }}</p>
-              <p class="font-press-start text-[7px] text-gray-400">{{ deck.cardCount }} cards</p>
-            </div>
-
-            <div>
-              <div class="w-full h-2 bg-white/60 border border-gray-300 overflow-hidden">
-                <div class="h-full bg-[#22c55e] transition-all" [style.width.%]="winRate(deck)"></div>
+                @if (previewCards(deck).length === 0) {
+                  @for (i of [1,2,3]; track i) {
+                    <div class="w-16 h-20 bg-white/60 border-2 border-[#232323] flex items-center justify-center">
+                      <span class="font-press-start text-[6px] text-gray-400">?</span>
+                    </div>
+                  }
+                }
               </div>
-              <p class="font-press-start text-[6px] text-gray-500 mt-1">
-                {{ winRate(deck) }}% WR {{ deck.wins ?? 0 }}W/{{ deck.losses ?? 0 }}L
-              </p>
-            </div>
 
-            <div class="flex gap-2 mt-auto pt-2">
-              <app-button variant="secondary" (clicked)="goToEdit(deck.id)">CHANGE</app-button>
-              <app-button variant="danger" (clicked)="confirmDelete(deck)">DELETE</app-button>
-            </div>
+              <h2 class="relative z-10 font-press-start text-[10px] text-[#232323]">{{ deck.name }}</h2>
 
+              <!-- Barra completitud -->
+              <div class="relative z-10">
+                <div class="w-full h-2 bg-white/60 border border-[#232323] overflow-hidden">
+                  <div class="h-full transition-all" [style.width.%]="completion(deck)" [style.background]="deckBorderColor(deck)"></div>
+                </div>
+              </div>
+
+              <div class="relative z-10 flex gap-2 mt-auto pt-1">
+                <button class="flex-1 font-press-start text-[9px] bg-[#f8c52c] border-2 border-[#232323] py-2 cursor-pointer hover:brightness-90 shadow-[3px_2px_0px_#232323]"
+                        (click)="goToEdit(deck.id)">CHANGE</button>
+                <button class="flex-1 font-press-start text-[9px] bg-red-500 text-white border-2 border-[#232323] py-2 cursor-pointer hover:brightness-90 shadow-[3px_2px_0px_#232323]"
+                        (click)="confirmDelete(deck)">DELETE</button>
+              </div>
+
+            </div>
           </div>
         }
       </div>

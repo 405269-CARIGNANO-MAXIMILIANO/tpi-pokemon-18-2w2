@@ -168,8 +168,8 @@ class DeckServiceImplTest {
             when(deckValidator.validateMaxDecks(0)).thenReturn(true);
             when(deckRepository.existsByPlayerIdAndNameIgnoreCase(playerId, "Champion Deck"))
                     .thenReturn(false);
-            when(cardCacheService.searchCards(anyString(), any(), any(), anyInt(), anyInt()))
-                    .thenReturn(List.of(basicPokemonCard("xy1-1", "Bulbasaur")));
+            when(cardCacheService.findCardById(anyString()))
+                    .thenReturn(Optional.of(basicPokemonCard("xy1-1", "Bulbasaur")));
             when(deckValidator.isValidDeck(any())).thenReturn(DeckValidationResult.ok());
 
             DeckEntity savedEntity = buildDeckEntity(UUID.randomUUID(), playerId, "Champion Deck", true);
@@ -203,8 +203,8 @@ class DeckServiceImplTest {
             when(deckValidator.validateMaxDecks(0)).thenReturn(true);
             when(deckRepository.existsByPlayerIdAndNameIgnoreCase(playerId, "Work In Progress"))
                     .thenReturn(false);
-            when(cardCacheService.searchCards(anyString(), any(), any(), anyInt(), anyInt()))
-                    .thenReturn(List.of(basicPokemonCard("xy1-1", "Bulbasaur")));
+            when(cardCacheService.findCardById(anyString()))
+                    .thenReturn(Optional.of(basicPokemonCard("xy1-1", "Bulbasaur")));
             when(deckValidator.isValidDeck(any()))
                     .thenReturn(DeckValidationResult.failure(List.of(issue)));
 
@@ -267,7 +267,7 @@ class DeckServiceImplTest {
             when(deckValidator.validateMaxDecks(0)).thenReturn(true);
             when(deckRepository.existsByPlayerIdAndNameIgnoreCase(any(), anyString()))
                     .thenReturn(false);
-            when(cardCacheService.searchCards(eq("unknown-card"), any(), any(), anyInt(), anyInt())).thenReturn(Collections.emptyList());
+            when(cardCacheService.findCardById(eq("unknown-card"))).thenReturn(Optional.empty());
 
             CreateDeckRequestDto request = CreateDeckRequestDto.builder()
                     .name("Bad Deck").cardIds(List.of("unknown-card")).build();
@@ -292,8 +292,8 @@ class DeckServiceImplTest {
             when(deckValidator.validateMaxDecks(0)).thenReturn(true);
             when(deckRepository.existsByPlayerIdAndNameIgnoreCase(any(), anyString()))
                     .thenReturn(false);
-            when(cardCacheService.searchCards(anyString(), any(), any(), anyInt(), anyInt()))
-                    .thenReturn(List.of(basicPokemonCard("xy1-1", "Bulbasaur")));
+            when(cardCacheService.findCardById(anyString()))
+                    .thenReturn(Optional.of(basicPokemonCard("xy1-1", "Bulbasaur")));
             when(deckValidator.isValidDeck(any())).thenReturn(DeckValidationResult.ok());
 
             DeckEntity savedEntity = buildDeckEntity(UUID.randomUUID(), playerId, "Validated Deck", true);
@@ -325,8 +325,8 @@ class DeckServiceImplTest {
                     .thenReturn(Optional.of(existing));
             when(deckRepository.existsByPlayerIdAndNameIgnoreCase(playerId, "New Name"))
                     .thenReturn(false);
-            when(cardCacheService.searchCards(anyString(), any(), any(), anyInt(), anyInt()))
-                    .thenReturn(List.of(basicPokemonCard("xy1-1", "Bulbasaur")));
+            when(cardCacheService.findCardById(anyString()))
+                    .thenReturn(Optional.of(basicPokemonCard("xy1-1", "Bulbasaur")));
             when(deckValidator.isValidDeck(any())).thenReturn(DeckValidationResult.ok());
 
             DeckEntity updatedEntity = buildDeckEntity(deckId, playerId, "New Name", true);
@@ -392,8 +392,8 @@ class DeckServiceImplTest {
 
             when(deckRepository.findByIdAndPlayerId(deckId, playerId))
                     .thenReturn(Optional.of(existing));
-            when(cardCacheService.searchCards(anyString(), any(), any(), anyInt(), anyInt()))
-                    .thenReturn(List.of(basicPokemonCard("xy1-1", "Bulbasaur")));
+            when(cardCacheService.findCardById(anyString()))
+                    .thenReturn(Optional.of(basicPokemonCard("xy1-1", "Bulbasaur")));
             when(deckValidator.isValidDeck(any())).thenReturn(DeckValidationResult.ok());
 
             DeckEntity savedEntity = buildDeckEntity(deckId, playerId, "Same Name", true);
@@ -448,6 +448,109 @@ class DeckServiceImplTest {
                     .isInstanceOf(DeckNotFoundException.class);
 
             verify(deckRepository, never()).delete(any());
+        }
+    }
+
+    // ── countEnergyTypes (via createDeck) ────────────────────────────────────
+
+    @Nested
+    @DisplayName("countEnergyTypes")
+    class CountEnergyTypes {
+
+        @Test
+        @DisplayName("should return 0 when deck has no Energy-supertype cards")
+        void shouldReturnZeroWhenNoEnergyCards() {
+            UUID playerId = UUID.randomUUID();
+            List<String> cardIds = buildCardIdList(60);
+            CreateDeckRequestDto request = CreateDeckRequestDto.builder()
+                    .name("Pure Pokemon Deck").cardIds(cardIds).build();
+
+            when(deckRepository.countByPlayerId(playerId)).thenReturn(0L);
+            when(deckValidator.validateMaxDecks(0)).thenReturn(true);
+            when(deckRepository.existsByPlayerIdAndNameIgnoreCase(any(), anyString())).thenReturn(false);
+            when(cardCacheService.findCardById(anyString()))
+                    .thenReturn(Optional.of(basicPokemonCard("xy1-1", "Bulbasaur")));
+            when(deckValidator.isValidDeck(any())).thenReturn(DeckValidationResult.ok());
+
+            DeckEntity saved = buildDeckEntity(UUID.randomUUID(), playerId, "Pure Pokemon Deck", true);
+            saved = DeckEntity.builder()
+                    .id(UUID.randomUUID()).playerId(playerId).name("Pure Pokemon Deck")
+                    .cards(cardIds).cardCount(60).energyTypeCount(0).isValid(true)
+                    .createdAt(java.time.LocalDateTime.now()).updatedAt(java.time.LocalDateTime.now())
+                    .build();
+            when(deckRepository.save(any())).thenReturn(saved);
+
+            DeckResponseDto result = deckService.createDeck(playerId, request);
+
+            assertThat(result.getEnergyTypeCount()).isEqualTo(0);
+        }
+
+        @Test
+        @DisplayName("should count distinct energy types — duplicates counted once")
+        void shouldCountDistinctEnergyTypes() {
+            UUID playerId = UUID.randomUUID();
+
+            CardResponseDto fireEnergy = new CardResponseDto(
+                    "xy1-e1", "Fire Energy", "Energy", List.of("Basic"),
+                    null, List.of("Fire"), null,
+                    List.of(), List.of(), List.of(), List.of(), List.of(), "Common", null);
+            CardResponseDto anotherFireEnergy = new CardResponseDto(
+                    "xy1-e2", "Fire Energy 2", "Energy", List.of("Basic"),
+                    null, List.of("Fire"), null,
+                    List.of(), List.of(), List.of(), List.of(), List.of(), "Common", null);
+            CardResponseDto waterEnergy = new CardResponseDto(
+                    "xy1-e3", "Water Energy", "Energy", List.of("Basic"),
+                    null, List.of("Water"), null,
+                    List.of(), List.of(), List.of(), List.of(), List.of(), "Common", null);
+
+            List<String> cardIds = List.of("xy1-e1", "xy1-e2", "xy1-e3");
+            CreateDeckRequestDto request = CreateDeckRequestDto.builder()
+                    .name("Energy Deck").cardIds(cardIds).build();
+
+            when(deckRepository.countByPlayerId(playerId)).thenReturn(0L);
+            when(deckValidator.validateMaxDecks(0)).thenReturn(true);
+            when(deckRepository.existsByPlayerIdAndNameIgnoreCase(any(), anyString())).thenReturn(false);
+            when(cardCacheService.findCardById("xy1-e1")).thenReturn(Optional.of(fireEnergy));
+            when(cardCacheService.findCardById("xy1-e2")).thenReturn(Optional.of(anotherFireEnergy));
+            when(cardCacheService.findCardById("xy1-e3")).thenReturn(Optional.of(waterEnergy));
+            when(deckValidator.isValidDeck(any())).thenReturn(DeckValidationResult.ok());
+
+            DeckEntity saved = DeckEntity.builder()
+                    .id(UUID.randomUUID()).playerId(playerId).name("Energy Deck")
+                    .cards(cardIds).cardCount(3).energyTypeCount(2).isValid(true)
+                    .createdAt(java.time.LocalDateTime.now()).updatedAt(java.time.LocalDateTime.now())
+                    .build();
+            when(deckRepository.save(any())).thenReturn(saved);
+
+            DeckResponseDto result = deckService.createDeck(playerId, request);
+
+            assertThat(result.getEnergyTypeCount()).isEqualTo(2);
+        }
+
+        @Test
+        @DisplayName("should handle Energy cards with null types list gracefully")
+        void shouldHandleEnergyCardWithNullTypes() {
+            UUID playerId = UUID.randomUUID();
+
+            CardResponseDto nullTypesEnergy = new CardResponseDto(
+                    "xy1-e1", "Colorless Energy", "Energy", List.of("Basic"),
+                    null, null, null,
+                    List.of(), List.of(), List.of(), List.of(), List.of(), "Common", null);
+
+            CreateDeckRequestDto request = CreateDeckRequestDto.builder()
+                    .name("Colorless Deck").cardIds(List.of("xy1-e1")).build();
+
+            when(deckRepository.countByPlayerId(playerId)).thenReturn(0L);
+            when(deckValidator.validateMaxDecks(0)).thenReturn(true);
+            when(deckRepository.existsByPlayerIdAndNameIgnoreCase(any(), anyString())).thenReturn(false);
+            when(cardCacheService.findCardById("xy1-e1")).thenReturn(Optional.of(nullTypesEnergy));
+            when(deckValidator.isValidDeck(any())).thenReturn(DeckValidationResult.ok());
+
+            DeckEntity saved = buildDeckEntity(UUID.randomUUID(), playerId, "Colorless Deck", true);
+            when(deckRepository.save(any())).thenReturn(saved);
+
+            org.junit.jupiter.api.Assertions.assertDoesNotThrow(
+                    () -> deckService.createDeck(playerId, request));
         }
     }
 

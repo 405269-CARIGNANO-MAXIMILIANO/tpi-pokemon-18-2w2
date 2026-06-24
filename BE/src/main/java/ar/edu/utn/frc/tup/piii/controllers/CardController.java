@@ -8,8 +8,11 @@ import io.swagger.v3.oas.annotations.Parameter;
 import io.swagger.v3.oas.annotations.media.Content;
 import io.swagger.v3.oas.annotations.media.Schema;
 import io.swagger.v3.oas.annotations.responses.ApiResponses;
+import jakarta.validation.constraints.Max;
+import jakarta.validation.constraints.Min;
 import lombok.RequiredArgsConstructor;
 import org.springframework.http.ResponseEntity;
+import org.springframework.validation.annotation.Validated;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RequestParam;
@@ -20,6 +23,7 @@ import java.util.List;
 /**
  * REST endpoints for browsing the local Pokemon card cache.
  */
+@Validated
 @RestController
 @RequestMapping("/api/cards")
 @RequiredArgsConstructor
@@ -44,13 +48,15 @@ public class CardController {
             @RequestParam(required = false) String name,
             @Parameter(description = "Filter by supertype (e.g. Pokémon, Trainer, Energy)")
             @RequestParam(required = false) String type,
+            @Parameter(description = "Filter by energy type (e.g. Fire, Water, Grass)")
+            @RequestParam(required = false) String energyType,
             @Parameter(description = "Filter by rarity (e.g. Common, Rare)")
             @RequestParam(required = false) String rarity,
             @Parameter(description = "Page number, zero-based")
-            @RequestParam(defaultValue = "0") int page,
-            @Parameter(description = "Page size")
-            @RequestParam(defaultValue = "20") int size) {
-        var cards = cardCacheService.searchCards(name, type, rarity, page, size);
+            @RequestParam(defaultValue = "0") @Min(0) int page,
+            @Parameter(description = "Page size (1–100)")
+            @RequestParam(defaultValue = "20") @Min(1) @Max(100) int size) {
+        var cards = cardCacheService.searchCards(name, type, rarity, energyType, page, size);
         return ResponseEntity.ok(ApiResponse.of(cards));
     }
 }

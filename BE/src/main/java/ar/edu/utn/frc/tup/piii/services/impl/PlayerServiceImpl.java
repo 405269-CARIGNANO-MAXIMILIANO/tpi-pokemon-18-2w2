@@ -1,14 +1,20 @@
 package ar.edu.utn.frc.tup.piii.services.impl;
 
+import ar.edu.utn.frc.tup.piii.dtos.auth.AuthResponseDto;
+import ar.edu.utn.frc.tup.piii.dtos.request.UpdatePlayerRequestDto;
 import ar.edu.utn.frc.tup.piii.dtos.response.PlayerProfileResponseDto;
 import ar.edu.utn.frc.tup.piii.dtos.response.PlayerProgressResponseDto;
 import ar.edu.utn.frc.tup.piii.entities.PlayerEntity;
 import ar.edu.utn.frc.tup.piii.repositories.PlayerProgressRepository;
 import ar.edu.utn.frc.tup.piii.repositories.PlayerRepository;
 import ar.edu.utn.frc.tup.piii.services.PlayerService;
+import ar.edu.utn.frc.tup.piii.utils.JwtUtil;
 import lombok.RequiredArgsConstructor;
+import org.springframework.http.HttpStatus;
 import org.springframework.security.core.userdetails.UsernameNotFoundException;
 import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
+import org.springframework.web.server.ResponseStatusException;
 
 import java.util.UUID;
 
@@ -18,6 +24,7 @@ public class PlayerServiceImpl implements PlayerService {
 
     private final PlayerRepository playerRepository;
     private final PlayerProgressRepository playerProgressRepository;
+    private final JwtUtil jwtUtil;
 
     @Override
     public PlayerProfileResponseDto getPlayerProfile(String username) {
@@ -50,6 +57,46 @@ public class PlayerServiceImpl implements PlayerService {
                 .orElseThrow(() -> new IllegalStateException(
                         "Progress not found for player with id=" + playerId
                 ));
+    }
+
+    @Override
+    @Transactional
+    public AuthResponseDto updateProfile(String username, UpdatePlayerRequestDto dto) {
+        PlayerEntity player = playerRepository.findByUsername(username)
+                .orElseThrow(() -> new UsernameNotFoundException("Player not found: " + username));
+
+        if (!player.getUsername().equals(dto.username()) &&
+                playerRepository.existsByUsername(dto.username())) {
+            throw new ResponseStatusException(HttpStatus.CONFLICT, "Username already taken");
+        }
+        if (!player.getEmail().equals(dto.email()) &&
+                playerRepository.existsByEmail(dto.email())) {
+            throw new ResponseStatusException(HttpStatus.CONFLICT, "Email already in use");
+        }
+
+        player.setUsername(dto.username());
+        player.setEmail(dto.email());
+        player.setAvatarUrl(dto.avatarUrl());
+        playerRepository.save(player);
+
+        return AuthResponseDto.builder()
+                .id(player.getId())
+                .token(jwtUtil.generateToken(player.getUsername()))
+                .username(player.getUsername())
+                .email(player.getEmail())
+                .avatarUrl(player.getAvatarUrl())
+                .elo(player.getElo())
+                .rankName(toRankName(player.getElo()))
+                .credits(player.getCredits())
+                .build();
+    }
+
+    @Override
+    @Transactional
+    public void deleteAccount(String username) {
+        PlayerEntity player = playerRepository.findByUsername(username)
+                .orElseThrow(() -> new UsernameNotFoundException("Player not found: " + username));
+        playerRepository.delete(player);
     }
 
     private String toRankName(int elo) {
