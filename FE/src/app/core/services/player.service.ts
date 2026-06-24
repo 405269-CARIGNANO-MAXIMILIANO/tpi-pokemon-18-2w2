@@ -1,23 +1,51 @@
 import { inject, Injectable } from '@angular/core';
-import { HttpClient, HttpParams } from '@angular/common/http';
+import { HttpClient } from '@angular/common/http';
 import type { Observable } from 'rxjs';
+import { map, shareReplay, tap } from 'rxjs';
 import { API_ROUTES } from '../constants/api';
-import type { GameHistory, Player, PlayerStats } from '../../shared/models/player.model';
+import { TOKEN_KEY } from './auth.service';
+import type { Player, PlayerProgress, UpdatePlayerRequest } from '../../shared/models/player.model';
+
+interface ApiResponse<T> { data: T; }
+interface AuthResponse { id: string; token: string; username: string; email: string; avatarUrl?: string; elo: number; rankName: string; credits: number; }
 
 @Injectable({ providedIn: 'root' })
 export class PlayerService {
   private readonly http = inject(HttpClient);
 
+  private readonly me$: Observable<Player> = this.http
+    .get<ApiResponse<Player>>(API_ROUTES.players.me)
+    .pipe(map(res => res.data), shareReplay(1));
+
   getMe(): Observable<Player> {
-    return this.http.get<Player>(`${API_ROUTES.players}/me`);
+    return this.me$;
   }
 
-  getStats(): Observable<PlayerStats> {
-    return this.http.get<PlayerStats>(`${API_ROUTES.players}/me/stats`);
+  getProgress(): Observable<PlayerProgress> {
+    return this.http
+      .get<ApiResponse<PlayerProgress>>(`${API_ROUTES.players.me}/progress`)
+      .pipe(map(res => res.data));
   }
 
-  getHistory(page = 0, size = 10): Observable<GameHistory[]> {
-    const params = new HttpParams().set('page', page).set('size', size);
-    return this.http.get<GameHistory[]>(`${API_ROUTES.players}/me/history`, { params });
+  updateMe(dto: UpdatePlayerRequest): Observable<Player> {
+    return this.http
+      .put<ApiResponse<AuthResponse>>(API_ROUTES.players.me, dto)
+      .pipe(
+        map(res => res.data),
+        tap(auth => localStorage.setItem(TOKEN_KEY, auth.token)),
+        map(auth => ({
+          id: auth.id,
+          username: auth.username,
+          email: auth.email,
+          avatarUrl: auth.avatarUrl,
+          rankName: auth.rankName,
+          elo: auth.elo,
+          credits: auth.credits,
+        } as Player))
+      );
+  }
+
+  deleteMe(): Observable<void> {
+    return this.http.delete<void>(API_ROUTES.players.me);
   }
 }

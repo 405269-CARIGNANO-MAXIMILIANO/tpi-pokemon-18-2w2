@@ -6,8 +6,11 @@ import {
   inject
 } from '@angular/core';
 import { Router } from '@angular/router';
+import { forkJoin } from 'rxjs';
 import { DeckService } from '../../core/services/deck.service';
-import type { Deck } from '../../shared/models/deck.model';
+import { CardService } from '../../core/services/card.service';
+import type { Deck, DeckCard } from '../../shared/models/deck.model';
+import type { Card } from '../../shared/models/card.model';
 import {
   ButtonComponent,
   ModalComponent
@@ -23,6 +26,7 @@ import {
 })
 export class DeckListPage implements OnInit {
   private readonly deckService = inject(DeckService);
+  private readonly cardService = inject(CardService);
   private readonly router = inject(Router);
   private readonly cdr = inject(ChangeDetectorRef);
 
@@ -31,26 +35,60 @@ export class DeckListPage implements OnInit {
   deckToDelete: Deck | null = null;
   deleting = false;
 
+  private cardMap = new Map<string, Card>();
+
   ngOnInit(): void {
-    this.deckService.getDecks().subscribe({
-      next: decks => {
-        this.decks = decks;
+    forkJoin({
+      decks: this.deckService.getDecks(),
+      cards: this.cardService.getCards({ size: 250 })
+    }).subscribe({
+      next: ({ decks, cards }) => {
+        cards.forEach(c => this.cardMap.set(c.id, c));
+        this.decks = decks.map(deck => this.enrichDeck(deck));
         this.loading = false;
         this.cdr.markForCheck();
-      }
+      },
+      error: () => { this.loading = false; this.cdr.markForCheck(); }
     });
+  }
+
+  private enrichDeck(deck: Deck): Deck {
+    if (!deck.cardIds?.length) return deck;
+    const counts = new Map<string, number>();
+    for (const id of deck.cardIds) counts.set(id, (counts.get(id) ?? 0) + 1);
+    const cards: DeckCard[] = [];
+    counts.forEach((count, id) => {
+      const card = this.cardMap.get(id);
+      if (card) cards.push({ card, count });
+    });
+    return { ...deck, cards };
   }
 
   get bestDeck(): Deck | null {
     if (this.decks.length === 0) return null;
     return this.decks.reduce((best, deck) =>
-      this.winRate(deck) > this.winRate(best) ? deck : best
+      deck.cardCount > best.cardCount ? deck : best
     );
   }
 
-  winRate(deck: Deck): number {
-    const total = (deck.wins ?? 0) + (deck.losses ?? 0);
-    return total > 0 ? Math.round(((deck.wins ?? 0) / total) * 100) : 0;
+  completion(deck: Deck): number {
+    return Math.min(Math.round((deck.cardCount / 60) * 100), 100);
+  }
+
+  typeMascotUrl(deck: Deck): string {
+    const mascots: Record<string, string> = {
+      'FIRE':      'charizard',
+      'WATER':     'blastoise',
+      'GRASS':     'venusaur',
+      'ELECTRIC':  'pikachu',
+      'PSYCHIC':   'mewtwo',
+      'FIGHTING':  'machamp',
+      'DARKNESS':  'gengar',
+      'METAL':     'scizor',
+      'COLORLESS': 'eevee',
+    };
+    const name = mascots[this.primaryType(deck)] ?? 'eevee';
+    return `https://play.pokemonshowdown.com/sprites/ani/${name}.gif`;
   }
 
   primaryType(deck: Deck): string {

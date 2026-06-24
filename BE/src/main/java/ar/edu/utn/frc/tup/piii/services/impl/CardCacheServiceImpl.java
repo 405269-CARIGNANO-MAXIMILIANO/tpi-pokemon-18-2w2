@@ -18,6 +18,7 @@ import org.springframework.web.client.RestClient;
 
 import java.time.LocalDateTime;
 import java.util.List;
+import java.util.Optional;
 
 @Slf4j
 @Service
@@ -81,11 +82,17 @@ public class CardCacheServiceImpl implements CardCacheService {
 
     @Override
     @Transactional(readOnly = true)
-    public List<CardResponseDto> searchCards(String name, String type, String rarity, int page, int size) {
+    public List<CardResponseDto> searchCards(String name, String type, String rarity, String energyType, int page, int size) {
         int offset = page * size;
-        return repository.searchWithFilters(name, type, rarity, size, offset).stream()
+        return repository.searchWithFilters(name, type, rarity, energyType, size, offset).stream()
                 .map(this::toResponseDto)
                 .toList();
+    }
+
+    @Override
+    @Transactional(readOnly = true)
+    public Optional<CardResponseDto> findCardById(String cardId) {
+        return repository.findById(cardId).map(this::toResponseDto);
     }
 
     private CardCacheEntity toEntity(PokemonTcgCardDto card) {

@@ -13,6 +13,7 @@ export interface Deck {
   issues?: ValidationIssue[];
   wins?: number;
   losses?: number;
+  cardIds?: string[];
   cards?: DeckCard[];
 }
 

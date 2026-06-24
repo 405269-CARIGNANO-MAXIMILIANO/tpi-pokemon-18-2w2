@@ -1,23 +1,21 @@
 export interface Player {
   id: string;
-  name: string;
+  username: string;
   email: string;
   avatarUrl?: string;
-  rank: string;
-  cardCount: number;
-  deckCount: number;
+  rankName: string;
+  elo: number;
+  credits: number;
 }
 
-export interface PlayerStats {
-  total: number;
-  wins: number;
-  losses: number;
-  ranking: number;
+export interface PlayerProgress {
+  level: number;
+  experience: number;
+  experienceToNext: number;
 }
 
-export interface GameHistory {
-  id: string;
-  opponentName: string;
-  result: 'WIN' | 'LOSE';
-  date: string;
+export interface UpdatePlayerRequest {
+  username: string;
+  email: string;
+  avatarUrl?: string;
 }

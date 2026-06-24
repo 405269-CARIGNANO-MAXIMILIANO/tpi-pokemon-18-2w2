@@ -191,6 +191,54 @@ class AuthServiceImplTest {
         assertThat(authService.checkUsername("ash")).isFalse();
     }
 
+    // ── registerPlayer — id in response ──────────────────────────────────────
+
+    @Test
+    void registerPlayer_responseContainsPlayerId() {
+        RegisterRequestDto request = new RegisterRequestDto("ash", "password123", "ash@pokemon.com");
+
+        when(playerRepository.existsByUsername("ash")).thenReturn(false);
+        when(playerRepository.existsByEmail("ash@pokemon.com")).thenReturn(false);
+        when(passwordEncoder.encode("password123")).thenReturn("hashed");
+        when(playerRepository.save(any())).thenReturn(player);
+        when(jwtUtil.generateToken("ash")).thenReturn("jwt-token");
+
+        AuthResponseDto result = authService.registerPlayer(request);
+
+        assertThat(result.getId()).isEqualTo(player.getId());
+    }
+
+    // ── authenticatePlayer — login by email ───────────────────────────────────
+
+    @Test
+    void authenticatePlayer_byEmail_success() {
+        LoginRequestDto request = new LoginRequestDto("ash@pokemon.com", "password123");
+        when(playerRepository.findByUsernameOrEmail("ash@pokemon.com", "ash@pokemon.com"))
+                .thenReturn(Optional.of(player));
+        when(jwtUtil.generateToken("ash")).thenReturn("jwt-token");
+
+        AuthResponseDto result = authService.authenticatePlayer(request);
+
+        assertThat(result.getToken()).isEqualTo("jwt-token");
+        assertThat(result.getUsername()).isEqualTo("ash");
+        verify(authenticationManager).authenticate(any(UsernamePasswordAuthenticationToken.class));
+    }
+
+    // ── changePassword — same password allowed ────────────────────────────────
+
+    @Test
+    void changePassword_newPasswordSameAsCurrent_succeeds() {
+        ChangePasswordRequestDto request = new ChangePasswordRequestDto("oldPass", "oldPass");
+        when(playerRepository.findByUsername("ash")).thenReturn(Optional.of(player));
+        when(passwordEncoder.matches("oldPass", "hashed")).thenReturn(true);
+        when(passwordEncoder.encode("oldPass")).thenReturn("sameHashed");
+
+        authService.changePassword("ash", request);
+
+        assertThat(player.getPasswordHash()).isEqualTo("sameHashed");
+        verify(playerRepository).save(player);
+    }
+
     // ── toRankName (via authenticatePlayer) ───────────────────────────────────
 
     @Test

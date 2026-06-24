@@ -7,6 +7,7 @@ export interface Card {
   types: string[] | null;
   rarity: string | null;
   imageUrl: string | null;
+  largeImageUrl: string | null;
   evolvesFrom: string | null;
 }
 
@@ -20,6 +21,7 @@ export const MOCK_CARDS: Card[] = [
     types: ['Fire'],
     rarity: 'Rare Holo',
     imageUrl: null,
+    largeImageUrl: null,
     evolvesFrom: 'Charmeleon'
   },
   {
@@ -31,6 +33,7 @@ export const MOCK_CARDS: Card[] = [
     types: ['Water'],
     rarity: 'Rare Holo',
     imageUrl: null,
+    largeImageUrl: null,
     evolvesFrom: 'Wartortle'
   },
   {
@@ -42,6 +45,7 @@ export const MOCK_CARDS: Card[] = [
     types: ['Fire'],
     rarity: 'Common',
     imageUrl: null,
+    largeImageUrl: null,
     evolvesFrom: null
   },
   {
@@ -53,6 +57,7 @@ export const MOCK_CARDS: Card[] = [
     types: null,
     rarity: 'Common',
     imageUrl: null,
+    largeImageUrl: null,
     evolvesFrom: null
   }
 ];
