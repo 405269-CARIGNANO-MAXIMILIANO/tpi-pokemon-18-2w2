@@ -20,8 +20,13 @@ export const API_ROUTES = {
   ranking:     `${BASE}/api/ranking`,
   matchmaking: `${BASE}/api/matchmaking`,
   games:       `${BASE}/api/games`,
+  battles: {
+    decks: `${BASE}/api/battles/decks`,
+    start: `${BASE}/api/battles/start`,
+  },
 } as const;
 
 // Keep for backward compatibility
 export const API_BASE_URL = `${BASE}/api`;
+// SockJS handshake endpoint (HTTP scheme — STOMP runs on top of it).
 export const WS_BASE_URL = `${BASE}/ws`;
