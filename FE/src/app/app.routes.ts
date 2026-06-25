@@ -29,7 +29,7 @@ export const routes: Routes = [
           import('./pages/lobby/lobby.page').then(m => m.LobbyPage)
       },
       {
-        path: 'player/:id',
+        path: 'player',
         loadComponent: () =>
           import('./pages/profile/profile.page').then(m => m.ProfilePage)
       },
