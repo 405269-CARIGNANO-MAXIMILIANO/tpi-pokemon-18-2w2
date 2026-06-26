@@ -74,9 +74,15 @@ export const routes: Routes = [
           import('./pages/pokedex/pokedex.page').then(m => m.PokedexPage)
       },
       {
+        path: 'trades',
+        loadComponent: () =>
+          import('./pages/trades/trades.page').then(m => m.TradesPage)
+      },
+      {
         path: 'packs',
         loadComponent: () =>
           import('./pages/packs/packs.page').then(m => m.PacksPage)
+
       }
     ]
   },

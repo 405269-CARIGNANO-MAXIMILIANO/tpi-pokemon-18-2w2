@@ -5,7 +5,12 @@ import ar.edu.utn.frc.tup.piii.dtos.auth.ChangePasswordRequestDto;
 import ar.edu.utn.frc.tup.piii.dtos.auth.LoginRequestDto;
 import ar.edu.utn.frc.tup.piii.dtos.auth.RegisterRequestDto;
 import ar.edu.utn.frc.tup.piii.entities.PlayerEntity;
+
+import ar.edu.utn.frc.tup.piii.entities.PlayerProgressEntity;
+import ar.edu.utn.frc.tup.piii.repositories.PlayerProgressRepository;
+
 import ar.edu.utn.frc.tup.piii.enums.PackType;
+
 import ar.edu.utn.frc.tup.piii.repositories.PlayerRepository;
 import ar.edu.utn.frc.tup.piii.services.PackService;
 import ar.edu.utn.frc.tup.piii.utils.JwtUtil;
@@ -33,6 +38,7 @@ import static org.mockito.Mockito.*;
 class AuthServiceImplTest {
 
     @Mock PlayerRepository playerRepository;
+    @Mock PlayerProgressRepository playerProgressRepository;
     @Mock PasswordEncoder passwordEncoder;
     @Mock AuthenticationManager authenticationManager;
     @Mock JwtUtil jwtUtil;
@@ -76,6 +82,7 @@ class AuthServiceImplTest {
         assertThat(result.getElo()).isEqualTo(0);
         assertThat(result.isFirstLogin()).isTrue();
         verify(playerRepository).save(any(PlayerEntity.class));
+        verify(playerProgressRepository).save(any(PlayerProgressEntity.class));
     }
 
     @Test
@@ -209,6 +216,7 @@ class AuthServiceImplTest {
         AuthResponseDto result = authService.registerPlayer(request);
 
         assertThat(result.getId()).isEqualTo(player.getId());
+        verify(playerProgressRepository).save(any(PlayerProgressEntity.class));
     }
 
     // ── authenticatePlayer — login by email ───────────────────────────────────

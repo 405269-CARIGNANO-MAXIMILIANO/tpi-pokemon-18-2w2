@@ -36,7 +36,7 @@ public class TradeEntity {
     @Column(name = "offerer_id", nullable = false, updatable = false)
     private UUID offererId;
 
-    @Column(name = "receiver_id", nullable = false, updatable = false)
+    @Column(name = "receiver_id", nullable = true, updatable = true)
     private UUID receiverId;
 
     @Column(name = "offered_card_id", length = 20, nullable = false, updatable = false)
@@ -61,7 +61,7 @@ public class TradeEntity {
             createdAt = LocalDateTime.now();
         }
         if (status == null) {
-            status = TradeStatus.PENDING;
+            status = TradeStatus.OPEN;
         }
     }
 }

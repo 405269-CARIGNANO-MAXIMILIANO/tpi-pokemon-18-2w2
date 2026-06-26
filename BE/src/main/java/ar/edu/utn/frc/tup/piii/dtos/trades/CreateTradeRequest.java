@@ -1,13 +1,10 @@
 package ar.edu.utn.frc.tup.piii.dtos.trades;
 
 import jakarta.validation.constraints.NotBlank;
-import jakarta.validation.constraints.NotNull;
 import lombok.AllArgsConstructor;
 import lombok.Builder;
 import lombok.Data;
 import lombok.NoArgsConstructor;
-
-import java.util.UUID;
 
 @Data
 @NoArgsConstructor
@@ -16,19 +13,13 @@ import java.util.UUID;
 public class CreateTradeRequest {
 
     /**
-     * The UUID of the player who will receive the trade offer.
-     */
-    @NotNull
-    private UUID receiverId;
-
-    /**
-     * The card ID the offerer is willing to give.
+     * The card ID the creator is willing to give (must be owned by the creator).
      */
     @NotBlank
     private String offeredCardId;
 
     /**
-     * The card ID the offerer wants to receive.
+     * The card ID the creator wants to receive.
      */
     @NotBlank
     private String requestedCardId;

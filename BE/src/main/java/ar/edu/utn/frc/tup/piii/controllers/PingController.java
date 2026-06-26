@@ -11,7 +11,7 @@ import org.springframework.web.bind.annotation.RestController;
 
 /**
  * Ping controller class to health check.
- */
+*/
 @RestController
 public class PingController {
 

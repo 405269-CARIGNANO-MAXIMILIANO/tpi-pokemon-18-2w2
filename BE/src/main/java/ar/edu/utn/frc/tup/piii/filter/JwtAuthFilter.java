@@ -18,10 +18,6 @@ import org.springframework.web.filter.OncePerRequestFilter;
 
 import java.io.IOException;
 
-/**
- * JWT authentication filter that validates Bearer tokens on each incoming request.
- * Sets the Spring Security context when a valid token is found.
- */
 @Slf4j
 @Component
 @RequiredArgsConstructor
@@ -34,16 +30,6 @@ public class JwtAuthFilter extends OncePerRequestFilter {
     private final UserDetailsServiceImpl userDetailsService;
     private final PlayerRepository playerRepository;
 
-    /**
-     * Intercepts each HTTP request to extract and validate the JWT Bearer token.
-     * If valid, sets the authentication in the SecurityContextHolder.
-     *
-     * @param request     the incoming HTTP request
-     * @param response    the HTTP response
-     * @param filterChain the filter chain to continue processing
-     * @throws ServletException if a servlet error occurs
-     * @throws IOException      if an I/O error occurs
-     */
     @Override
     protected void doFilterInternal(HttpServletRequest request,
                                     HttpServletResponse response,
@@ -75,6 +61,7 @@ public class JwtAuthFilter extends OncePerRequestFilter {
                     // @RequestAttribute("playerId") (BattleSetupController, TradeController) work.
                     playerRepository.findByUsername(username)
                             .ifPresent(player -> request.setAttribute("playerId", player.getId()));
+
                 }
             }
         } catch (Exception ex) {

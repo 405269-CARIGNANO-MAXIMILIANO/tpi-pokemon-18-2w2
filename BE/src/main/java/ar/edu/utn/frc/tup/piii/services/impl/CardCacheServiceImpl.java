@@ -16,6 +16,7 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 import org.springframework.web.client.RestClient;
 
+import java.time.Duration;
 import java.time.LocalDateTime;
 import java.util.List;
 import java.util.Optional;
@@ -101,6 +102,7 @@ public class CardCacheServiceImpl implements CardCacheService {
             entity.setCardId(card.id());
             entity.setCardData(objectMapper.writeValueAsString(card));
             entity.setCachedAt(LocalDateTime.now());
+            entity.setExpiresAt(LocalDateTime.now().plus(Duration.ofDays(7)));
             return entity;
         } catch (JsonProcessingException ex) {
             throw new IllegalStateException("Failed to serialize card with id=" + card.id(), ex);

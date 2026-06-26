@@ -1,3 +1,11 @@
+import type { Card } from './card.model';
+
+export interface PlayerCard {
+  card: Card | null;
+  quantity: number;
+  obtainedAt: string;
+}
+
 export interface Player {
   id: string;
   username: string;
@@ -21,4 +29,15 @@ export interface UpdatePlayerRequest {
   username: string;
   email: string;
   avatarUrl?: string;
+}
+
+export interface RankingEntry {
+  position: number;
+  playerId: string;
+  username: string;
+  avatarUrl: string | null;
+  elo: number;
+  rankName: string;
+  wins: number;
+  losses: number;
 }
