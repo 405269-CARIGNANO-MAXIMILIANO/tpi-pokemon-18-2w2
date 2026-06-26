@@ -99,6 +99,17 @@ public class GlobalExceptionHandler {
     }
 
     /**
+     * Handles InsufficientCreditsException as a 422 Unprocessable Entity response.
+     *
+     * @param ex the exception
+     * @return a 422 error response
+     */
+    @ExceptionHandler(InsufficientCreditsException.class)
+    public ResponseEntity<ErrorApi> handleInsufficientCredits(InsufficientCreditsException ex) {
+        return buildResponse(HttpStatus.UNPROCESSABLE_ENTITY, ex.getMessage());
+    }
+
+    /**
      * Handles bean validation failures as a 400 Bad Request response with field-level detail.
      *
      * @param ex the validation exception
