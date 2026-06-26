@@ -8,6 +8,7 @@ import ar.edu.utn.frc.tup.piii.dtos.response.GameEventDto;
 import ar.edu.utn.frc.tup.piii.entities.PlayerEntity;
 import ar.edu.utn.frc.tup.piii.enums.ActionTypeEnum;
 import ar.edu.utn.frc.tup.piii.repositories.PlayerRepository;
+import ar.edu.utn.frc.tup.piii.services.AiPlayerService;
 import ar.edu.utn.frc.tup.piii.services.GameEngineService;
 import ar.edu.utn.frc.tup.piii.services.GameStateBroadcaster;
 import ar.edu.utn.frc.tup.piii.services.WebSocketSessionManager;
@@ -46,6 +47,7 @@ public class BattleWebSocketController {
     private final GameStateBroadcaster broadcaster;
     private final WebSocketSessionManager sessionManager;
     private final PlayerRepository playerRepository;
+    private final AiPlayerService aiPlayerService;
 
     @MessageMapping("/battle/{gameId}/setup")
     public void setup(@DestinationVariable UUID gameId,
@@ -54,11 +56,9 @@ public class BattleWebSocketController {
                       SimpMessageHeaderAccessor headers) {
         UUID playerId = resolvePlayerId(principal);
         registerSession(headers, gameId, playerId);
-        // The facade currently exposes a generic action; promotion/replacement details
-        // (command.replacementId) are forwarded once PTCG-61 accepts targeted parameters.
         gameEngineService.executeAction(gameId, playerId, ActionTypeEnum.CHOOSE_ACTIVE_POKEMON);
         broadcaster.broadcastState(gameId,
-                GameEventDto.of("SETUP", "Pokémon inicial colocado"));
+                GameEventDto.of("SETUP", "Pokémon setup completed"));
     }
 
     @MessageMapping("/battle/{gameId}/attack")
@@ -68,10 +68,11 @@ public class BattleWebSocketController {
                        SimpMessageHeaderAccessor headers) {
         UUID playerId = resolvePlayerId(principal);
         registerSession(headers, gameId, playerId);
-        gameEngineService.executeAction(gameId, playerId, ActionTypeEnum.USE_ATTACK);
+        // Draws, ends main, attacks with the chosen attack (ends the turn), then the AI plays.
+        aiPlayerService.humanAttack(gameId, playerId, command.attackName());
         broadcaster.broadcastState(gameId,
                 GameEventDto.of("ATTACK_RESOLVED",
-                        "Ataque ejecutado: " + safe(command.attackName())));
+                        "Attack executed: " + safe(command.attackName())));
     }
 
     @MessageMapping("/battle/{gameId}/retreat")
@@ -83,7 +84,7 @@ public class BattleWebSocketController {
         registerSession(headers, gameId, playerId);
         gameEngineService.executeAction(gameId, playerId, ActionTypeEnum.RETREAT_POKEMON);
         broadcaster.broadcastState(gameId,
-                GameEventDto.of("RETREAT_EXECUTED", "Pokémon retirado"));
+                GameEventDto.of("RETREAT_EXECUTED", "Pokémon retreated"));
     }
 
     @MessageMapping("/battle/{gameId}/playCard")
@@ -98,7 +99,7 @@ public class BattleWebSocketController {
                 : ActionTypeEnum.PLAY_BASIC_POKEMON;
         gameEngineService.executeAction(gameId, playerId, action);
         broadcaster.broadcastState(gameId,
-                GameEventDto.of(action.name(), "Carta jugada"));
+                GameEventDto.of(action.name(), "Card played"));
     }
 
     @MessageMapping("/battle/{gameId}/endTurn")
@@ -107,32 +108,26 @@ public class BattleWebSocketController {
                         SimpMessageHeaderAccessor headers) {
         UUID playerId = resolvePlayerId(principal);
         registerSession(headers, gameId, playerId);
-        gameEngineService.executeAction(gameId, playerId, ActionTypeEnum.END_TURN);
+        // Passes the human's turn through to a pass, then lets the AI play its turn.
+        aiPlayerService.endHumanTurn(gameId, playerId);
         broadcaster.broadcastState(gameId,
-                GameEventDto.of("TURN_ENDED", "Fin del turno"));
+                GameEventDto.of("TURN_ENDED", "Turn ended"));
     }
 
-    /**
-     * Reconnection hook: the client requests the latest state for a game it is rejoining.
-     * Only the requesting player receives the snapshot.
-     */
     @MessageMapping("/battle/{gameId}/sync")
     public void sync(@DestinationVariable UUID gameId,
                      Principal principal,
                      SimpMessageHeaderAccessor headers) {
         UUID playerId = resolvePlayerId(principal);
         registerSession(headers, gameId, playerId);
-        log.info("Jugador {} re-sincroniza juego {}", playerId, gameId);
+        log.info("Player {} re-synchronizes game {}", playerId, gameId);
         broadcaster.sendStateToPlayer(gameId, playerId);
     }
 
-    /**
-     * Reports any error raised while handling a battle action back to the offending player only.
-     */
     @MessageExceptionHandler
     @SendToUser(destinations = "/queue/errors", broadcast = false)
     public GameEventDto handleException(Throwable ex) {
-        log.warn("Error procesando acción de batalla: {}", ex.getMessage());
+        log.warn("Error processing battle action: {}", ex.getMessage());
         return new GameEventDto("ERROR", ex.getMessage(), Map.of());
     }
 
@@ -140,12 +135,12 @@ public class BattleWebSocketController {
 
     private UUID resolvePlayerId(Principal principal) {
         if (principal == null || principal.getName() == null) {
-            throw new IllegalStateException("Sesión WebSocket no autenticada");
+            throw new IllegalStateException("Sesión WebSocket not authenticated: no principal found");
         }
         return playerRepository.findByUsername(principal.getName())
                 .map(PlayerEntity::getId)
                 .orElseThrow(() -> new IllegalStateException(
-                        "Jugador no encontrado para el usuario " + principal.getName()));
+                        "Player not found for username " + principal.getName()));
     }
 
     private void registerSession(SimpMessageHeaderAccessor headers, UUID gameId, UUID playerId) {

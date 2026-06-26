@@ -1,0 +1,50 @@
+.battle-screen {
+  display: flex;
+  flex-direction: row;
+  gap: 16px;
+  width: 100%;
+  min-height: 100vh;
+  padding: 16px;
+  box-sizing: border-box;
+  background: #1d2733;
+}
+
+.battle-board {
+  flex: 1 1 auto;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background-image: url('/battleCamp.png');
+  background-size: cover;
+  background-position: center;
+  border-radius: 8px;
+  border: 2px solid rgba(255, 255, 255, 0.15);
+  min-height: 70vh;
+}
+
+.board-placeholder {
+  text-align: center;
+  color: #fff;
+  background: rgba(0, 0, 0, 0.45);
+  padding: 24px 32px;
+  border-radius: 8px;
+}
+
+.board-placeholder h1 {
+  font-size: 28px;
+  font-weight: bold;
+  margin: 0 0 8px;
+}
+
+.board-placeholder p {
+  font-family: 'Inter', sans-serif;
+  font-size: 14px;
+  margin: 0;
+}
+
+.battle-side {
+  flex: 0 0 320px;
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+}

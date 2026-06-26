@@ -7,6 +7,7 @@ public record CardViewDto(
         String id,
         String name,
         String superType,
-        String cardType
+        String cardType,
+        String imageUrl
 ) {
 }

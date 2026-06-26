@@ -6,7 +6,7 @@ import ar.edu.utn.frc.tup.piii.dtos.response.BattleStartResponseDto;
 import ar.edu.utn.frc.tup.piii.dtos.response.DeckResponseDto;
 import ar.edu.utn.frc.tup.piii.entities.DeckEntity;
 import ar.edu.utn.frc.tup.piii.services.FieldSetupService;
-import ar.edu.utn.frc.tup.piii.services.GameEngineService;
+import ar.edu.utn.frc.tup.piii.services.GameBootstrapService;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.responses.ApiResponses;
 import jakarta.validation.Valid;
@@ -38,7 +38,7 @@ import java.util.UUID;
 public class BattleSetupController {
 
     private final FieldSetupService fieldSetupService;
-    private final GameEngineService gameEngineService;
+    private final GameBootstrapService gameBootstrapService;
 
     /**
      * Returns all valid decks (is_valid = true) owned by the authenticated player.
@@ -90,12 +90,12 @@ public class BattleSetupController {
         DeckEntity deck = fieldSetupService.selectDeckForBattle(
                 playerId, request.deckId(), true);
 
-        UUID opponentId = UUID.randomUUID();
-        UUID gameId = gameEngineService.createNewGame(playerId, opponentId);
+        UUID opponentId = GameBootstrapService.AI_OPPONENT_ID;
+        UUID gameId = gameBootstrapService.startSoloGame(playerId, deck);
 
         BattleStartResponseDto body = new BattleStartResponseDto(
                 gameId,
-                "WAITING",
+                "ACTIVE",
                 playerId,
                 opponentId,
                 "Batalla iniciada. Mazo '" + deck.getName() + "' seleccionado. "

@@ -57,8 +57,11 @@ public class JwtAuthFilter extends OncePerRequestFilter {
                     authToken.setDetails(new WebAuthenticationDetailsSource().buildDetails(request));
                     SecurityContextHolder.getContext().setAuthentication(authToken);
 
-                    playerRepository.findByUsername(username).ifPresent(player ->
-                            request.setAttribute("playerId", player.getId()));
+                    // Expose the resolved player UUID so controllers using
+                    // @RequestAttribute("playerId") (BattleSetupController, TradeController) work.
+                    playerRepository.findByUsername(username)
+                            .ifPresent(player -> request.setAttribute("playerId", player.getId()));
+
                 }
             }
         } catch (Exception ex) {

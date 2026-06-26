@@ -3,6 +3,7 @@ package ar.edu.utn.frc.tup.piii.services.impl;
 import ar.edu.utn.frc.tup.piii.dtos.auth.AuthResponseDto;
 import ar.edu.utn.frc.tup.piii.dtos.request.UpdatePlayerRequestDto;
 import ar.edu.utn.frc.tup.piii.entities.PlayerEntity;
+import ar.edu.utn.frc.tup.piii.exception.InsufficientCreditsException;
 import ar.edu.utn.frc.tup.piii.repositories.PlayerProgressRepository;
 import ar.edu.utn.frc.tup.piii.repositories.PlayerRepository;
 import ar.edu.utn.frc.tup.piii.utils.JwtUtil;
@@ -181,6 +182,47 @@ class PlayerServiceImplTest {
             AuthResponseDto result = playerService.updateProfile("ash", dto);
 
             assertThat(result.getRankName()).isEqualTo("Gold");
+        }
+    }
+
+    // ── deductCredits ─────────────────────────────────────────────────────────
+
+    @Nested
+    @DisplayName("deductCredits")
+    class DeductCredits {
+
+        @Test
+        @DisplayName("should deduct the amount from the player's credits")
+        void shouldDeductCreditsSuccessfully() {
+            when(playerRepository.findById(player.getId())).thenReturn(Optional.of(player));
+
+            playerService.deductCredits(player.getId(), 40);
+
+            assertThat(player.getCredits()).isEqualTo(60);
+            verify(playerRepository).save(player);
+        }
+
+        @Test
+        @DisplayName("should throw InsufficientCreditsException when player does not have enough credits")
+        void shouldThrowWhenNotEnoughCredits() {
+            when(playerRepository.findById(player.getId())).thenReturn(Optional.of(player));
+
+            assertThatThrownBy(() -> playerService.deductCredits(player.getId(), 200))
+                    .isInstanceOf(InsufficientCreditsException.class);
+
+            verify(playerRepository, never()).save(any());
+        }
+
+        @Test
+        @DisplayName("should throw UsernameNotFoundException when player does not exist")
+        void shouldThrowWhenPlayerNotFound() {
+            UUID unknownId = UUID.randomUUID();
+            when(playerRepository.findById(unknownId)).thenReturn(Optional.empty());
+
+            assertThatThrownBy(() -> playerService.deductCredits(unknownId, 50))
+                    .isInstanceOf(UsernameNotFoundException.class);
+
+            verify(playerRepository, never()).save(any());
         }
     }
 

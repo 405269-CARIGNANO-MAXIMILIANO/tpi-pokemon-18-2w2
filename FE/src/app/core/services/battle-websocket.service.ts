@@ -5,12 +5,13 @@ import { Client } from '@stomp/stompjs';
 import SockJS from 'sockjs-client';
 import { WS_BASE_URL } from '../constants/api';
 import { TOKEN_KEY } from './auth.service';
+import { adaptGameState } from '../adapters/game-state.adapter';
 import type { GameState } from '../../shared/models/game-state.model';
 
 /**
- * Maneja toda la comunicación en tiempo real con el backend durante la partida
- * vía STOMP sobre SockJS. La sesión se autentica con el JWT en el frame CONNECT y
- * cada jugador recibe SU vista del estado por una cola personal de usuario.
+ * Handles all real-time communication with the backend during the match
+ * via STOMP over SockJS. The session is authenticated with the JWT on the CONNECT
+ * frame and each player receives THEIR view of the state on a personal user queue.
  */
 @Injectable({ providedIn: 'root' })
 export class BattleWebSocketService {
@@ -23,29 +24,29 @@ export class BattleWebSocketService {
     const token = localStorage.getItem(TOKEN_KEY);
 
     this.stompClient = new Client({
-      // SockJS fallback (el backend expone /ws con withSockJS()).
+      // SockJS fallback (the backend exposes /ws with withSockJS()).
       webSocketFactory: () => new SockJS(WS_BASE_URL),
-      // El JWT viaja como header del CONNECT y autentica la sesión STOMP.
+      // The JWT travels as a CONNECT header and authenticates the STOMP session.
       connectHeaders: token ? { Authorization: `Bearer ${token}` } : {},
       reconnectDelay: 3000,
       onConnect: () => {
         this.connected$.next(true);
 
-        // Estado personalizado de este jugador (mano propia visible, rival oculto).
+        // This player's personalized state (own hand visible, opponent hidden).
         this.stompClient!.subscribe(
           `/user/queue/battle/${gameId}`,
           (message) => {
-            const state: GameState = JSON.parse(message.body);
+            const state = adaptGameState(JSON.parse(message.body));
             this.gameState$.next(state);
           }
         );
 
-        // Errores de acciones inválidas dirigidos solo a este jugador.
+        // Errors from invalid actions, addressed only to this player.
         this.stompClient!.subscribe('/user/queue/errors', (message) => {
           this.errors$.next(message.body);
         });
 
-        // Al (re)conectar, pedimos el último estado para recuperar la partida.
+        // On (re)connect, request the latest state to recover the match.
         this.publish(`/app/battle/${gameId}/sync`, {});
       },
       onDisconnect: () => {
@@ -78,7 +79,7 @@ export class BattleWebSocketService {
     return this.errors$.asObservable();
   }
 
-  // ── Acciones del jugador ──────────────────────────────────────
+  // ── Player actions ────────────────────────────────────────────
 
   sendSetup(gameId: string): void {
     this.publish(`/app/battle/${gameId}/setup`, {});
@@ -112,7 +113,7 @@ export class BattleWebSocketService {
     this.publish(`/app/battle/${gameId}/setup`, { replacementId: pokemonId });
   }
 
-  // ── Helper privado ────────────────────────────────────────────
+  // ── Private helper ────────────────────────────────────────────
 
   private publish(destination: string, body: object): void {
     if (!this.stompClient?.connected) {

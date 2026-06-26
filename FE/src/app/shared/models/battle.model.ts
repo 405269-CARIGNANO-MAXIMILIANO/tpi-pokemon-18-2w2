@@ -1,6 +1,5 @@
-export type BattleMode = 'SOLO' | 'VERSUS';
+export type BattleMode = 'SOLO' | 'VERSUS' | 'RANDOM';
 
-/** Respuesta del backend al iniciar una batalla. */
 export interface BattleSession {
   gameId: string;
   playerId: string;

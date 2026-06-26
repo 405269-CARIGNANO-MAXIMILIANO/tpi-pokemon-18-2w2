@@ -1,8 +1,10 @@
 package ar.edu.utn.frc.tup.piii.services.impl;
 
 import ar.edu.utn.frc.tup.piii.entities.PlayerProgressEntity;
+import ar.edu.utn.frc.tup.piii.enums.PackType;
 import ar.edu.utn.frc.tup.piii.repositories.PlayerProgressRepository;
 import ar.edu.utn.frc.tup.piii.services.LevelService;
+import ar.edu.utn.frc.tup.piii.services.PackService;
 import jakarta.transaction.Transactional;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
@@ -14,6 +16,7 @@ import java.util.UUID;
 public class LevelServiceImpl implements LevelService {
 
     private final PlayerProgressRepository playerProgressRepository;
+    private final PackService packService;
 
     private static final int[] XP_PER_LEVEL = {
             100,  // level 1 → 2
@@ -46,6 +49,7 @@ public class LevelServiceImpl implements LevelService {
             progress.setExperienceToNext(calculateXpForNextLevel(progress.getLevel()));
             leveledUp = true;
             unlockFeatures(progress);
+            packService.createPendingPack(playerId, PackType.LEVEL_UP);
         }
 
         playerProgressRepository.save(progress);

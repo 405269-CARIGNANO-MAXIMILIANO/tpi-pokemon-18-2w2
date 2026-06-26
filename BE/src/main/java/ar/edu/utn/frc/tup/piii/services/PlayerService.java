@@ -15,4 +15,5 @@ public interface PlayerService {
     List<PlayerCollectionCardDto> getPlayerCards(UUID playerId);
     AuthResponseDto updateProfile(String username, UpdatePlayerRequestDto dto);
     void deleteAccount(String username);
+    void deductCredits(UUID playerId, int amount);
 }

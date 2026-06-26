@@ -9,8 +9,8 @@ import type {
 } from '../../shared/models/game-state.model';
 
 /**
- * Centraliza y expone el estado del juego a todos los componentes
- * de la pantalla de batalla.
+ * Centralizes and exposes the game state to all the components
+ * of the battle screen.
  */
 @Injectable({ providedIn: 'root' })
 export class GameStateService {
@@ -20,6 +20,10 @@ export class GameStateService {
 
   setMyPlayerId(id: string): void {
     this.myPlayerId$.next(id);
+  }
+
+  getMyPlayerId(): Observable<string | null> {
+    return this.myPlayerId$.asObservable();
   }
 
   updateState(state: GameState): void {
@@ -37,7 +41,7 @@ export class GameStateService {
     this.events$.next([]);
   }
 
-  // ── Selectores ────────────────────────────────────────────────
+  // ── Selectors ─────────────────────────────────────────────────
 
   getState(): Observable<GameState | null> {
     return this.gameState$.asObservable();
@@ -73,7 +77,7 @@ export class GameStateService {
     return this.events$.asObservable();
   }
 
-  // ── Flags de acciones disponibles ────────────────────────────
+  // ── Available action flags ───────────────────────────────────
 
   canAttachEnergy(): Observable<boolean> {
     return combineLatest([this.gameState$, this.isMyTurn()]).pipe(
@@ -91,7 +95,7 @@ export class GameStateService {
         myTurn
         && state?.currentPhase === 'MAIN'
         && !state?.retreatedThisTurn
-        && (state?.myPlayer.bench.length ?? 0) > 0
+        && (state?.myPlayer?.bench.length ?? 0) > 0
       )
     );
   }
@@ -101,7 +105,7 @@ export class GameStateService {
       map(([state, myTurn]) =>
         myTurn
         && state?.currentPhase === 'MAIN'
-        && state?.myPlayer.activePokemon !== null
+        && (state?.myPlayer?.activePokemon ?? null) !== null
       )
     );
   }
@@ -127,8 +131,8 @@ export class GameStateService {
   needsReplacement(): Observable<boolean> {
     return this.gameState$.pipe(
       map(state =>
-        state?.myPlayer.activePokemon === null
-        && (state?.myPlayer.bench.length ?? 0) > 0
+        (state?.myPlayer?.activePokemon ?? null) === null
+        && (state?.myPlayer?.bench.length ?? 0) > 0
       )
     );
   }

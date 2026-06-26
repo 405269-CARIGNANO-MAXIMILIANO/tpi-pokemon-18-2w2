@@ -1,0 +1,6 @@
+ALTER TABLE packs
+    ADD COLUMN status VARCHAR(10) NOT NULL DEFAULT 'PENDING'
+        CHECK (status IN ('PENDING', 'OPENED'));
+
+ALTER TABLE packs
+    ALTER COLUMN cards_obtained DROP NOT NULL;

@@ -49,6 +49,21 @@ export const routes: Routes = [
           import('./pages/deck-editor/deck-editor.page').then(m => m.DeckEditorPage)
       },
       {
+        path:'battle-mode',
+        loadComponent: () =>
+          import('./pages/battle-mode/battle-mode.page').then(m => m.BattleModePage)
+      },
+      {
+        path: 'battle',
+        loadComponent: () =>
+          import('./pages/battle-mode/battle-mode.page').then(m => m.BattleModePage)
+      },
+      {
+        path: 'battle/:id',
+        loadComponent: () =>
+          import('./pages/game/game.page').then(m => m.GamePage)
+      },
+      {
         path: 'game',
         loadComponent: () =>
           import('./pages/game/game.page').then(m => m.GamePage)
@@ -62,6 +77,12 @@ export const routes: Routes = [
         path: 'trades',
         loadComponent: () =>
           import('./pages/trades/trades.page').then(m => m.TradesPage)
+      },
+      {
+        path: 'packs',
+        loadComponent: () =>
+          import('./pages/packs/packs.page').then(m => m.PacksPage)
+
       }
     ]
   },

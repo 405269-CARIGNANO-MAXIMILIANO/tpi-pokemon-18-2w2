@@ -9,7 +9,11 @@ import ar.edu.utn.frc.tup.piii.dtos.response.PlayerProfileResponseDto;
 import ar.edu.utn.frc.tup.piii.dtos.response.PlayerProgressResponseDto;
 import ar.edu.utn.frc.tup.piii.entities.PlayerCollectionEntity;
 import ar.edu.utn.frc.tup.piii.entities.PlayerEntity;
+
 import ar.edu.utn.frc.tup.piii.repositories.PlayerCollectionRepository;
+
+import ar.edu.utn.frc.tup.piii.exception.InsufficientCreditsException;
+
 import ar.edu.utn.frc.tup.piii.repositories.PlayerProgressRepository;
 import ar.edu.utn.frc.tup.piii.repositories.PlayerRepository;
 import ar.edu.utn.frc.tup.piii.services.CardCacheChainService;
@@ -122,6 +126,18 @@ public class PlayerServiceImpl implements PlayerService {
                 .rankName(toRankName(player.getElo()))
                 .credits(player.getCredits())
                 .build();
+    }
+
+    @Override
+    @Transactional
+    public void deductCredits(UUID playerId, int amount) {
+        PlayerEntity player = playerRepository.findById(playerId)
+                .orElseThrow(() -> new UsernameNotFoundException("Player not found with id=" + playerId));
+        if (player.getCredits() < amount) {
+            throw new InsufficientCreditsException(amount, player.getCredits());
+        }
+        player.setCredits(player.getCredits() - amount);
+        playerRepository.save(player);
     }
 
     @Override

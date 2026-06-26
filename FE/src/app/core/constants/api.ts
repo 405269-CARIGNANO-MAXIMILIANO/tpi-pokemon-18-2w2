@@ -17,7 +17,15 @@ export const API_ROUTES = {
   },
   cards:       `${BASE}/api/cards`,
   decks:       `${BASE}/api/decks`,
-  packs:       `${BASE}/api/packs`,
+  packs: {
+    pending:          `${BASE}/api/packs/pending`,
+    open:             (packId: string) => `${BASE}/api/packs/${packId}/open`,
+    claimFree:        `${BASE}/api/packs/claim/free`,
+    purchaseBasic:    `${BASE}/api/packs/purchase/basic`,
+    purchaseAdvanced: `${BASE}/api/packs/purchase/advanced`,
+    freeStatus:       `${BASE}/api/packs/free/status`,
+    history:          `${BASE}/api/packs/history`,
+  },
   ranking:     `${BASE}/api/ranking`,
   trades: {
     open:    `${BASE}/api/trades/open`,

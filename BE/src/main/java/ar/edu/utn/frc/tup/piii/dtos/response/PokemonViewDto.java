@@ -14,6 +14,12 @@ public record PokemonViewDto(
         int damageCounters,
         List<String> attachedEnergies,
         String status,
-        List<String> stackableStatuses
+        List<String> stackableStatuses,
+        String imageUrl,
+        List<AttackViewDto> attacks,
+        String stage,
+        CardViewDto equippedTool,
+        boolean ex,
+        boolean mega
 ) {
 }

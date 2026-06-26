@@ -6,12 +6,13 @@ import { API_ROUTES } from '../constants/api';
 import type { PlayerProgress } from '../../shared/models/player.model';
 import type { Deck } from '../../shared/models/deck.model';
 import type { BattleMode, BattleSession } from '../../shared/models/battle.model';
+import type { RankingEntry } from '../../shared/models/ranking.model';
 
 interface ApiResponse<T> { data: T; }
 
 /**
- * Maneja la pantalla de selección de modo de batalla:
- * progreso del jugador, mazos disponibles e inicio de partida.
+ * Handles the battle mode selection screen:
+ * player progress, available decks and battle start.
  */
 @Injectable({ providedIn: 'root' })
 export class BattleModeService {
@@ -32,6 +33,12 @@ export class BattleModeService {
   startBattle(deckId: string, mode: BattleMode): Observable<BattleSession> {
     return this.http
       .post<ApiResponse<BattleSession>>(API_ROUTES.battles.start, { deckId, mode })
+      .pipe(map(res => res.data));
+  }
+
+  getTopRanked(limit = 4): Observable<RankingEntry[]> {
+    return this.http
+      .get<ApiResponse<RankingEntry[]>>(`${API_ROUTES.ranking}?limit=${limit}`)
       .pipe(map(res => res.data));
   }
 }

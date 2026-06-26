@@ -1,67 +1,89 @@
-import type { Card } from './card.model';
-import type { EnergyType } from './energy-type.model';
+// Battle view-model used by the board components.
+// The WebSocket payload (backend GameStateResponseDto) is transformed into this shape by
+// core/adapters/game-state.adapter.ts before it reaches the components.
 
-export type GameStatus = 'WAITING' | 'ACTIVE' | 'FINISHED';
-export type GamePhase = 'SETUP' | 'DRAW' | 'MAIN' | 'ATTACK' | 'END';
+export type GameStatus = 'WAITING' | 'SETUP' | 'ACTIVE' | 'FINISHED' | 'ABANDONED';
 
-/** Un Pokémon en juego (activo o en banca), con su estado de combate. */
+/** A card (in hand, discard, attached energy or tool). */
+export interface CardInfo {
+  id: string;
+  name: string;
+  imageUrl: string;
+  type: string;
+}
+
+/** An attack option shown in the attack selector. */
+export interface AttackInfo {
+  name: string;
+  damage: number;
+  energyCost: string[];
+  effectText: string;
+  canUse: boolean;
+}
+
+/** A Pokémon in play, as rendered on the board. */
 export interface PokemonInPlay {
   id: string;
-  card: Card;
-  currentHp: number;
-  maxHp: number;
-  attachedEnergies: EnergyType[];
-  statusConditions: string[];
+  name: string;
+  hp: number;
+  damageCounters: number;
+  imageUrl: string;
+  primaryStatus: string;
+  stackableStatuses: string[];
+  attachedEnergies: CardInfo[];
+  equippedTool: CardInfo | null;
+  isEx: boolean;
+  isMega: boolean;
+  stage: string;
+  attacks: AttackInfo[];
 }
 
-/** Estado completo del jugador propio (información visible). */
+/** The viewing player's own state (full hand visible). */
 export interface PlayerState {
-  playerId: string;
-  username: string;
+  id: string;
   activePokemon: PokemonInPlay | null;
   bench: PokemonInPlay[];
-  hand: Card[];
-  deckCount: number;
-  discardPile: Card[];
-  prizesRemaining: number;
+  hand: CardInfo[];
+  deckSize: number;
+  prizeCardsRemaining: number;
+  discardPile: CardInfo[];
+  points: number;
 }
 
-/** Estado del oponente (información parcialmente oculta). */
+/** The opponent's state (hand hidden, only its size). */
 export interface OpponentState {
-  playerId: string;
-  username: string;
+  id: string;
   activePokemon: PokemonInPlay | null;
   bench: PokemonInPlay[];
-  handCount: number;
-  deckCount: number;
-  discardPile: Card[];
-  prizesRemaining: number;
+  handSize: number;
+  deckSize: number;
+  prizeCardsRemaining: number;
+  discardPile: CardInfo[];
+  points: number;
 }
 
-/** Evento atómico que alimenta el log de la partida. */
+/** A game event surfaced in the log / chat panel. */
 export interface GameEvent {
   type: string;
   message: string;
-  actorId?: string;
-  timestamp?: number;
+  timestamp?: number | string;
+  payload?: Record<string, unknown>;
 }
 
-/** Estado global del juego que el backend emite por WebSocket. */
+/** Global match state. */
 export interface GameState {
   gameId: string;
   gameStatus: GameStatus;
-  currentPhase: GamePhase;
+  currentPhase: string;
   currentPlayerId: string;
   turnNumber: number;
+  myPlayer: PlayerState | null;
+  opponent: OpponentState | null;
+  winner: string | null;
+  lastEvent: GameEvent | null;
 
-  myPlayer: PlayerState;
-  opponent: OpponentState;
-
-  // Flags de acciones ya realizadas en el turno actual
+  // Turn flags used to gate UI actions.
   energyAttachedThisTurn: boolean;
   retreatedThisTurn: boolean;
   supporterPlayedThisTurn: boolean;
-
-  lastEvent?: GameEvent;
-  winner?: string | null;
 }

@@ -5,6 +5,7 @@ import ar.edu.utn.frc.tup.piii.engine.model.VictoryResult;
 import ar.edu.utn.frc.tup.piii.engine.model.card.PokemonCard;
 import ar.edu.utn.frc.tup.piii.engine.observer.events.KnockoutEvent;
 import ar.edu.utn.frc.tup.piii.engine.observer.events.PrizeCardTakenEvent;
+import ar.edu.utn.frc.tup.piii.engine.state.ActiveState;
 import ar.edu.utn.frc.tup.piii.engine.state.GameState;
 import ar.edu.utn.frc.tup.piii.enums.EventTypeEnum;
 import ar.edu.utn.frc.tup.piii.services.EventStoreService;
@@ -35,11 +36,16 @@ public class KnockoutProcessor {
                         .prizeCardsRemaining(state.getPrizeCards(opponentId).size())
                         .build());
 
-        boolean needsReplacement = requireReplacement(ownerId, state);
+        // Auto-promote: discard the KO'd Active and bring up the first Bench Pokémon.
+        PokemonCard promoted = null;
+        if (state instanceof ActiveState active) {
+            promoted = active.getPlayerState(ownerId).knockOutActiveAndPromote();
+        }
+        boolean ownerHasNoPokemon = promoted == null && state.getBench(ownerId).isEmpty();
 
         Optional<VictoryResult> victory = victoryChecker.check(
                 0, 0,
-                false, !needsReplacement,
+                false, ownerHasNoPokemon,
                 false,
                 state.getPrizeCards(opponentId),
                 state.getPrizeCards(ownerId),
@@ -53,15 +59,16 @@ public class KnockoutProcessor {
                         .prizeCardsTaken(prizeCardsGranted)
                         .build());
 
-        log.info("KO procesado — Pokémon: {}, dueño: {}, premios: {}, reemplazo: {}, fin: {}",
-                defeated.getName(), ownerId, prizeCardsGranted, needsReplacement, victory.isPresent());
+        log.info("KO procesado — Pokémon: {}, dueño: {}, premios: {}, promovido: {}, fin: {}",
+                defeated.getName(), ownerId, prizeCardsGranted,
+                promoted == null ? "ninguno" : promoted.getName(), victory.isPresent());
 
         return KnockoutResult.builder()
                 .defeatedPokemon(defeated)
                 .ownerId(ownerId)
                 .opponentId(opponentId)
                 .prizeCardsGranted(prizeCardsGranted)
-                .replacementRequired(needsReplacement)
+                .replacementRequired(false)
                 .gameEnded(victory.isPresent())
                 .victoryResult(victory.orElse(null))
                 .build();
