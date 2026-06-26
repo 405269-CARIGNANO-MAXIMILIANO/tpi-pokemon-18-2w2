@@ -4,6 +4,8 @@ import ar.edu.utn.frc.tup.piii.enums.PackStatus;
 import ar.edu.utn.frc.tup.piii.enums.PackType;
 import jakarta.persistence.Column;
 import jakarta.persistence.Entity;
+import org.hibernate.annotations.JdbcTypeCode;
+import org.hibernate.type.SqlTypes;
 import jakarta.persistence.EnumType;
 import jakarta.persistence.Enumerated;
 import jakarta.persistence.GeneratedValue;
@@ -46,6 +48,7 @@ public class PackEntity {
     private PackStatus status;
 
     /** Null while the pack is PENDING; populated with a JSON array of card IDs when OPENED. */
+    @JdbcTypeCode(SqlTypes.JSON)
     @Column(name = "cards_obtained", columnDefinition = "jsonb")
     private String cardsObtained;
 
