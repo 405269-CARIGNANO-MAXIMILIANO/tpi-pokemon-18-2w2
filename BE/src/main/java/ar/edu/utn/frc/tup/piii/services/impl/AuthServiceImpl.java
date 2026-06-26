@@ -50,15 +50,15 @@ public class AuthServiceImpl implements AuthService {
                 .firstLogin(true)
                 .build();
 
-        playerRepository.save(player);
+        PlayerEntity saved = playerRepository.save(player);
         log.info("Registered new player: {}", request.getUsername());
 
-        packService.createPendingPack(player.getId(), PackType.WELCOME);
+        packService.createPendingPack(saved.getId(), PackType.WELCOME);
 
         String token = jwtUtil.generateToken(request.getUsername());
 
         return AuthResponseDto.builder()
-                .id(player.getId())
+                .id(saved.getId())
                 .token(token)
                 .username(player.getUsername())
                 .email(player.getEmail())
