@@ -1,5 +1,6 @@
 package ar.edu.utn.frc.tup.piii.entities;
 
+import ar.edu.utn.frc.tup.piii.enums.PackStatus;
 import ar.edu.utn.frc.tup.piii.enums.PackType;
 import jakarta.persistence.Column;
 import jakarta.persistence.Entity;
@@ -40,7 +41,12 @@ public class PackEntity {
     @Column(name = "pack_type", length = 20, nullable = false, updatable = false)
     private PackType packType;
 
-    @Column(name = "cards_obtained", columnDefinition = "jsonb", nullable = false, updatable = false)
+    @Enumerated(EnumType.STRING)
+    @Column(name = "status", length = 10, nullable = false)
+    private PackStatus status;
+
+    /** Null while the pack is PENDING; populated with a JSON array of card IDs when OPENED. */
+    @Column(name = "cards_obtained", columnDefinition = "jsonb")
     private String cardsObtained;
 
     @Column(name = "opened_at", updatable = false)
@@ -50,6 +56,9 @@ public class PackEntity {
     protected void onCreate() {
         if (openedAt == null) {
             openedAt = LocalDateTime.now();
+        }
+        if (status == null) {
+            status = PackStatus.PENDING;
         }
     }
 }

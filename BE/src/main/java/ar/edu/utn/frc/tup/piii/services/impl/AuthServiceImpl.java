@@ -5,8 +5,10 @@ import ar.edu.utn.frc.tup.piii.dtos.auth.ChangePasswordRequestDto;
 import ar.edu.utn.frc.tup.piii.dtos.auth.LoginRequestDto;
 import ar.edu.utn.frc.tup.piii.dtos.auth.RegisterRequestDto;
 import ar.edu.utn.frc.tup.piii.entities.PlayerEntity;
+import ar.edu.utn.frc.tup.piii.enums.PackType;
 import ar.edu.utn.frc.tup.piii.repositories.PlayerRepository;
 import ar.edu.utn.frc.tup.piii.services.AuthService;
+import ar.edu.utn.frc.tup.piii.services.PackService;
 import ar.edu.utn.frc.tup.piii.utils.JwtUtil;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
@@ -28,6 +30,7 @@ public class AuthServiceImpl implements AuthService {
     private final PasswordEncoder passwordEncoder;
     private final AuthenticationManager authenticationManager;
     private final JwtUtil jwtUtil;
+    private final PackService packService;
 
     @Override
     @Transactional
@@ -49,6 +52,8 @@ public class AuthServiceImpl implements AuthService {
 
         playerRepository.save(player);
         log.info("Registered new player: {}", request.getUsername());
+
+        packService.createPendingPack(player.getId(), PackType.WELCOME);
 
         String token = jwtUtil.generateToken(request.getUsername());
 
