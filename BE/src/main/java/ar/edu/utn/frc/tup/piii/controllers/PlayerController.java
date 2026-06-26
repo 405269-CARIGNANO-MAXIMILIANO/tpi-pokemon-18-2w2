@@ -5,6 +5,7 @@ import ar.edu.utn.frc.tup.piii.dtos.common.ApiResponse;
 import ar.edu.utn.frc.tup.piii.dtos.request.UpdatePlayerRequestDto;
 import ar.edu.utn.frc.tup.piii.dtos.response.MissionClaimResponseDto;
 import ar.edu.utn.frc.tup.piii.dtos.response.MissionResponseDto;
+import ar.edu.utn.frc.tup.piii.dtos.response.PlayerCollectionCardDto;
 import ar.edu.utn.frc.tup.piii.dtos.response.PlayerProfileResponseDto;
 import ar.edu.utn.frc.tup.piii.dtos.response.PlayerProgressResponseDto;
 import ar.edu.utn.frc.tup.piii.services.MissionService;
@@ -57,6 +58,14 @@ public class PlayerController {
         String username = SecurityContextHolder.getContext().getAuthentication().getName();
         PlayerProfileResponseDto profile = playerService.getPlayerProfile(username);
         return ResponseEntity.ok(ApiResponse.of(missionService.getPlayerMissions(profile.id())));
+    }
+
+    @Operation(summary = "Get all cards owned by the authenticated player")
+    @GetMapping("/me/cards")
+    public ResponseEntity<ApiResponse<List<PlayerCollectionCardDto>>> getMyCards() {
+        String username = SecurityContextHolder.getContext().getAuthentication().getName();
+        PlayerProfileResponseDto profile = playerService.getPlayerProfile(username);
+        return ResponseEntity.ok(ApiResponse.of(playerService.getPlayerCards(profile.id())));
     }
 
     @Operation(summary = "Update authenticated player profile")

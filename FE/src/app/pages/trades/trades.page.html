@@ -1,0 +1,206 @@
+<div class="h-16 bg-[#52AFF2] rounded-xs font-press-start flex items-center px-4 m-4 shadow-[5px_3px_0px_#000000a3]">TRADES</div>
+
+<div class="px-6 py-3 flex items-center justify-between gap-4">
+  <div class="flex items-center gap-3">
+    <div class="flex items-center border-2 border-[#232323] bg-white rounded-xs shadow-[5px_3px_0px_#000000a3]">
+      <span class="font-press-start text-[8px] text-[#232323] px-4 py-2">{{ openTrades.length }} en mercado</span>
+      @if (openTradeCount > 0) {
+        <span class="font-press-start text-[8px] border-l-4 border-[#232323] px-4 py-2 bg-[#52AFF2] text-white">
+          {{ openTradeCount }}/3 míos
+        </span>
+      }
+    </div>
+  </div>
+
+  @if (!loading && !canTrade) {
+    <div class="font-press-start text-[8px] text-gray-500 border-2 border-gray-300 px-3 py-2 bg-white rounded-xs">
+      NIV. 15 REQUERIDO
+    </div>
+  } @else if (canCreate) {
+    <app-button variant="primary" size="sm" (clicked)="openCreate()">+ NUEVO TRADE</app-button>
+  } @else if (!loading) {
+    <div class="font-press-start text-[8px] text-gray-500 border-2 border-gray-300 px-3 py-2 bg-white rounded-xs">
+      LÍMITE 3 TRADES
+    </div>
+  }
+</div>
+
+<div class="px-6 mb-4 flex gap-2">
+  <button
+    class="font-press-start text-[8px] px-4 py-2 border-2 border-[#232323] cursor-pointer transition-colors"
+    [class.bg-[#52AFF2]]="activeTab === 'market'"
+    [class.text-white]="activeTab === 'market'"
+    [class.bg-white]="activeTab !== 'market'"
+    [class.text-[#232323]]="activeTab !== 'market'"
+    (click)="setTab('market')"
+  >MERCADO</button>
+  <button
+    class="font-press-start text-[8px] px-4 py-2 border-2 border-[#232323] cursor-pointer transition-colors"
+    [class.bg-[#52AFF2]]="activeTab === 'mine'"
+    [class.text-white]="activeTab === 'mine'"
+    [class.bg-white]="activeTab !== 'mine'"
+    [class.text-[#232323]]="activeTab !== 'mine'"
+    (click)="setTab('mine')"
+  >MIS TRADES</button>
+  <button
+    class="font-press-start text-[8px] px-4 py-2 border-2 border-[#232323] cursor-pointer transition-colors"
+    [class.bg-[#52AFF2]]="activeTab === 'history'"
+    [class.text-white]="activeTab === 'history'"
+    [class.bg-white]="activeTab !== 'history'"
+    [class.text-[#232323]]="activeTab !== 'history'"
+    (click)="setTab('history')"
+  >HISTORIAL</button>
+</div>
+
+<div class="px-6 pb-20">
+  @if (!loading && !canTrade) {
+    <div class="border-2 border-[#f8c52c] bg-[#f8c52c]/20 px-4 py-3 mb-4 rounded-xs flex items-center gap-3">
+      <span class="font-press-start text-[8px] text-[#232323]">NIVEL {{ myLevel }} / 15</span>
+      <span class="font-press-start text-[8px] text-gray-600">Necesitás nivel 15 para crear o aceptar trades.</span>
+    </div>
+  }
+  @if (loading) {
+    <div class="flex flex-col gap-3">
+      @for (i of [1,2,3]; track i) {
+        <div class="border-2 border-[#232323] bg-white/60 h-28 animate-pulse rounded-xs"></div>
+      }
+    </div>
+  } @else if (currentTrades.length === 0) {
+    <div class="border-2 border-[#232323] p-8 text-center bg-white rounded-xs shadow-[5px_3px_0px_#000000a3]">
+      <p class="font-press-start text-[9px] text-gray-500">
+        @if (activeTab === 'market') { NO HAY TRADES ABIERTOS }
+        @else if (activeTab === 'mine') { NO TENÉS TRADES ABIERTOS }
+        @else { SIN HISTORIAL }
+      </p>
+    </div>
+  } @else {
+    <div class="flex flex-col gap-3">
+      @for (trade of currentTrades; track trade.id) {
+        <div class="border-2 border-[#232323] bg-white rounded-xs shadow-[5px_3px_0px_#000000a3] overflow-hidden">
+          <div class="flex items-center justify-between px-4 py-2 bg-[#232323]">
+            <span [class]="'font-press-start text-[8px] px-2 py-1 rounded-xs ' + statusColor(trade)">
+              {{ statusLabel(trade) }}
+            </span>
+            <span class="font-press-start text-[7px] text-gray-400">{{ formatDate(trade.createdAt) }}</span>
+          </div>
+
+          <div class="px-4 py-3 flex items-center gap-4">
+            <div class="flex-1 flex flex-col gap-1">
+              <div class="flex items-center gap-2">
+                <span class="font-press-start text-[7px] text-gray-500">OFRECE:</span>
+                <span class="font-press-start text-[8px] text-[#232323] bg-[#f8c52c] px-2 py-0.5 border border-[#232323]">
+                  {{ cardName(trade.offeredCardId) }}
+                </span>
+              </div>
+              <div class="flex items-center gap-2">
+                <span class="font-press-start text-[7px] text-gray-500">PIDE:</span>
+                <span class="font-press-start text-[8px] text-[#232323] bg-[#00e3b4] px-2 py-0.5 border border-[#232323]">
+                  {{ cardName(trade.requestedCardId) }}
+                </span>
+              </div>
+              <div class="flex items-center gap-2 mt-1">
+                <span class="font-press-start text-[7px] text-gray-500">CREADOR:</span>
+                <span class="font-press-start text-[7px] text-gray-400">{{ shortId(trade.offererId) }}</span>
+              </div>
+            </div>
+
+            @if (trade.status === 'OPEN' && activeTab === 'market') {
+              <div class="shrink-0">
+                @if (canTrade) {
+                  <app-button variant="primary" size="sm" (clicked)="confirmAccept(trade)">ACEPTAR</app-button>
+                } @else {
+                  <span class="font-press-start text-[7px] text-gray-400">NIV. 15</span>
+                }
+              </div>
+            }
+            @if (trade.status === 'OPEN' && activeTab === 'mine') {
+              <div class="shrink-0">
+                <app-button variant="danger" size="sm" (clicked)="confirmCancel(trade)">CANCELAR</app-button>
+              </div>
+            }
+          </div>
+        </div>
+      }
+    </div>
+  }
+</div>
+
+<!-- Modal crear trade -->
+<app-modal title="NUEVO TRADE" [visible]="showCreateModal" (closed)="closeCreate()">
+  <div class="flex flex-col gap-4">
+    <p class="font-press-start text-[8px] text-gray-500">
+      Publicás una oferta abierta. Cualquier jugador con la carta pedida podrá aceptarla.
+    </p>
+    <app-card-combo
+      label="Carta que ofrecés (de tu colección)"
+      placeholder="Filtrá por nombre..."
+      [options]="offeredOptions"
+      [autoOpen]="true"
+      (searchChange)="onOfferedSearch($event)"
+      (valueChange)="onOfferedSelect($event)"
+    />
+    <app-card-combo
+      label="Carta que solicitás (catálogo)"
+      placeholder="Escribí al menos 2 letras..."
+      [options]="requestedOptions"
+      [loading]="requestedLoading"
+      (searchChange)="onRequestedSearch($event)"
+      (valueChange)="onRequestedSelect($event)"
+    />
+    @if (createError) {
+      <p class="font-press-start text-[8px] text-red-500">{{ createError }}</p>
+    }
+    <div class="flex gap-3 justify-end">
+      <app-button variant="ghost" (clicked)="closeCreate()">CANCELAR</app-button>
+      <app-button variant="primary" [loading]="creating" (clicked)="submitCreate()">PUBLICAR OFERTA</app-button>
+    </div>
+  </div>
+</app-modal>
+
+<!-- Modal aceptar trade -->
+<app-modal title="ACEPTAR TRADE" [visible]="!!tradeToAccept" (closed)="closeActionModals()">
+  @if (tradeToAccept) {
+    @if (acceptResultIncomplete) {
+      <div class="border-2 border-[#f8c52c] bg-[#f8c52c]/20 p-3 mb-4 rounded-xs">
+        <p class="font-press-start text-[9px] text-[#232323]">OFERTA NO DISPONIBLE</p>
+        <p class="font-press-start text-[8px] text-gray-600 mt-1">
+          El creador ya no tenía la carta ofrecida. El trade fue cerrado sin intercambio.
+        </p>
+      </div>
+      <div class="flex justify-end">
+        <app-button variant="primary" (clicked)="closeActionModals()">ENTENDIDO</app-button>
+      </div>
+    } @else {
+      <p class="font-press-start text-[9px] text-[#232323] mb-2">¿Aceptás el intercambio?</p>
+      <p class="font-press-start text-[8px] text-gray-600 mb-1">
+        Entregás: <span class="text-[#232323] font-bold">{{ cardName(tradeToAccept.requestedCardId) }}</span>
+      </p>
+      <p class="font-press-start text-[8px] text-gray-600 mb-4">
+        Recibís: <span class="text-[#232323] font-bold">{{ cardName(tradeToAccept.offeredCardId) }}</span>
+      </p>
+      @if (actionError) {
+        <p class="font-press-start text-[8px] text-red-500 mb-3">{{ actionError }}</p>
+      }
+      <div class="flex gap-3 justify-end">
+        <app-button variant="ghost" (clicked)="closeActionModals()">CANCELAR</app-button>
+        <app-button variant="primary" [loading]="actionLoading" (clicked)="acceptTrade()">CONFIRMAR</app-button>
+      </div>
+    }
+  }
+</app-modal>
+
+<!-- Modal cancelar trade -->
+<app-modal title="CANCELAR TRADE" [visible]="!!tradeToCancel" (closed)="closeActionModals()">
+  @if (tradeToCancel) {
+    <p class="font-press-start text-[9px] text-[#232323] mb-4">
+      ¿Cancelás tu oferta de <span class="font-bold">{{ cardName(tradeToCancel.offeredCardId) }}</span>?
+    </p>
+    @if (actionError) {
+      <p class="font-press-start text-[8px] text-red-500 mb-3">{{ actionError }}</p>
+    }
+    <div class="flex gap-3 justify-end">
+      <app-button variant="ghost" (clicked)="closeActionModals()">VOLVER</app-button>
+      <app-button variant="danger" [loading]="actionLoading" (clicked)="cancelTrade()">CANCELAR TRADE</app-button>
+    </div>
+  }
+</app-modal>

@@ -46,6 +46,7 @@ export class ProfilePage implements OnInit {
       next: ({ player, progress }) => {
         this.player = player;
         this.progress = progress;
+        console.log('[ProfilePage] nivel del jugador:', progress?.level ?? 'no disponible');
         this.loading = false;
         this.cdr.markForCheck();
       },

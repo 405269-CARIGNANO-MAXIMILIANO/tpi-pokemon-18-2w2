@@ -9,6 +9,7 @@ export const API_ROUTES = {
   },
   players: {
     me:         `${BASE}/api/players/me`,
+    myCards:    `${BASE}/api/players/me/cards`,
     collection: (id: string) => `${BASE}/api/v1/players/${id}/cards`,
     stats:      (id: string) => `${BASE}/api/v1/players/${id}/stats`,
     history:    (id: string) => `${BASE}/api/v1/players/${id}/history`,
@@ -18,6 +19,14 @@ export const API_ROUTES = {
   decks:       `${BASE}/api/decks`,
   packs:       `${BASE}/api/packs`,
   ranking:     `${BASE}/api/ranking`,
+  trades: {
+    open:    `${BASE}/api/trades/open`,
+    myOpen:  `${BASE}/api/trades/open/mine`,
+    history: `${BASE}/api/trades/history`,
+    create:  `${BASE}/api/trades`,
+    accept:  (id: string) => `${BASE}/api/trades/${id}/accept`,
+    cancel:  (id: string) => `${BASE}/api/trades/${id}`,
+  },
   matchmaking: `${BASE}/api/matchmaking`,
   games:       `${BASE}/api/games`,
   battles: {

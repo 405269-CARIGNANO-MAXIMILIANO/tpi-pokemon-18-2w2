@@ -2,14 +2,17 @@ package ar.edu.utn.frc.tup.piii.services;
 
 import ar.edu.utn.frc.tup.piii.dtos.auth.AuthResponseDto;
 import ar.edu.utn.frc.tup.piii.dtos.request.UpdatePlayerRequestDto;
+import ar.edu.utn.frc.tup.piii.dtos.response.PlayerCollectionCardDto;
 import ar.edu.utn.frc.tup.piii.dtos.response.PlayerProfileResponseDto;
 import ar.edu.utn.frc.tup.piii.dtos.response.PlayerProgressResponseDto;
 
+import java.util.List;
 import java.util.UUID;
 
 public interface PlayerService {
     PlayerProfileResponseDto getPlayerProfile(String username);
     PlayerProgressResponseDto getPlayerProgress(UUID playerId);
+    List<PlayerCollectionCardDto> getPlayerCards(UUID playerId);
     AuthResponseDto updateProfile(String username, UpdatePlayerRequestDto dto);
     void deleteAccount(String username);
 }

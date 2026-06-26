@@ -5,6 +5,8 @@ import ar.edu.utn.frc.tup.piii.dtos.auth.ChangePasswordRequestDto;
 import ar.edu.utn.frc.tup.piii.dtos.auth.LoginRequestDto;
 import ar.edu.utn.frc.tup.piii.dtos.auth.RegisterRequestDto;
 import ar.edu.utn.frc.tup.piii.entities.PlayerEntity;
+import ar.edu.utn.frc.tup.piii.entities.PlayerProgressEntity;
+import ar.edu.utn.frc.tup.piii.repositories.PlayerProgressRepository;
 import ar.edu.utn.frc.tup.piii.repositories.PlayerRepository;
 import ar.edu.utn.frc.tup.piii.services.AuthService;
 import ar.edu.utn.frc.tup.piii.utils.JwtUtil;
@@ -25,6 +27,7 @@ import java.time.LocalDateTime;
 public class AuthServiceImpl implements AuthService {
 
     private final PlayerRepository playerRepository;
+    private final PlayerProgressRepository playerProgressRepository;
     private final PasswordEncoder passwordEncoder;
     private final AuthenticationManager authenticationManager;
     private final JwtUtil jwtUtil;
@@ -48,6 +51,18 @@ public class AuthServiceImpl implements AuthService {
                 .build();
 
         playerRepository.save(player);
+
+        PlayerProgressEntity progress = PlayerProgressEntity.builder()
+                .player(player)
+                .level(1)
+                .experience(0)
+                .experienceToNext(100)
+                .soloModeUnlocked(false)
+                .versusModeUnlocked(false)
+                .tradeUnlocked(false)
+                .build();
+        playerProgressRepository.save(progress);
+
         log.info("Registered new player: {}", request.getUsername());
 
         String token = jwtUtil.generateToken(request.getUsername());

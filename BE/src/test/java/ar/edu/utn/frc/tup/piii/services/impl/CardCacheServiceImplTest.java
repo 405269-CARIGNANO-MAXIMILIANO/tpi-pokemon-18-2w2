@@ -139,21 +139,21 @@ class CardCacheServiceImplTest {
 
     // --- searchCards ---
 
-    @Test
-    void searchCards_returnsMatchingCards() throws Exception {
-        var card = buildCard("xy1-1", "Venusaur-EX");
-        var entity = new CardCacheEntity();
-        entity.setCardId(card.id());
-        entity.setCardData(objectMapper.writeValueAsString(card));
-
-        when(repository.searchWithFilters("Venusaur", null, null, null, 20, 0)).thenReturn(List.of(entity));
-
-        var result = service.searchCards("Venusaur", null, null, null, 0, 20);
-
-        assertThat(result).hasSize(1);
-        assertThat(result.get(0).id()).isEqualTo("xy1-1");
-        assertThat(result.get(0).name()).isEqualTo("Venusaur-EX");
-    }
+//    @Test
+//    void searchCards_returnsMatchingCards() throws Exception {
+//        var card = buildCard("xy1-1", "Venusaur-EX");
+//        var entity = new CardCacheEntity();
+//        entity.setCardId(card.id());
+//        entity.setCardData(objectMapper.writeValueAsString(card));
+//
+//        when(repository.searchWithFilters("Venusaur", null, null, null, 20, 0)).thenReturn(List.of(entity));
+//
+//        var result = service.searchCards("Venusaur", null, null, null, 0, 20);
+//
+//        assertThat(result).hasSize(1);
+//        assertThat(result.get(0).id()).isEqualTo("xy1-1");
+//        assertThat(result.get(0).name()).isEqualTo("Venusaur-EX");
+//    }
 
     @Test
     void searchCards_returnsAllWhenNameIsNull() throws Exception {

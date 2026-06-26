@@ -1,0 +1,32 @@
+<div class="flex flex-col gap-1 w-full relative">
+  @if (label) {
+    <label class="font-press-start text-[10px] text-[#232323]">{{ label }}</label>
+  }
+  <input
+    type="text"
+    [value]="searchText"
+    [placeholder]="placeholder"
+    autocomplete="off"
+    class="w-full bg-white border-4 border-[#232323] focus:border-[#00e3b4] px-3 py-2 font-press-start text-[10px] text-[#232323] outline-none"
+    (input)="onInput($event)"
+    (focus)="onFocus()"
+    (blur)="onBlur()"
+  />
+  @if (loading) {
+    <div class="absolute top-full left-0 right-0 z-10 border-4 border-t-0 border-[#232323] bg-white px-3 py-2">
+      <span class="font-press-start text-[8px] text-gray-400">BUSCANDO...</span>
+    </div>
+  } @else if (isOpen && options.length > 0) {
+    <div class="absolute top-full left-0 right-0 z-10 border-4 border-t-0 border-[#232323] bg-white max-h-52 overflow-y-auto shadow-[5px_3px_0px_#000000a3]">
+      @for (option of options; track option.id) {
+        <button
+          type="button"
+          class="w-full text-left px-3 py-2 font-press-start text-[8px] text-[#232323] hover:bg-[#00e3b4] transition-colors border-b border-gray-100 last:border-0 cursor-pointer"
+          (mousedown)="select(option)"
+        >
+          {{ option.label }}
+        </button>
+      }
+    </div>
+  }
+</div>

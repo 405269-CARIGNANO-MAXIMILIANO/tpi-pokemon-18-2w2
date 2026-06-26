@@ -24,19 +24,32 @@ import java.util.UUID;
 @RestController
 @RequestMapping("/api/trades")
 @RequiredArgsConstructor
-@Tag(name = "Trades", description = "Card exchange between players")
+@Tag(name = "Trades", description = "Open card exchange between players")
 public class TradeController {
 
     private final TradeService tradeService;
 
-    @Operation(summary = "Get player trades", description = "Returns all trades (as offerer or receiver) for the authenticated player.")
-    @GetMapping
-    public ResponseEntity<ApiResponse<TradeListResponse>> getTrades(
-            @RequestAttribute("playerId") UUID playerId) {
-        return ResponseEntity.ok(ApiResponse.of(tradeService.getTradesForPlayer(playerId)));
+    @Operation(summary = "Get all open trades", description = "Returns all trades with status OPEN across all players.")
+    @GetMapping("/open")
+    public ResponseEntity<ApiResponse<TradeListResponse>> getAllOpenTrades() {
+        return ResponseEntity.ok(ApiResponse.of(tradeService.getAllOpenTrades()));
     }
 
-    @Operation(summary = "Create trade offer", description = "Creates a new PENDING trade offer. Requires player level >= 15.")
+    @Operation(summary = "Get my open trades", description = "Returns the authenticated player's own open trades.")
+    @GetMapping("/open/mine")
+    public ResponseEntity<ApiResponse<TradeListResponse>> getMyOpenTrades(
+            @RequestAttribute("playerId") UUID playerId) {
+        return ResponseEntity.ok(ApiResponse.of(tradeService.getOpenTradesForPlayer(playerId)));
+    }
+
+    @Operation(summary = "Get trade history", description = "Returns all trades (any status) where the authenticated player participated as creator or accepter.")
+    @GetMapping("/history")
+    public ResponseEntity<ApiResponse<TradeListResponse>> getTradeHistory(
+            @RequestAttribute("playerId") UUID playerId) {
+        return ResponseEntity.ok(ApiResponse.of(tradeService.getTradeHistoryForPlayer(playerId)));
+    }
+
+    @Operation(summary = "Create open trade", description = "Creates a new OPEN trade. The creator must own the offered card. Max 3 open trades per player.")
     @PostMapping
     public ResponseEntity<ApiResponse<TradeResponse>> createTrade(
             @RequestAttribute("playerId") UUID playerId,
@@ -44,7 +57,7 @@ public class TradeController {
         return ResponseEntity.ok(ApiResponse.of(tradeService.createTrade(playerId, request)));
     }
 
-    @Operation(summary = "Accept trade", description = "Accepts a pending trade. Caller must be the receiver. Atomically swaps cards.")
+    @Operation(summary = "Accept trade", description = "Accepts an open trade. The accepter must own the requested card. Cards are swapped atomically.")
     @PostMapping("/{id}/accept")
     public ResponseEntity<ApiResponse<TradeResponse>> acceptTrade(
             @PathVariable UUID id,
@@ -52,15 +65,7 @@ public class TradeController {
         return ResponseEntity.ok(ApiResponse.of(tradeService.acceptTrade(id, playerId)));
     }
 
-    @Operation(summary = "Reject trade", description = "Rejects a pending trade. Caller must be the receiver.")
-    @PostMapping("/{id}/reject")
-    public ResponseEntity<ApiResponse<TradeResponse>> rejectTrade(
-            @PathVariable UUID id,
-            @RequestAttribute("playerId") UUID playerId) {
-        return ResponseEntity.ok(ApiResponse.of(tradeService.rejectTrade(id, playerId)));
-    }
-
-    @Operation(summary = "Cancel trade", description = "Cancels a pending trade. Caller must be the offerer.")
+    @Operation(summary = "Cancel trade", description = "Cancels an open trade. Only the creator can cancel.")
     @DeleteMapping("/{id}")
     public ResponseEntity<Void> cancelTrade(
             @PathVariable UUID id,

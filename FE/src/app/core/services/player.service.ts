@@ -4,7 +4,7 @@ import type { Observable } from 'rxjs';
 import { map, shareReplay, tap } from 'rxjs';
 import { API_ROUTES } from '../constants/api';
 import { TOKEN_KEY } from './auth.service';
-import type { Player, PlayerProgress, UpdatePlayerRequest } from '../../shared/models/player.model';
+import type { Player, PlayerCard, PlayerProgress, RankingEntry, UpdatePlayerRequest } from '../../shared/models/player.model';
 
 interface ApiResponse<T> { data: T; }
 interface AuthResponse { id: string; token: string; username: string; email: string; avatarUrl?: string; elo: number; rankName: string; credits: number; }
@@ -47,5 +47,17 @@ export class PlayerService {
 
   deleteMe(): Observable<void> {
     return this.http.delete<void>(API_ROUTES.players.me);
+  }
+
+  getMyCards(): Observable<PlayerCard[]> {
+    return this.http
+      .get<ApiResponse<PlayerCard[]>>(API_ROUTES.players.myCards)
+      .pipe(map(res => res.data));
+  }
+
+  getRanking(limit = 100): Observable<RankingEntry[]> {
+    return this.http
+      .get<ApiResponse<RankingEntry[]>>(`${API_ROUTES.ranking}?limit=${limit}`)
+      .pipe(map(res => res.data));
   }
 }
