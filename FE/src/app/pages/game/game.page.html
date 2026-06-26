@@ -1,18 +1,53 @@
+<!-- Floating notifications (always mounted) -->
+<app-notification-overlay />
+
 <app-battle-intro
   *ngIf="showIntro"
   (introComplete)="onIntroComplete()"
 />
-<div *ngIf="!showIntro" class="flex flex-row w-full h-screen items-center justify-between p-10">
-  <div style="background-image: url('/battleCamp.png'); width: 650px; height: 650px;" class="flex flex-col bg-cover bg-center items-center justify-between p-10">
-    <div >
-        <h1 class="text-4xl text-white font-bold">¡Bienvenido al campo de batalla!</h1>
-    </div>
-    <div class="w-50 bg-gray-800 p-4">
-      <p class="text-white">¡Prepárate para la batalla!</p>
-    </div>
-  </div>
-  <div class="flex flex-col items-center justify-center gap-4">
-    <div class="w-100 h-80 p-10 bg-red-500">Chat de batalla</div>
-    <div class="w-100 h-40 p-10 bg-blue-500">Logs de batalla</div>
-  </div>
+
+<div *ngIf="!showIntro" class="battle-screen">
+  <!-- Board -->
+  <section class="battle-board">
+    <app-board
+      [targeting]="mode === 'attackTarget'"
+      [benchSelectable]="mode === 'retreat'"
+      (handCardPicked)="onHandCardPicked($event)"
+      (benchPicked)="onBenchPicked($event)"
+      (targetPicked)="onTargetPicked($event)"
+    />
+  </section>
+
+  <!-- Side column: actions + log -->
+  <aside class="battle-side">
+    <app-action-panel
+      (attack)="onAttackRequested()"
+      (attachEnergy)="onAttachEnergyRequested()"
+      (retreat)="onRetreatRequested()"
+      (playSupporter)="onPlaySupporterRequested()"
+    />
+    <app-log-panel [events]="(events$ | async) ?? []" />
+  </aside>
 </div>
+
+<!-- Modal: attack selection -->
+<app-attack-selector
+  *ngIf="showAttackSelector"
+  [attacks]="availableAttacks"
+  (chosen)="onAttackChosen($event)"
+  (cancelled)="onAttackCancelled()"
+/>
+
+<!-- Mandatory modal: replacement after KO -->
+<app-replacement-selector
+  *ngIf="(needsReplacement$ | async)"
+  [bench]="((myPlayer$ | async)?.bench) ?? []"
+  (chosen)="onReplacementChosen($event)"
+/>
+
+<!-- End screen -->
+<app-victory-screen
+  *ngIf="(isGameOver$ | async)"
+  [won]="(winner$ | async) === myPlayerId"
+  (exit)="onExitGame()"
+/>
