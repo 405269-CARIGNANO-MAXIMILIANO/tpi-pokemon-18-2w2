@@ -1,0 +1,229 @@
+<div class="flex-1 pb-20">
+
+  <!-- Header -->
+  <div class="relative bg-[#52AFF2] m-4 px-5 py-4 shadow-[4px_3px_0px_#000000a3] overflow-hidden flex items-center justify-between">
+    <div>
+      <h1 class="font-press-start text-white text-sm tracking-widest">CARD PACKS</h1>
+      <p class="font-press-start text-white/70 text-[8px] mt-1 tracking-wider">OPEN PACKS · EARN CARDS</p>
+    </div>
+    <div class="border-2 border-[#232323] bg-[#fef9e7] px-4 py-2 flex items-center gap-2 shadow-[2px_2px_0px_#232323]">
+      <span class="font-press-start text-[10px] text-[#232323]">💰</span>
+      <span class="font-press-start text-[10px] text-[#232323]">{{ credits }} CREDITS</span>
+    </div>
+    <!-- decorative dots -->
+    <span class="absolute top-3 left-[38%] w-3 h-3 rounded-full bg-[#f8c52c]/60"></span>
+    <span class="absolute bottom-3 left-1/2 w-2 h-2 rounded-full bg-[#f8c52c]/60"></span>
+    <span class="absolute top-2 left-[56%] w-2 h-2 rounded-full bg-[#f8c52c]/40"></span>
+    <span class="absolute top-5 left-[68%] w-3 h-3 rounded-full bg-[#f8c52c]/50"></span>
+    <span class="absolute bottom-2 left-[62%] w-2 h-2 rounded-full bg-[#f8c52c]/30"></span>
+  </div>
+
+  <!-- Error message -->
+  @if (errorMessage) {
+    <div class="mx-4 mb-2 border-2 border-red-500 bg-red-50 px-4 py-2 shadow-[2px_2px_0px_#232323]">
+      <p class="font-press-start text-[8px] text-red-600">⚠ {{ errorMessage }}</p>
+    </div>
+  }
+
+  @if (loading) {
+    <div class="mx-4 space-y-3 mt-4">
+      <div class="h-24 border-2 border-[#232323] bg-white animate-pulse"></div>
+      <div class="h-40 border-2 border-[#232323] bg-white animate-pulse"></div>
+    </div>
+  } @else {
+
+    <!-- ── PENDING PACKS ──────────────────────────────────────────────────── -->
+    <div class="mx-4 mb-4">
+      <div class="border-l-4 border-[#232323] pl-3 mb-3">
+        <h2 class="font-press-start text-[10px] text-[#232323] tracking-widest">▶ MY PACKS</h2>
+      </div>
+
+      @if (!hasPendingPacks) {
+        <div class="border-2 border-[#232323] bg-white shadow-[4px_3px_0px_#000000a3] p-6 text-center">
+          <p class="font-press-start text-[8px] text-gray-400">NO PENDING PACKS</p>
+          <p class="font-press-start text-[7px] text-gray-300 mt-2">CLAIM OR PURCHASE A PACK BELOW</p>
+        </div>
+      } @else {
+        <div class="flex flex-wrap gap-3">
+          @for (group of pendingGroups; track group.packType) {
+            <div class="border-2 border-[#232323] bg-white shadow-[4px_3px_0px_#000000a3] p-4 flex flex-col items-center gap-3 min-w-[160px]">
+
+              <!-- Pack visual -->
+              <div
+                class="w-20 h-28 border-2 border-[#232323] shadow-[3px_3px_0px_#232323] flex flex-col items-center justify-center gap-1"
+                [style.background-color]="colorFor(group.packType)">
+                <span class="font-press-start text-[7px] text-[#232323] text-center leading-tight px-1">
+                  {{ packLabels[group.packType] }}
+                </span>
+                <span class="font-press-start text-[8px] text-[#232323]">
+                  {{ packCardCounts[group.packType] }} cards
+                </span>
+              </div>
+
+              <!-- Count badge -->
+              <div class="border-2 border-[#232323] bg-[#f8c52c] px-3 py-1">
+                <span class="font-press-start text-[8px] text-[#232323]">x{{ group.count }}</span>
+              </div>
+
+              <!-- Open button -->
+              <button
+                class="font-press-start text-[8px] border-2 border-[#232323] bg-[#00e3b4] px-4 py-2 shadow-[3px_2px_0px_#232323] hover:brightness-90 transition-all cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed w-full"
+                [disabled]="openingPackId === group.packs[0].packId"
+                (click)="openPack(group)">
+                @if (openingPackId === group.packs[0].packId) {
+                  <app-loading-spinner />
+                } @else {
+                  OPEN
+                }
+              </button>
+
+            </div>
+          }
+        </div>
+      }
+    </div>
+
+    <!-- ── GET PACKS ──────────────────────────────────────────────────────── -->
+    <div class="mx-4">
+      <div class="border-l-4 border-[#232323] pl-3 mb-3">
+        <h2 class="font-press-start text-[10px] text-[#232323] tracking-widest">▶ GET PACKS</h2>
+      </div>
+
+      <div class="flex flex-wrap gap-3">
+
+        <!-- FREE PACK -->
+        <div class="border-2 border-[#232323] bg-white shadow-[4px_3px_0px_#000000a3] p-4 flex flex-col items-center gap-3 min-w-[160px]">
+          <div
+            class="w-20 h-28 border-2 border-[#232323] shadow-[3px_3px_0px_#232323] flex flex-col items-center justify-center gap-1"
+            style="background-color: #b2ffe3">
+            <span class="font-press-start text-[7px] text-[#232323] text-center leading-tight px-1">FREE PACK</span>
+            <span class="font-press-start text-[8px] text-[#232323]">5 cards</span>
+          </div>
+
+          <div class="border-2 border-[#232323] bg-[#f8c52c] px-3 py-1 text-center">
+            <span class="font-press-start text-[8px] text-[#232323]">FREE</span>
+          </div>
+
+          @if (freeStatus?.available) {
+            <button
+              class="font-press-start text-[8px] border-2 border-[#232323] bg-[#00e3b4] px-4 py-2 shadow-[3px_2px_0px_#232323] hover:brightness-90 transition-all cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed w-full"
+              [disabled]="claimingFree"
+              (click)="claimFree()">
+              @if (claimingFree) {
+                <app-loading-spinner />
+              } @else {
+                CLAIM
+              }
+            </button>
+          } @else {
+            <div class="text-center">
+              <p class="font-press-start text-[7px] text-gray-400">NEXT IN</p>
+              <p class="font-press-start text-[9px] text-[#232323] mt-1">{{ freeStatus?.minutesRemaining }}m</p>
+            </div>
+          }
+        </div>
+
+        <!-- BASIC PACK -->
+        <div class="border-2 border-[#232323] bg-white shadow-[4px_3px_0px_#000000a3] p-4 flex flex-col items-center gap-3 min-w-[160px]">
+          <div
+            class="w-20 h-28 border-2 border-[#232323] shadow-[3px_3px_0px_#232323] flex flex-col items-center justify-center gap-1"
+            style="background-color: #52AFF2">
+            <span class="font-press-start text-[7px] text-[#232323] text-center leading-tight px-1">BASIC PACK</span>
+            <span class="font-press-start text-[8px] text-[#232323]">5 cards</span>
+          </div>
+
+          <div class="border-2 border-[#232323] bg-[#fef9e7] px-3 py-1 text-center">
+            <span class="font-press-start text-[8px] text-[#232323]">{{ BASIC_PRICE }} CRED</span>
+          </div>
+
+          <button
+            class="font-press-start text-[8px] border-2 border-[#232323] px-4 py-2 shadow-[3px_2px_0px_#232323] hover:brightness-90 transition-all cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed w-full"
+            [class.bg-[#00e3b4]]="canBuyBasic"
+            [class.bg-gray-200]="!canBuyBasic"
+            [disabled]="!canBuyBasic || purchasing === 'BASIC'"
+            (click)="purchase('BASIC')">
+            @if (purchasing === 'BASIC') {
+              <app-loading-spinner />
+            } @else if (canBuyBasic) {
+              BUY
+            } @else {
+              NO CREDITS
+            }
+          </button>
+        </div>
+
+        <!-- ADVANCED PACK -->
+        <div class="border-2 border-[#232323] bg-white shadow-[4px_3px_0px_#000000a3] p-4 flex flex-col items-center gap-3 min-w-[160px]">
+          <div
+            class="w-20 h-28 border-2 border-[#232323] shadow-[3px_3px_0px_#232323] flex flex-col items-center justify-center gap-1"
+            style="background-color: #a855f7">
+            <span class="font-press-start text-[7px] text-white text-center leading-tight px-1">ADVANCED PACK</span>
+            <span class="font-press-start text-[8px] text-white">10 cards</span>
+          </div>
+
+          <div class="border-2 border-[#232323] bg-[#fef9e7] px-3 py-1 text-center">
+            <span class="font-press-start text-[8px] text-[#232323]">{{ ADVANCED_PRICE }} CRED</span>
+          </div>
+
+          <button
+            class="font-press-start text-[8px] border-2 border-[#232323] px-4 py-2 shadow-[3px_2px_0px_#232323] hover:brightness-90 transition-all cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed w-full"
+            [class.bg-[#f8c52c]]="canBuyAdvanced"
+            [class.bg-gray-200]="!canBuyAdvanced"
+            [disabled]="!canBuyAdvanced || purchasing === 'ADVANCED'"
+            (click)="purchase('ADVANCED')">
+            @if (purchasing === 'ADVANCED') {
+              <app-loading-spinner />
+            } @else if (canBuyAdvanced) {
+              BUY
+            } @else {
+              NO CREDITS
+            }
+          </button>
+        </div>
+
+      </div>
+    </div>
+
+  }
+
+  <!-- ── OPEN RESULT MODAL ──────────────────────────────────────────────── -->
+  <app-modal
+    [title]="'PACK OPENED — ' + (openResult?.packType ?? '')"
+    [visible]="showOpenModal"
+    (closed)="closeModal()">
+
+    @if (openResult) {
+      <p class="font-press-start text-[8px] text-gray-400 mb-4">
+        YOU GOT {{ openResult.cardsObtained.length }} CARDS!
+      </p>
+
+      <div class="flex flex-wrap gap-3 justify-center">
+        @for (card of openResult.cardsObtained; track card.id) {
+          <div class="border-2 border-[#232323] bg-white shadow-[3px_2px_0px_#232323] w-24 flex flex-col overflow-hidden">
+            @if (cardImageUrl(card)) {
+              <img [src]="cardImageUrl(card)" [alt]="card.name" class="w-full object-cover" />
+            } @else {
+              <div class="w-full h-16 bg-gray-100 flex items-center justify-center">
+                <span class="font-press-start text-[7px] text-gray-400">NO IMG</span>
+              </div>
+            }
+            <div class="p-1">
+              <p class="font-press-start text-[6px] text-[#232323] truncate">{{ card.name }}</p>
+              <p class="font-press-start text-[6px] text-gray-400 truncate">{{ card.rarity }}</p>
+            </div>
+          </div>
+        }
+      </div>
+
+      <div class="mt-4 flex justify-center">
+        <button
+          class="font-press-start text-[8px] border-2 border-[#232323] bg-[#00e3b4] px-6 py-2 shadow-[3px_2px_0px_#232323] hover:brightness-90 transition-all cursor-pointer"
+          (click)="closeModal()">
+          NICE!
+        </button>
+      </div>
+    }
+
+  </app-modal>
+
+</div>

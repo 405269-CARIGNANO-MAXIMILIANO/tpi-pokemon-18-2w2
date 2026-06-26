@@ -19,12 +19,13 @@ export class SideBarComponent {
   logout = output<void>();
 
   readonly navItems: NavItem[] = [
-    { label: 'Home', route: '/lobby', imagen: '/icons/Group.svg' },
-    { label: 'Cards', route: '/pokedex', imagen: '/icons/arcticons_pokemon-tcgp.svg' },
-    { label: 'Decks', route: '/decks', imagen: '/icons/Vector.svg' },
+    { label: 'Home',    route: '/lobby',    imagen: '/icons/Group.svg' },
+    { label: 'Cards',   route: '/pokedex',  imagen: '/icons/arcticons_pokemon-tcgp.svg' },
+    { label: 'Decks',   route: '/decks',    imagen: '/icons/Vector.svg' },
+    { label: 'Packs',   route: '/packs',    imagen: '/icons/arcticons_pokemon-tcgp.svg' },
     // { label: 'Trade', route: '/trade', imagen: '/trade.png' },
-    { label: 'Battle', route: '/battle-mode', imagen: '/icons/arcticons_pokemon-masters-ex-alt-2.svg' },
-    { label: 'Profile', route: `/player`, imagen: '/icons/arcticons_pokemon-sleep.svg' }
+    { label: 'Battle',  route: '/battle-mode', imagen: '/icons/arcticons_pokemon-masters-ex-alt-2.svg' },
+    { label: 'Profile', route: '/player',   imagen: '/icons/arcticons_pokemon-sleep.svg' }
   ];
 
   onLogout(): void {
