@@ -6,22 +6,19 @@ import ar.edu.utn.frc.tup.piii.dtos.pack.PendingPackDto;
 import ar.edu.utn.frc.tup.piii.dtos.response.CardResponseDto;
 import ar.edu.utn.frc.tup.piii.entities.PackEntity;
 import ar.edu.utn.frc.tup.piii.entities.PlayerCollectionEntity;
-import ar.edu.utn.frc.tup.piii.entities.PlayerEntity;
 import ar.edu.utn.frc.tup.piii.enums.PackStatus;
 import ar.edu.utn.frc.tup.piii.enums.PackType;
 import ar.edu.utn.frc.tup.piii.exception.FreePackNotAvailableException;
-import ar.edu.utn.frc.tup.piii.exception.InsufficientCreditsException;
 import ar.edu.utn.frc.tup.piii.exception.PackNotFoundException;
 import ar.edu.utn.frc.tup.piii.repositories.PackRepository;
 import ar.edu.utn.frc.tup.piii.repositories.PlayerCollectionRepository;
-import ar.edu.utn.frc.tup.piii.repositories.PlayerRepository;
 import ar.edu.utn.frc.tup.piii.services.CardCacheService;
 import ar.edu.utn.frc.tup.piii.services.FreePackCooldownService;
 import ar.edu.utn.frc.tup.piii.services.PackService;
+import ar.edu.utn.frc.tup.piii.services.PlayerService;
 import com.fasterxml.jackson.core.JsonProcessingException;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import lombok.RequiredArgsConstructor;
-import org.springframework.security.core.userdetails.UsernameNotFoundException;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -59,7 +56,7 @@ public class PackServiceImpl implements PackService {
 
     private final PackRepository packRepository;
     private final PlayerCollectionRepository playerCollectionRepository;
-    private final PlayerRepository playerRepository;
+    private final PlayerService playerService;
     private final CardCacheService cardCacheService;
     private final FreePackCooldownService freePackCooldownService;
     private final ObjectMapper objectMapper;
@@ -97,15 +94,7 @@ public class PackServiceImpl implements PackService {
         }
 
         int price = PRICE_BY_TYPE.get(packType);
-        PlayerEntity player = playerRepository.findById(playerId)
-                .orElseThrow(() -> new UsernameNotFoundException("Player not found with id=" + playerId));
-
-        if (player.getCredits() < price) {
-            throw new InsufficientCreditsException(price, player.getCredits());
-        }
-
-        player.setCredits(player.getCredits() - price);
-        playerRepository.save(player);
+        playerService.deductCredits(playerId, price);
 
         return createPendingPack(playerId, packType);
     }

@@ -6,7 +6,6 @@ import ar.edu.utn.frc.tup.piii.dtos.pack.PendingPackDto;
 import ar.edu.utn.frc.tup.piii.dtos.response.CardResponseDto;
 import ar.edu.utn.frc.tup.piii.entities.PackEntity;
 import ar.edu.utn.frc.tup.piii.entities.PlayerCollectionEntity;
-import ar.edu.utn.frc.tup.piii.entities.PlayerEntity;
 import ar.edu.utn.frc.tup.piii.enums.PackStatus;
 import ar.edu.utn.frc.tup.piii.enums.PackType;
 import ar.edu.utn.frc.tup.piii.exception.FreePackNotAvailableException;
@@ -14,9 +13,9 @@ import ar.edu.utn.frc.tup.piii.exception.InsufficientCreditsException;
 import ar.edu.utn.frc.tup.piii.exception.PackNotFoundException;
 import ar.edu.utn.frc.tup.piii.repositories.PackRepository;
 import ar.edu.utn.frc.tup.piii.repositories.PlayerCollectionRepository;
-import ar.edu.utn.frc.tup.piii.repositories.PlayerRepository;
 import ar.edu.utn.frc.tup.piii.services.CardCacheService;
 import ar.edu.utn.frc.tup.piii.services.FreePackCooldownService;
+import ar.edu.utn.frc.tup.piii.services.PlayerService;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Nested;
@@ -37,8 +36,13 @@ import static ar.edu.utn.frc.tup.piii.services.impl.PackServiceImpl.*;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.ArgumentMatchers.argThat;
 import static org.mockito.ArgumentMatchers.eq;
-import static org.mockito.Mockito.*;
+import static org.mockito.Mockito.doThrow;
+import static org.mockito.Mockito.never;
+import static org.mockito.Mockito.times;
+import static org.mockito.Mockito.verify;
+import static org.mockito.Mockito.when;
 
 @ExtendWith(MockitoExtension.class)
 @DisplayName("PackServiceImpl")
@@ -46,7 +50,7 @@ class PackServiceImplTest {
 
     @Mock private PackRepository packRepository;
     @Mock private PlayerCollectionRepository playerCollectionRepository;
-    @Mock private PlayerRepository playerRepository;
+    @Mock private PlayerService playerService;
     @Mock private CardCacheService cardCacheService;
     @Mock private FreePackCooldownService freePackCooldownService;
     @Spy  private ObjectMapper objectMapper = new ObjectMapper();
@@ -157,45 +161,37 @@ class PackServiceImplTest {
     class PurchasePack {
 
         @Test
-        @DisplayName("deducts BASIC_PRICE and grants a BASIC pack")
+        @DisplayName("deducts BASIC_PRICE via PlayerService and grants a BASIC pack")
         void deductsCreditsAndGrantsBasicPack() {
             UUID playerId = UUID.randomUUID();
-            PlayerEntity player = new PlayerEntity();
-            player.setCredits(200);
-            when(playerRepository.findById(playerId)).thenReturn(Optional.of(player));
             PackEntity saved = pendingPack(playerId, PackType.BASIC);
             when(packRepository.save(any())).thenReturn(saved);
 
             PendingPackDto result = packService.purchasePack(playerId, PackType.BASIC);
 
             assertThat(result.packType()).isEqualTo(PackType.BASIC);
-            assertThat(player.getCredits()).isEqualTo(200 - BASIC_PRICE);
-            verify(playerRepository).save(player);
+            verify(playerService).deductCredits(playerId, BASIC_PRICE);
         }
 
         @Test
-        @DisplayName("deducts ADVANCED_PRICE and grants an ADVANCED pack")
+        @DisplayName("deducts ADVANCED_PRICE via PlayerService and grants an ADVANCED pack")
         void deductsCreditsAndGrantsAdvancedPack() {
             UUID playerId = UUID.randomUUID();
-            PlayerEntity player = new PlayerEntity();
-            player.setCredits(500);
-            when(playerRepository.findById(playerId)).thenReturn(Optional.of(player));
             PackEntity saved = pendingPack(playerId, PackType.ADVANCED);
             when(packRepository.save(any())).thenReturn(saved);
 
             PendingPackDto result = packService.purchasePack(playerId, PackType.ADVANCED);
 
             assertThat(result.packType()).isEqualTo(PackType.ADVANCED);
-            assertThat(player.getCredits()).isEqualTo(500 - ADVANCED_PRICE);
+            verify(playerService).deductCredits(playerId, ADVANCED_PRICE);
         }
 
         @Test
-        @DisplayName("throws InsufficientCreditsException when player lacks credits")
+        @DisplayName("throws InsufficientCreditsException when PlayerService rejects the deduction")
         void throwsWhenNotEnoughCredits() {
             UUID playerId = UUID.randomUUID();
-            PlayerEntity player = new PlayerEntity();
-            player.setCredits(50);
-            when(playerRepository.findById(playerId)).thenReturn(Optional.of(player));
+            doThrow(new InsufficientCreditsException(BASIC_PRICE, 50))
+                    .when(playerService).deductCredits(playerId, BASIC_PRICE);
 
             assertThatThrownBy(() -> packService.purchasePack(playerId, PackType.BASIC))
                     .isInstanceOf(InsufficientCreditsException.class);
