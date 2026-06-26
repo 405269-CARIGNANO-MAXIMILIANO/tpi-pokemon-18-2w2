@@ -5,7 +5,9 @@ import ar.edu.utn.frc.tup.piii.dtos.auth.ChangePasswordRequestDto;
 import ar.edu.utn.frc.tup.piii.dtos.auth.LoginRequestDto;
 import ar.edu.utn.frc.tup.piii.dtos.auth.RegisterRequestDto;
 import ar.edu.utn.frc.tup.piii.entities.PlayerEntity;
+import ar.edu.utn.frc.tup.piii.enums.PackType;
 import ar.edu.utn.frc.tup.piii.repositories.PlayerRepository;
+import ar.edu.utn.frc.tup.piii.services.PackService;
 import ar.edu.utn.frc.tup.piii.utils.JwtUtil;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
@@ -34,6 +36,7 @@ class AuthServiceImplTest {
     @Mock PasswordEncoder passwordEncoder;
     @Mock AuthenticationManager authenticationManager;
     @Mock JwtUtil jwtUtil;
+    @Mock PackService packService;
 
     @InjectMocks AuthServiceImpl authService;
 
