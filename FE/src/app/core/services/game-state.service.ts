@@ -22,6 +22,10 @@ export class GameStateService {
     this.myPlayerId$.next(id);
   }
 
+  getMyPlayerId(): Observable<string | null> {
+    return this.myPlayerId$.asObservable();
+  }
+
   updateState(state: GameState): void {
     this.gameState$.next(state);
 

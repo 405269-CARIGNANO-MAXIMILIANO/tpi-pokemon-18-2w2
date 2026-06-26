@@ -139,11 +139,20 @@ public class GameEngineService {
      * Validates that it is the player's turn before dispatching.
      */
     public ActionResult executeAction(UUID gameId, UUID playerId, ActionTypeEnum actionType) {
+        return executeAction(gameId, playerId, actionType, null);
+    }
+
+    /**
+     * Executes a player action, optionally naming the attack (for USE_ATTACK).
+     */
+    public ActionResult executeAction(UUID gameId, UUID playerId, ActionTypeEnum actionType, String attackName) {
         requireGame(gameId);
         validateTurnOwnership(gameId, playerId);
 
         log.info("Juego {} — jugador {} ejecuta {}", gameId, playerId, actionType);
-        PlayerAction action = new PlayerAction(actionType);
+        PlayerAction action = (attackName == null || attackName.isBlank())
+                ? new PlayerAction(actionType)
+                : new PlayerAction(actionType, attackName);
         ActionResult result = turnManager.handleAction(gameId, action);
 
         if (result.isSuccess()) {
@@ -153,10 +162,45 @@ public class GameEngineService {
             if (result.hasTransition()
                     && result.getNextPhase() == TurnPhaseTypeEnum.BETWEEN_TURNS) {
                 handleBetweenTurns(gameId);
+            } else if (result.hasTransition()
+                    && result.getNextPhase() == TurnPhaseTypeEnum.GAME_OVER) {
+                persistGameOver(gameId);
             }
         }
 
         return result;
+    }
+
+    /**
+     * Persists the result when a game reaches GAME_OVER (e.g. via an attack KO that takes the
+     * last prize): records the winner and marks the game FINISHED so clients see the outcome.
+     */
+    private void persistGameOver(UUID gameId) {
+        UUID winner = resolveWinner(gameId);
+        gameRepository.findById(gameId).ifPresent(g -> {
+            g.setWinnerId(winner);
+            g.setGameState(GameStatusEnum.FINISHED);
+            gameRepository.save(g);
+        });
+        log.info("Juego {} finalizado por GAME_OVER — ganador: {}", gameId, winner);
+    }
+
+    private UUID resolveWinner(UUID gameId) {
+        GameState state = activeGames.get(gameId);
+        GameEntity entity = gameRepository.findById(gameId).orElse(null);
+        if (!(state instanceof ActiveState active) || entity == null) {
+            return null;
+        }
+        UUID p1 = entity.getPlayer1Id();
+        UUID p2 = entity.getPlayer2Id();
+        PlayerGameState s1 = active.getPlayerState(p1);
+        PlayerGameState s2 = active.getPlayerState(p2);
+        // A player wins by taking all their prize cards, or when the opponent has no Pokémon left.
+        if (s1 != null && s1.getPrizeCards().isEmpty()) return p1;
+        if (s2 != null && s2.getPrizeCards().isEmpty()) return p2;
+        if (s2 != null && !s2.hasPokemonInPlay()) return p1;
+        if (s1 != null && !s1.hasPokemonInPlay()) return p2;
+        return null;
     }
 
     /**

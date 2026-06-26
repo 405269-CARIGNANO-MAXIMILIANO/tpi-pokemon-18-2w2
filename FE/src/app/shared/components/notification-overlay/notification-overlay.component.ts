@@ -1,82 +1,57 @@
 import { ChangeDetectionStrategy, Component, inject } from '@angular/core';
 import { CommonModule } from '@angular/common';
+import type { Observable } from 'rxjs';
 import { NotificationService } from '../../../core/services/notification.service';
+import type { Notification } from '../../models/notification.model';
 
-/**
- * {@link NotificationService}.
- */
 @Component({
   selector: 'app-notification-overlay',
   standalone: true,
   imports: [CommonModule],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
-    <div class="notif-stack">
-      <div
-        *ngFor="let n of notifications$ | async; trackBy: trackById"
-        class="notif"
-        [class]="'notif--' + n.type"
-        (click)="dismiss(n.id)">
-        <span class="notif-title">{{ n.title }}</span>
-        <span class="notif-msg" *ngIf="n.message">{{ n.message }}</span>
+    <div class="fixed top-4 right-4 flex flex-col gap-2 z-50 pointer-events-none">
+      <div *ngFor="let n of notifications$ | async"
+           class="pointer-events-auto flex items-start gap-3 px-4 py-3 rounded-[5px]
+                  border-2 border-black shadow-[4px_4px_0_rgba(0,0,0,0.3)]
+                  font-['Press_Start_2P'] text-[8px] text-white
+                  animate-[slideIn_0.2s_ease-out] cursor-pointer max-w-[260px]"
+           [ngClass]="getBgClass(n.type)"
+           (click)="notificationService.remove(n.id)">
+        <span class="text-lg flex-shrink-0">{{ getIcon(n.type) }}</span>
+        <div>
+          <div class="font-bold mb-0.5">{{ n.title }}</div>
+          <div class="text-[7px] opacity-80">{{ n.message }}</div>
+        </div>
       </div>
     </div>
-  `,
-  styles: [`
-    .notif-stack {
-      position: fixed;
-      top: 16px;
-      right: 16px;
-      display: flex;
-      flex-direction: column;
-      gap: 10px;
-      z-index: 2000;
-      pointer-events: none;
-    }
-    .notif {
-      pointer-events: auto;
-      min-width: 200px;
-      max-width: 320px;
-      padding: 12px 14px;
-      border-radius: 6px;
-      border: 2px solid rgba(0, 0, 0, 0.35);
-      box-shadow: 4px 3px 1px 1px rgba(0, 0, 0, 0.25);
-      display: flex;
-      flex-direction: column;
-      gap: 4px;
-      cursor: pointer;
-      color: #fff;
-      animation: notif-in 0.18s ease-out;
-    }
-    .notif-title { font-family: 'Press Start 2P', monospace; font-size: 10px; }
-    .notif-msg { font-family: 'Inter', sans-serif; font-size: 12px; }
-
-    .notif--ko       { background: #c0392b; }
-    .notif--prize    { background: #27ae60; }
-    .notif--turn     { background: #2980b9; }
-    .notif--status   { background: #d68910; }
-    .notif--victory  { background: #1e8449; }
-    .notif--defeat   { background: #7b241c; }
-    .notif--warning  { background: #b9770e; }
-    .notif--success  { background: #229954; }
-    .notif--info     { background: #34495e; }
-
-    @keyframes notif-in {
-      from { opacity: 0; transform: translateX(20px); }
-      to   { opacity: 1; transform: translateX(0); }
-    }
-  `]
+  `
 })
 export class NotificationOverlayComponent {
-  private readonly notificationService = inject(NotificationService);
+  notificationService = inject(NotificationService);
+  notifications$: Observable<Notification[]> = this.notificationService.getNotifications();
 
-  readonly notifications$ = this.notificationService.getNotifications();
-
-  dismiss(id: string): void {
-    this.notificationService.remove(id);
+  getBgClass(type: string): string {
+    const map: Record<string, string> = {
+      ko:      'bg-[#e63946]',
+      prize:   'bg-[#f8c52c] text-[#2e2e33]',
+      turn:    'bg-[#52aff1]',
+      status:  'bg-[#8033cc]',
+      victory: 'bg-[#26a640]',
+      defeat:  'bg-[#e63946]',
+      warning: 'bg-[#d29922] text-[#2e2e33]',
+      success: 'bg-[#26a640]',
+      info:    'bg-[#2e2e33]',
+    };
+    return map[type] ?? 'bg-[#2e2e33]';
   }
 
-  trackById(_index: number, n: { id: string }): string {
-    return n.id;
+  getIcon(type: string): string {
+    const map: Record<string, string> = {
+      ko: '💀', prize: '🎁', turn: '⚔️',
+      status: '✨', victory: '🏆', defeat: '💀',
+      warning: '⚠️', success: '✅', info: 'ℹ️',
+    };
+    return map[type] ?? 'ℹ️';
   }
 }

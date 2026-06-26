@@ -98,6 +98,22 @@ public class PlayerGameState {
         return true;
     }
 
+    /**
+     * Discards the knocked-out Active Pokémon and promotes the first Bench Pokémon to Active.
+     *
+     * @return the new Active Pokémon, or {@code null} if the Bench was empty (player has no Pokémon left)
+     */
+    public PokemonCard knockOutActiveAndPromote() {
+        if (activePokemon != null) {
+            discardPile.add(activePokemon);
+            activePokemon = null;
+        }
+        if (!bench.isEmpty()) {
+            activePokemon = bench.remove(0);
+        }
+        return activePokemon;
+    }
+
     public void addPoints(int pts) {
         this.points += pts;
     }

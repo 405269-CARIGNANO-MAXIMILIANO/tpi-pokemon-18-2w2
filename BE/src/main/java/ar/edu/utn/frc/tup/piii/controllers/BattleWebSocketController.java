@@ -8,6 +8,7 @@ import ar.edu.utn.frc.tup.piii.dtos.response.GameEventDto;
 import ar.edu.utn.frc.tup.piii.entities.PlayerEntity;
 import ar.edu.utn.frc.tup.piii.enums.ActionTypeEnum;
 import ar.edu.utn.frc.tup.piii.repositories.PlayerRepository;
+import ar.edu.utn.frc.tup.piii.services.AiPlayerService;
 import ar.edu.utn.frc.tup.piii.services.GameEngineService;
 import ar.edu.utn.frc.tup.piii.services.GameStateBroadcaster;
 import ar.edu.utn.frc.tup.piii.services.WebSocketSessionManager;
@@ -46,6 +47,7 @@ public class BattleWebSocketController {
     private final GameStateBroadcaster broadcaster;
     private final WebSocketSessionManager sessionManager;
     private final PlayerRepository playerRepository;
+    private final AiPlayerService aiPlayerService;
 
     @MessageMapping("/battle/{gameId}/setup")
     public void setup(@DestinationVariable UUID gameId,
@@ -66,7 +68,8 @@ public class BattleWebSocketController {
                        SimpMessageHeaderAccessor headers) {
         UUID playerId = resolvePlayerId(principal);
         registerSession(headers, gameId, playerId);
-        gameEngineService.executeAction(gameId, playerId, ActionTypeEnum.USE_ATTACK);
+        // Draws, ends main, attacks with the chosen attack (ends the turn), then the AI plays.
+        aiPlayerService.humanAttack(gameId, playerId, command.attackName());
         broadcaster.broadcastState(gameId,
                 GameEventDto.of("ATTACK_RESOLVED",
                         "Attack executed: " + safe(command.attackName())));
@@ -105,7 +108,8 @@ public class BattleWebSocketController {
                         SimpMessageHeaderAccessor headers) {
         UUID playerId = resolvePlayerId(principal);
         registerSession(headers, gameId, playerId);
-        gameEngineService.executeAction(gameId, playerId, ActionTypeEnum.END_TURN);
+        // Passes the human's turn through to a pass, then lets the AI play its turn.
+        aiPlayerService.endHumanTurn(gameId, playerId);
         broadcaster.broadcastState(gameId,
                 GameEventDto.of("TURN_ENDED", "Turn ended"));
     }

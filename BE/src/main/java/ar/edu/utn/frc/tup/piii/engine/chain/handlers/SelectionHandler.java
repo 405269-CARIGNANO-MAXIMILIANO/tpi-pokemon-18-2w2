@@ -33,9 +33,23 @@ public class SelectionHandler extends AttackHandler {
     }
 
     private void validateDefenderIsInPlay(AttackContext ctx) {
+        // Pokémon ids are card ids (e.g. "xy1-10"), not UUIDs. When the id is not a UUID we
+        // trust the defender, which was taken from the live game state by the attack phase.
+        UUID defenderUuid = tryParseUuid(ctx.getDefender().getId());
+        if (defenderUuid == null) {
+            return;
+        }
         ctx.getGameState()
-            .findPokemonById(UUID.fromString(ctx.getDefender().getId()))
+            .findPokemonById(defenderUuid)
             .orElseThrow(() -> new AttackPipelineException(
                 "El objetivo " + ctx.getDefender().getName() + " no está en juego.", ctx));
+    }
+
+    private UUID tryParseUuid(String value) {
+        try {
+            return UUID.fromString(value);
+        } catch (IllegalArgumentException | NullPointerException ex) {
+            return null;
+        }
     }
 }

@@ -69,7 +69,7 @@ export class BattleIntroComponent implements OnInit, OnDestroy {
       setTimeout(() => {
         this.overlayState = 'hidden';
         this.timers.push(
-          setTimeout(() => this.introComplete.emit(), 650)
+          setTimeout(() => this.introComplete.emit(), 10000)
         );
       }, 3200)
     );

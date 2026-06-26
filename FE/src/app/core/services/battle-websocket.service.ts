@@ -5,6 +5,7 @@ import { Client } from '@stomp/stompjs';
 import SockJS from 'sockjs-client';
 import { WS_BASE_URL } from '../constants/api';
 import { TOKEN_KEY } from './auth.service';
+import { adaptGameState } from '../adapters/game-state.adapter';
 import type { GameState } from '../../shared/models/game-state.model';
 
 /**
@@ -35,7 +36,7 @@ export class BattleWebSocketService {
         this.stompClient!.subscribe(
           `/user/queue/battle/${gameId}`,
           (message) => {
-            const state: GameState = JSON.parse(message.body);
+            const state = adaptGameState(JSON.parse(message.body));
             this.gameState$.next(state);
           }
         );

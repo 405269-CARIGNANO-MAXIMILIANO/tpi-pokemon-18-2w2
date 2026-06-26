@@ -1,86 +1,86 @@
 import { ChangeDetectionStrategy, Component, EventEmitter, Input, Output } from '@angular/core';
 import { CommonModule } from '@angular/common';
+import type { AttackInfo } from '../../models/game-state.model';
 
-/** Selectable attack of the active Pokémon. */
-export interface AttackOption {
-  name: string;
-  cost?: string[];
-  damage?: string;
-}
-
-/**
- * Attack selection modal. Emits the chosen attack name or the cancellation.
- */
 @Component({
   selector: 'app-attack-selector',
   standalone: true,
   imports: [CommonModule],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
-    <div class="overlay" (click)="cancelled.emit()">
-      <div class="modal" (click)="$event.stopPropagation()">
-        <h2>CHOOSE AN ATTACK</h2>
-        <div class="attacks">
-          <button
-            type="button"
-            class="attack"
-            *ngFor="let attack of attacks; trackBy: trackByName"
-            (click)="chosen.emit(attack.name)">
-            <span class="attack-name">{{ attack.name }}</span>
-            <span class="attack-dmg" *ngIf="attack.damage">{{ attack.damage }}</span>
-            <span class="attack-cost" *ngIf="attack.cost?.length">{{ attack.cost!.join(' ') }}</span>
-          </button>
-          <p class="empty" *ngIf="attacks.length === 0">This Pokémon has no available attacks</p>
+    <!-- Overlay -->
+    <div class="fixed inset-0 bg-black/50 flex items-center justify-center z-50"
+         (click)="cancelled.emit()">
+
+      <div class="bg-[#fef0be] border-2 border-black rounded-[5px] p-6 min-w-[280px] shadow-xl"
+           (click)="$event.stopPropagation()">
+
+        <h3 class="font-['Press_Start_2P'] text-[10px] text-[#2e2e33] mb-4 text-center">
+          ▶ CHOOSE ATTACK
+        </h3>
+
+        <div class="flex flex-col gap-3">
+          <div *ngFor="let attack of attacks"
+               class="border-2 rounded-[5px] p-3 transition-all duration-150"
+               [ngClass]="{
+                 'border-[#26a640]': attack.canUse,
+                 'border-black/20': !attack.canUse,
+                 'opacity-50': !attack.canUse,
+                 'hover:bg-green-50': attack.canUse,
+                 'cursor-pointer': attack.canUse,
+                 'cursor-not-allowed': !attack.canUse
+               }"
+               (click)="attack.canUse && onSelect(attack.name)">
+
+            <div class="flex justify-between items-start mb-1">
+              <span class="font-['Press_Start_2P'] text-[8px] text-[#2e2e33]">
+                {{ attack.name }}
+              </span>
+              <span class="font-['Press_Start_2P'] text-[8px] text-[#e63946] font-bold">
+                {{ attack.damage || '—' }}
+              </span>
+            </div>
+
+            <!-- Energy cost -->
+            <div class="flex gap-1 mb-1">
+              <span *ngFor="let e of attack.energyCost"
+                    class="text-[8px]">⚡</span>
+            </div>
+
+            <!-- Effect -->
+            <p *ngIf="attack.effectText"
+               class="font-['Iosevka_Charon'] text-[9px] text-[#2e2e33]/70">
+              {{ attack.effectText }}
+            </p>
+
+            <!-- Cannot use -->
+            <p *ngIf="!attack.canUse"
+               class="font-['Press_Start_2P'] text-[6px] text-red-500 mt-1">
+              Not enough energy
+            </p>
+          </div>
+
+          <p *ngIf="attacks.length === 0"
+             class="font-['Press_Start_2P'] text-[8px] text-[#2e2e33]/60 text-center py-2">
+            No attacks available
+          </p>
         </div>
-        <button class="cancel" (click)="cancelled.emit()">CANCEL</button>
+
+        <button class="mt-4 w-full font-['Press_Start_2P'] text-[8px] text-[#2e2e33]/60
+                       border border-black/20 rounded py-2 hover:bg-black/10 transition-colors"
+                (click)="cancelled.emit()">
+          CANCEL
+        </button>
       </div>
     </div>
-  `,
-  styles: [`
-    .overlay {
-      position: fixed; inset: 0;
-      background: rgba(0, 0, 0, 0.6);
-      display: flex; align-items: center; justify-content: center;
-      z-index: 1500;
-    }
-    .modal {
-      background: #1d2733;
-      border: 3px solid #c0392b;
-      border-radius: 8px;
-      padding: 24px;
-      width: min(380px, 90vw);
-    }
-    h2 { font-family: 'Press Start 2P', monospace; font-size: 11px; color: #fff; margin: 0 0 16px; text-align: center; }
-    .attacks { display: flex; flex-direction: column; gap: 10px; margin-bottom: 16px; }
-    .attack {
-      display: flex; flex-direction: column; gap: 3px;
-      padding: 12px;
-      border: 2px solid #2e2e33;
-      border-radius: 6px;
-      background: #fff;
-      cursor: pointer;
-      text-align: left;
-    }
-    .attack:hover { filter: brightness(0.97); }
-    .attack-name { font-family: 'Press Start 2P', monospace; font-size: 9px; color: #2e2e33; }
-    .attack-dmg { font-family: 'Inter', sans-serif; font-size: 13px; font-weight: 700; color: #c0392b; }
-    .attack-cost { font-family: 'Inter', sans-serif; font-size: 11px; color: rgba(35, 35, 35, 0.6); }
-    .empty { font-family: 'Inter', sans-serif; font-size: 12px; color: rgba(255, 255, 255, 0.7); }
-    .cancel {
-      width: 100%; height: 38px;
-      background: #a6a6ad; color: #fff;
-      border: 2px solid black; border-radius: 5px;
-      font-family: 'Press Start 2P', monospace; font-size: 9px; cursor: pointer;
-    }
-  `]
+  `
 })
 export class AttackSelectorComponent {
-  @Input() attacks: AttackOption[] = [];
-  /** Emits the chosen attack name. */
-  @Output() chosen = new EventEmitter<string>();
-  @Output() cancelled = new EventEmitter<void>();
+  @Input() attacks: AttackInfo[] = [];
+  @Output() attackSelected = new EventEmitter<string>();
+  @Output() cancelled      = new EventEmitter<void>();
 
-  trackByName(_index: number, attack: AttackOption): string {
-    return attack.name;
+  onSelect(name: string) {
+    this.attackSelected.emit(name);
   }
 }

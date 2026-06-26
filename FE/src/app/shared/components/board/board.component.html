@@ -1,0 +1,129 @@
+<div class="flex gap-4 p-4 min-h-screen bg-gradient-to-b from-[#f5eba8] to-[#60dcfc]">
+
+  <!-- CONSOLE -->
+  <div class="flex-1 min-w-0">
+
+      <!-- TOP SCREEN — opponent -->
+      <div top-screen class="w-full h-full flex flex-col items-center justify-center gap-3 p-2"
+           style="transform: scale(1.3);">
+
+        <!-- Opponent hand (card backs) -->
+        <div class="flex justify-center items-center gap-0.5">
+          <div *ngFor="let i of range((opponent$ | async)?.handSize || 0); let idx = index"
+               class="w-5 h-7 bg-gradient-to-br from-red-600 to-blue-900 rounded-sm shadow"
+               [class.hidden]="idx >= 6">
+          </div>
+          <span class="font-['Press_Start_2P'] text-[6px] text-[#2e2e33] ml-1">
+            x{{ (opponent$ | async)?.handSize }}
+          </span>
+        </div>
+
+        <!-- Opponent field -->
+        <div class="flex items-center justify-center gap-3">
+          <div class="flex flex-col items-center gap-0.5 font-['Press_Start_2P'] text-[6px] text-[#2e2e33]">
+            <span>🏆 {{ (opponent$ | async)?.prizeCardsRemaining }}</span>
+            <span>🂠 {{ (opponent$ | async)?.deckSize }}</span>
+          </div>
+
+          <app-pokemon-card-in-play
+            *ngIf="(opponent$ | async)?.activePokemon"
+            [pokemon]="(opponent$ | async)!.activePokemon!"
+            [isOpponent]="true">
+          </app-pokemon-card-in-play>
+          <div *ngIf="!(opponent$ | async)?.activePokemon"
+               class="w-16 h-24 border-2 border-dashed border-black/30 rounded-lg flex items-center justify-center">
+            <span class="font-['Press_Start_2P'] text-[6px] text-black/40">ACTIVE</span>
+          </div>
+
+          <app-bench
+            [pokemons]="(opponent$ | async)?.bench || []"
+            [isOpponent]="true"
+            [selectable]="false">
+          </app-bench>
+        </div>
+      </div>
+
+      <!-- BOTTOM SCREEN — player -->
+      <div bottom-screen class="w-full h-full flex flex-col items-center justify-center gap-3 p-2"
+           style="transform: scale(1.05);">
+
+        <!-- Player field -->
+        <div class="flex items-center justify-center gap-3">
+          <div class="flex flex-col items-center gap-0.5 font-['Press_Start_2P'] text-[6px] text-[#2e2e33]">
+            <span>🏆 {{ (myPlayer$ | async)?.prizeCardsRemaining }}</span>
+            <span>🂠 {{ (myPlayer$ | async)?.deckSize }}</span>
+          </div>
+
+          <div class="cursor-pointer" (click)="onActivePokemonClick()">
+            <app-pokemon-card-in-play
+              *ngIf="(myPlayer$ | async)?.activePokemon"
+              [pokemon]="(myPlayer$ | async)!.activePokemon!"
+              [isOpponent]="false"
+              [isMyTurn]="(isMyTurn$ | async) || false">
+            </app-pokemon-card-in-play>
+            <div *ngIf="!(myPlayer$ | async)?.activePokemon"
+                 class="w-16 h-24 border-2 border-dashed border-black/30 rounded-lg flex items-center justify-center">
+              <span class="font-['Press_Start_2P'] text-[6px] text-black/40">ACTIVE</span>
+            </div>
+          </div>
+
+          <app-bench
+            [pokemons]="(myPlayer$ | async)?.bench || []"
+            [isOpponent]="false"
+            [selectable]="(needsReplacement$ | async) || false"
+            (pokemonSelected)="onBenchPokemonSelected($event)">
+          </app-bench>
+        </div>
+
+        <!-- Player hand -->
+        <app-hand
+          [cards]="(myPlayer$ | async)?.hand || []"
+          [canPlay]="(isMyTurn$ | async) || false"
+          (cardPlayed)="onCardPlayed($event)">
+        </app-hand>
+      </div>
+  </div>
+
+  <!-- SIDE chat -->
+  <div class="w-[260px] flex-shrink-0 flex flex-col bg-white border border-black/50 rounded-[5px] overflow-hidden self-start max-h-[90vh]">
+    <div class="bg-[#52aff1] text-white font-['Press_Start_2P'] text-xl py-3 text-center">
+      Chat
+    </div>
+    <div class="flex-1 overflow-y-auto p-2">
+      <app-log-panel [events]="(events$ | async) || []"></app-log-panel>
+    </div>
+    <div class="bg-[#f8c52c] border-t border-black/20 p-2 flex gap-2">
+      <input class="flex-1 h-9 px-2 border border-black rounded-[5px] bg-white text-sm"
+             placeholder="Type..."
+             [(ngModel)]="chatMessage">
+      <button class="w-9 h-9 flex items-center justify-center" (click)="sendChatMessage()">
+        ➤
+      </button>
+    </div>
+  </div>
+
+  <!-- Notifications -->
+  <app-notification-overlay></app-notification-overlay>
+
+  <!-- Modals -->
+  <app-attack-selector
+    *ngIf="showAttackSelector"
+    [attacks]="availableAttacks"
+    (attackSelected)="onAttackSelected($event)"
+    (cancelled)="showAttackSelector = false">
+  </app-attack-selector>
+
+  <app-replacement-selector
+    *ngIf="showReplacementSelector"
+    [bench]="(myPlayer$ | async)?.bench || []"
+    (pokemonSelected)="onReplacementSelected($event)">
+  </app-replacement-selector>
+
+  <app-victory-screen
+    *ngIf="(isGameOver$ | async)"
+    [winner]="(winner$ | async)"
+    [myPlayerId]="myPlayerId"
+    (exit)="onExit()">
+  </app-victory-screen>
+
+</div>

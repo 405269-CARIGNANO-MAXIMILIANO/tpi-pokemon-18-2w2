@@ -1,104 +1,111 @@
-import { ChangeDetectionStrategy, Component, EventEmitter, Input, Output } from '@angular/core';
+import { ChangeDetectionStrategy, Component, Input } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import type { PokemonInPlay } from '../../models/game-state.model';
+import { CARD_PLACEHOLDER } from '../../constants/assets';
 
-/**
- * A Pokémon card in play: HP, damage, energy and status.
- * Presentational; emits {@link picked} when clicked (for targeting/selection).
- */
 @Component({
   selector: 'app-pokemon-card-in-play',
   standalone: true,
   imports: [CommonModule],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
-    <div *ngIf="pokemon; else emptySlot"
-         class="pkmn"
-         [class.pkmn--selectable]="selectable"
-         [class.pkmn--highlighted]="highlighted"
-         (click)="onClick()">
-      <div class="pkmn-head">
-        <span class="pkmn-name">{{ pokemon.name }}</span>
-        <span class="pkmn-hp">{{ pokemon.currentHp }}/{{ pokemon.maxHp }}</span>
+    <div class="relative w-20 cursor-pointer transition-all duration-300"
+         [ngClass]="[getRotationClass(), (isMyTurn && !isOpponent) ? 'hover:brightness-110' : '']">
+
+      <!-- Card image -->
+      <img class="w-20 h-28 rounded-lg object-contain border-2 border-black/20 shadow-md"
+           [src]="pokemon.imageUrl"
+           [alt]="pokemon.name"
+           (error)="onImageError($event)">
+
+      <!-- HP bar -->
+      <div class="absolute bottom-5 left-0.5 right-0.5 h-1.5 bg-black/20 rounded-full overflow-hidden">
+        <div class="h-full rounded-full transition-all duration-500"
+             [class.bg-green-500]="getHpPercent() >= 50"
+             [class.bg-yellow-400]="getHpPercent() >= 25 && getHpPercent() < 50"
+             [class.bg-red-500]="getHpPercent() < 25"
+             [style.width.%]="getHpPercent()">
+        </div>
       </div>
 
-      <div class="pkmn-hpbar">
-        <div class="pkmn-hpbar-fill" [style.width.%]="hpPercent()"></div>
+      <!-- HP text -->
+      <div class="absolute bottom-7 left-0 right-0 text-center font-['Press_Start_2P'] text-[5px] text-white [text-shadow:1px_1px_2px_black]">
+        {{ getCurrentHp() }}/{{ pokemon.hp }}
       </div>
 
-      <div class="pkmn-meta">
-        <span class="pkmn-energy" title="Energy">⚡ {{ pokemon.attachedEnergies.length }}</span>
-        <span class="pkmn-status" *ngIf="hasStatus()">{{ pokemon.status }}</span>
+      <!-- Accumulated damage -->
+      <div *ngIf="pokemon.damageCounters > 0"
+           class="absolute top-0.5 right-0.5 bg-red-600/90 text-white font-['Press_Start_2P'] text-[5px] px-1 py-0.5 rounded">
+        {{ pokemon.damageCounters * 10 }}
       </div>
+
+      <!-- Attached energy -->
+      <div class="absolute bottom-0.5 left-0.5 flex flex-wrap gap-0.5">
+        <span *ngFor="let e of pokemon.attachedEnergies"
+              class="text-[8px]"
+              [title]="e.name">
+          ⚡
+        </span>
+      </div>
+
+      <!-- Tool -->
+      <span *ngIf="pokemon.equippedTool"
+            class="absolute top-0.5 left-0.5 text-[8px]"
+            [title]="pokemon.equippedTool.name">
+        🔧
+      </span>
+
+      <!-- BURNED / POISONED markers -->
+      <div class="absolute top-0.5 left-1/2 -translate-x-1/2 flex gap-0.5">
+        <span *ngIf="hasBurned()"    class="text-[8px]" title="Burned">🔥</span>
+        <span *ngIf="hasPoisoned()"  class="text-[8px]" title="Poisoned">☠️</span>
+      </div>
+
+      <!-- Name -->
+      <div class="text-center font-['Press_Start_2P'] text-[5px] text-[#2e2e33] mt-0.5 truncate">
+        {{ pokemon.name }}
+      </div>
+
+      <!-- EX / Mega badge -->
+      <span *ngIf="pokemon.isEx"
+            class="absolute -top-1 -right-1 bg-[#4a90d5] text-white font-['Press_Start_2P'] text-[5px] px-1 py-0.5 rounded">
+        EX
+      </span>
+      <span *ngIf="pokemon.isMega"
+            class="absolute -top-1 -right-1 bg-[#8033cc] text-white font-['Press_Start_2P'] text-[5px] px-1 py-0.5 rounded">
+        MEGA
+      </span>
+
     </div>
-
-    <ng-template #emptySlot>
-      <div class="pkmn pkmn--empty">
-        <span class="pkmn-empty-label">Empty</span>
-      </div>
-    </ng-template>
-  `,
-  styles: [`
-    .pkmn {
-      width: 110px;
-      min-height: 92px;
-      background: #f9fcf7;
-      border: 2px solid #2e2e33;
-      border-radius: 6px;
-      padding: 8px;
-      display: flex;
-      flex-direction: column;
-      gap: 6px;
-      box-shadow: 2px 2px 1px 1px rgba(0, 0, 0, 0.25);
-    }
-    .pkmn--selectable { cursor: pointer; }
-    .pkmn--selectable:hover { filter: brightness(1.03); transform: translateY(-2px); }
-    .pkmn--highlighted { border-color: #52aff1; box-shadow: 0 0 0 3px rgba(82, 175, 241, 0.5); }
-    .pkmn--empty {
-      background: rgba(255, 255, 255, 0.12);
-      border-style: dashed;
-      border-color: rgba(255, 255, 255, 0.4);
-      align-items: center;
-      justify-content: center;
-      box-shadow: none;
-    }
-    .pkmn-empty-label { font-family: 'Inter', sans-serif; font-size: 11px; color: rgba(255, 255, 255, 0.7); }
-    .pkmn-head { display: flex; justify-content: space-between; align-items: center; gap: 6px; }
-    .pkmn-name { font-family: 'Press Start 2P', monospace; font-size: 8px; color: #2e2e33; }
-    .pkmn-hp { font-family: 'Inter', sans-serif; font-size: 11px; font-weight: 600; color: #2e2e33; }
-    .pkmn-hpbar { height: 7px; background: rgba(0, 0, 0, 0.15); border-radius: 4px; overflow: hidden; }
-    .pkmn-hpbar-fill { height: 100%; background: #26a640; transition: width 0.25s; }
-    .pkmn-meta { display: flex; justify-content: space-between; align-items: center; }
-    .pkmn-energy { font-family: 'Inter', sans-serif; font-size: 11px; color: #2e2e33; }
-    .pkmn-status {
-      font-family: 'Inter', sans-serif;
-      font-size: 9px;
-      color: #fff;
-      background: #d68910;
-      border-radius: 4px;
-      padding: 1px 5px;
-    }
-  `]
+  `
 })
 export class PokemonCardInPlayComponent {
-  @Input() pokemon: PokemonInPlay | null = null;
-  @Input() selectable = false;
-  @Input() highlighted = false;
-  @Output() picked = new EventEmitter<PokemonInPlay>();
+  @Input() pokemon!: PokemonInPlay;
+  @Input() isOpponent = false;
+  @Input() isMyTurn = false;
 
-  hpPercent(): number {
-    if (!this.pokemon || this.pokemon.maxHp <= 0) return 0;
-    return Math.max(0, Math.min(100, (this.pokemon.currentHp / this.pokemon.maxHp) * 100));
-  }
-
-  hasStatus(): boolean {
-    const s = this.pokemon?.status;
-    return !!s && s !== 'NONE';
-  }
-
-  onClick(): void {
-    if (this.selectable && this.pokemon) {
-      this.picked.emit(this.pokemon);
+  getRotationClass(): string {
+    if (this.isOpponent) return 'rotate-180';
+    switch (this.pokemon.primaryStatus) {
+      case 'ASLEEP':
+      case 'PARALYZED': return 'rotate-90';
+      case 'CONFUSED':  return 'rotate-180';
+      default:          return '';
     }
+  }
+
+  getHpPercent(): number {
+    return Math.max(0, (this.getCurrentHp() / this.pokemon.hp) * 100);
+  }
+
+  getCurrentHp(): number {
+    return Math.max(0, this.pokemon.hp - this.pokemon.damageCounters * 10);
+  }
+
+  hasBurned():   boolean { return this.pokemon.stackableStatuses.includes('BURNED'); }
+  hasPoisoned(): boolean { return this.pokemon.stackableStatuses.includes('POISONED'); }
+
+  onImageError(e: Event) {
+    (e.target as HTMLImageElement).src = CARD_PLACEHOLDER;
   }
 }
