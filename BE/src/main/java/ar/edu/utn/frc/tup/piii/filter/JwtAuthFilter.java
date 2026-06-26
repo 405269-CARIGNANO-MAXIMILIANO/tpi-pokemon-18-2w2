@@ -1,5 +1,6 @@
 package ar.edu.utn.frc.tup.piii.filter;
 
+import ar.edu.utn.frc.tup.piii.repositories.PlayerRepository;
 import ar.edu.utn.frc.tup.piii.security.UserDetailsServiceImpl;
 import ar.edu.utn.frc.tup.piii.utils.JwtUtil;
 import jakarta.servlet.FilterChain;
@@ -31,6 +32,7 @@ public class JwtAuthFilter extends OncePerRequestFilter {
 
     private final JwtUtil jwtUtil;
     private final UserDetailsServiceImpl userDetailsService;
+    private final PlayerRepository playerRepository;
 
     /**
      * Intercepts each HTTP request to extract and validate the JWT Bearer token.
@@ -68,6 +70,11 @@ public class JwtAuthFilter extends OncePerRequestFilter {
                                     userDetails, null, userDetails.getAuthorities());
                     authToken.setDetails(new WebAuthenticationDetailsSource().buildDetails(request));
                     SecurityContextHolder.getContext().setAuthentication(authToken);
+
+                    // Expose the resolved player UUID so controllers using
+                    // @RequestAttribute("playerId") (BattleSetupController, TradeController) work.
+                    playerRepository.findByUsername(username)
+                            .ifPresent(player -> request.setAttribute("playerId", player.getId()));
                 }
             }
         } catch (Exception ex) {

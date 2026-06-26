@@ -1,51 +1,50 @@
 import { ChangeDetectionStrategy, Component, EventEmitter, Input, Output } from '@angular/core';
 import { CommonModule } from '@angular/common';
 
-/**
- * End-of-game screen. Shows victory or defeat and emits the exit action.
- */
 @Component({
   selector: 'app-victory-screen',
   standalone: true,
   imports: [CommonModule],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
-    <div class="overlay" [class.overlay--win]="won" [class.overlay--lose]="!won">
-      <div class="panel">
-        <h1 class="title">{{ won ? 'VICTORY!' : 'DEFEAT' }}</h1>
-        <p class="subtitle">{{ won ? 'Congratulations!' : 'Better luck next time' }}</p>
-        <button class="exit" (click)="exit.emit()">BACK</button>
+    <div class="fixed inset-0 bg-black/70 flex items-center justify-center z-50">
+      <div class="bg-[#fef0be] border-4 rounded-[10px] p-10 text-center shadow-2xl max-w-sm w-full mx-4"
+           [ngClass]="isWinner ? 'border-[#f8c52c]' : 'border-[#e63946]'">
+
+        <!-- Icon -->
+        <div class="text-6xl mb-4">
+          {{ isWinner ? '🏆' : '💀' }}
+        </div>
+
+        <!-- Title -->
+        <h2 class="font-['Press_Start_2P'] text-[14px] mb-2"
+            [ngClass]="isWinner ? 'text-[#f8c52c]' : 'text-[#e63946]'">
+          {{ isWinner ? 'YOU WIN!' : 'YOU LOSE' }}
+        </h2>
+
+        <p class="font-['Press_Start_2P'] text-[8px] text-[#2e2e33]/60 mb-8">
+          {{ isWinner ? 'Congratulations, Trainer!' : 'Better luck next time' }}
+        </p>
+
+        <!-- Buttons -->
+        <div class="flex flex-col gap-3">
+          <button class="w-full font-['Press_Start_2P'] text-[8px] text-white
+                         bg-[#52aff1] border-2 border-black rounded-[5px] py-3
+                         hover:brightness-110 transition-all shadow-[4px_4px_0_rgba(0,0,0,0.3)]"
+                  (click)="exit.emit()">
+            BACK TO MENU
+          </button>
+        </div>
       </div>
     </div>
-  `,
-  styles: [`
-    .overlay {
-      position: fixed; inset: 0;
-      display: flex; align-items: center; justify-content: center;
-      z-index: 1800;
-    }
-    .overlay--win  { background: rgba(30, 132, 73, 0.85); }
-    .overlay--lose { background: rgba(123, 36, 28, 0.85); }
-    .panel {
-      text-align: center;
-      background: rgba(0, 0, 0, 0.35);
-      padding: 40px 56px;
-      border-radius: 12px;
-      border: 3px solid rgba(255, 255, 255, 0.4);
-    }
-    .title { font-family: 'Press Start 2P', monospace; font-size: 28px; color: #fff; margin: 0 0 12px; }
-    .subtitle { font-family: 'Inter', sans-serif; font-size: 15px; color: rgba(255, 255, 255, 0.9); margin: 0 0 28px; }
-    .exit {
-      height: 44px; padding: 0 28px;
-      background: #52aff1; color: #fff;
-      border: 2px solid black; border-radius: 6px;
-      font-family: 'Press Start 2P', monospace; font-size: 11px; cursor: pointer;
-      box-shadow: 4px 3px 1px 1px rgba(0, 0, 0, 0.3);
-    }
-    .exit:hover { filter: brightness(1.1); }
-  `]
+  `
 })
 export class VictoryScreenComponent {
-  @Input() won = false;
+  @Input() winner: string | null = null;
+  @Input() myPlayerId = '';
   @Output() exit = new EventEmitter<void>();
+
+  get isWinner(): boolean {
+    return this.winner === this.myPlayerId;
+  }
 }

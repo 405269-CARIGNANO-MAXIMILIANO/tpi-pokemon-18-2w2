@@ -3,62 +3,43 @@ import { CommonModule } from '@angular/common';
 import { PokemonCardInPlayComponent } from '../pokemon-card-in-play/pokemon-card-in-play.component';
 import type { PokemonInPlay } from '../../models/game-state.model';
 
-/**
- * Replacement modal after a KO: forces choosing a bench Pokémon to promote
- * to Active. It cannot be cancelled (it is mandatory).
- */
 @Component({
   selector: 'app-replacement-selector',
   standalone: true,
   imports: [CommonModule, PokemonCardInPlayComponent],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
-    <div class="overlay">
-      <div class="modal">
-        <h2>CHOOSE YOUR NEW ACTIVE POKÉMON</h2>
-        <div class="options">
-          <app-pokemon-card-in-play
-            *ngFor="let pokemon of bench; trackBy: trackById"
-            [pokemon]="pokemon"
-            [selectable]="true"
-            (picked)="chosen.emit($event.id)"
-          />
-          <p class="empty" *ngIf="bench.length === 0">No Pokémon on the bench</p>
+    <div class="fixed inset-0 bg-black/50 flex items-center justify-center z-50">
+      <div class="bg-[#fef0be] border-2 border-black rounded-[5px] p-6 shadow-xl">
+
+        <h3 class="font-['Press_Start_2P'] text-[10px] text-[#e63946] mb-2 text-center">
+          KO!
+        </h3>
+        <p class="font-['Press_Start_2P'] text-[8px] text-[#2e2e33] mb-4 text-center">
+          Choose a replacement from your Bench
+        </p>
+
+        <div class="flex gap-3 justify-center flex-wrap">
+          <div *ngFor="let pokemon of bench"
+               class="cursor-pointer transition-all duration-200 hover:scale-105
+                      ring-2 ring-transparent hover:ring-[#f8c52c] rounded-lg"
+               (click)="pokemonSelected.emit(pokemon.id)">
+            <app-pokemon-card-in-play
+              [pokemon]="pokemon"
+              [isOpponent]="false">
+            </app-pokemon-card-in-play>
+          </div>
         </div>
+
+        <p *ngIf="bench.length === 0"
+           class="font-['Press_Start_2P'] text-[8px] text-red-500 text-center mt-4">
+          No Pokémon on the Bench — Defeat!
+        </p>
       </div>
     </div>
-  `,
-  styles: [`
-    .overlay {
-      position: fixed; inset: 0;
-      background: rgba(0, 0, 0, 0.6);
-      display: flex; align-items: center; justify-content: center;
-      z-index: 1500;
-    }
-    .modal {
-      background: #1d2733;
-      border: 3px solid #52aff1;
-      border-radius: 8px;
-      padding: 24px;
-      max-width: 90vw;
-    }
-    h2 {
-      font-family: 'Press Start 2P', monospace;
-      font-size: 11px;
-      color: #fff;
-      margin: 0 0 16px;
-      text-align: center;
-    }
-    .options { display: flex; flex-wrap: wrap; gap: 12px; justify-content: center; }
-    .empty { font-family: 'Inter', sans-serif; font-size: 12px; color: rgba(255, 255, 255, 0.7); }
-  `]
+  `
 })
 export class ReplacementSelectorComponent {
   @Input() bench: PokemonInPlay[] = [];
-  /** Emits the id of the chosen Pokémon to promote to Active. */
-  @Output() chosen = new EventEmitter<string>();
-
-  trackById(_index: number, pokemon: PokemonInPlay): string {
-    return pokemon.id;
-  }
+  @Output() pokemonSelected = new EventEmitter<string>();
 }

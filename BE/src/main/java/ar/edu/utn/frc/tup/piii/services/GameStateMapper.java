@@ -1,11 +1,14 @@
 package ar.edu.utn.frc.tup.piii.services;
 
+import ar.edu.utn.frc.tup.piii.dtos.external.PokemonTcgCardDto;
+import ar.edu.utn.frc.tup.piii.dtos.response.AttackViewDto;
 import ar.edu.utn.frc.tup.piii.dtos.response.CardViewDto;
 import ar.edu.utn.frc.tup.piii.dtos.response.GameEventDto;
 import ar.edu.utn.frc.tup.piii.dtos.response.GameStateResponseDto;
 import ar.edu.utn.frc.tup.piii.dtos.response.OpponentViewDto;
 import ar.edu.utn.frc.tup.piii.dtos.response.PlayerViewDto;
 import ar.edu.utn.frc.tup.piii.dtos.response.PokemonViewDto;
+import ar.edu.utn.frc.tup.piii.engine.EnergyValidator;
 import ar.edu.utn.frc.tup.piii.engine.model.PlayerGameState;
 import ar.edu.utn.frc.tup.piii.engine.model.card.Card;
 import ar.edu.utn.frc.tup.piii.engine.model.card.PokemonCard;
@@ -13,8 +16,11 @@ import ar.edu.utn.frc.tup.piii.engine.state.ActiveState;
 import ar.edu.utn.frc.tup.piii.engine.state.GameState;
 import ar.edu.utn.frc.tup.piii.engine.state.SetupState;
 import ar.edu.utn.frc.tup.piii.entities.GameEntity;
+import ar.edu.utn.frc.tup.piii.enums.EnergyTypeEnum;
+import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Component;
 
+import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
 import java.util.UUID;
@@ -29,7 +35,11 @@ import java.util.UUID;
  * </ul>
  */
 @Component
+@RequiredArgsConstructor
 public class GameStateMapper {
+
+    private final CardCacheChainService cardCacheService;
+    private final EnergyValidator energyValidator;
 
     /**
      * @param entity   persisted game (authoritative for status, turn number, winner)
@@ -110,7 +120,13 @@ public class GameStateMapper {
                 pokemon.getDamageCounters(),
                 energies,
                 pokemon.getPrimaryStatus().name(),
-                stackable
+                stackable,
+                imageUrlOf(pokemon.getId()),
+                mapAttacks(pokemon),
+                pokemon.getSubtype() == null ? null : pokemon.getSubtype().name(),
+                null, // equippedTool — the engine model has no tool concept yet
+                pokemon.isEx(),
+                pokemon.isMega()
         );
     }
 
@@ -119,8 +135,43 @@ public class GameStateMapper {
                 card.getId(),
                 card.getName(),
                 card.getSuperType().name(),
-                card.getCardType() == null ? null : card.getCardType().name()
+                card.getCardType() == null ? null : card.getCardType().name(),
+                imageUrlOf(card.getId())
         );
+    }
+
+    private List<AttackViewDto> mapAttacks(PokemonCard pokemon) {
+        return pokemon.getAttacks().stream()
+                .map(attack -> new AttackViewDto(
+                        attack.getName(),
+                        attack.getBaseDamage(),
+                        expandEnergyCost(attack.getEnergyCost()),
+                        attack.getEffect(),
+                        energyValidator.hasEnoughEnergy(pokemon, attack)
+                ))
+                .toList();
+    }
+
+    /** Flattens {@code {FIRE:2, COLORLESS:1}} into {@code ["FIRE","FIRE","COLORLESS"]}. */
+    private List<String> expandEnergyCost(Map<EnergyTypeEnum, Integer> cost) {
+        if (cost == null) {
+            return List.of();
+        }
+        List<String> out = new ArrayList<>();
+        cost.forEach((type, count) -> {
+            for (int i = 0; i < count; i++) {
+                out.add(type.name());
+            }
+        });
+        return out;
+    }
+
+    /** Resolves the card image URL from the local card cache (pokemontcg.io {@code images.small}). */
+    private String imageUrlOf(String cardId) {
+        return cardCacheService.getCard(cardId)
+                .map(PokemonTcgCardDto::images)
+                .map(PokemonTcgCardDto.CardImages::small)
+                .orElse(null);
     }
 
     // ─── State extraction helpers ────────────────────────────────────────────

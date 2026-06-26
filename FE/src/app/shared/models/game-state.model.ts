@@ -1,61 +1,76 @@
-// Match state model — mirrors the DTO emitted by the backend
-// (GameStateResponseDto and its per-player views) on /user/queue/battle/{gameId}.
+// Battle view-model used by the board components.
+// The WebSocket payload (backend GameStateResponseDto) is transformed into this shape by
+// core/adapters/game-state.adapter.ts before it reaches the components.
 
 export type GameStatus = 'WAITING' | 'SETUP' | 'ACTIVE' | 'FINISHED' | 'ABANDONED';
 
-/** Minimal public view of a card (CardViewDto). */
-export interface CardView {
+/** A card (in hand, discard, attached energy or tool). */
+export interface CardInfo {
   id: string;
   name: string;
-  superType: string;
-  cardType: string | null;
+  imageUrl: string;
+  type: string;
 }
 
-/** Pokémon in play, visible to both players (PokemonViewDto). */
+/** An attack option shown in the attack selector. */
+export interface AttackInfo {
+  name: string;
+  damage: number;
+  energyCost: string[];
+  effectText: string;
+  canUse: boolean;
+}
+
+/** A Pokémon in play, as rendered on the board. */
 export interface PokemonInPlay {
   id: string;
   name: string;
-  maxHp: number;
-  currentHp: number;
+  hp: number;
   damageCounters: number;
-  attachedEnergies: string[];
-  status: string;
+  imageUrl: string;
+  primaryStatus: string;
   stackableStatuses: string[];
+  attachedEnergies: CardInfo[];
+  equippedTool: CardInfo | null;
+  isEx: boolean;
+  isMega: boolean;
+  stage: string;
+  attacks: AttackInfo[];
 }
 
-/** Own state: full hand visible (PlayerViewDto). */
+/** The viewing player's own state (full hand visible). */
 export interface PlayerState {
-  playerId: string;
+  id: string;
   activePokemon: PokemonInPlay | null;
   bench: PokemonInPlay[];
-  hand: CardView[];
-  handCount: number;
-  deckCount: number;
-  discardPile: CardView[];
-  prizesRemaining: number;
+  hand: CardInfo[];
+  deckSize: number;
+  prizeCardsRemaining: number;
+  discardPile: CardInfo[];
   points: number;
 }
 
-/** Opponent state: the hand never arrives, only its count (OpponentViewDto). */
+/** The opponent's state (hand hidden, only its size). */
 export interface OpponentState {
-  playerId: string;
+  id: string;
   activePokemon: PokemonInPlay | null;
   bench: PokemonInPlay[];
-  handCount: number;
-  deckCount: number;
-  discardPile: CardView[];
-  prizesRemaining: number;
+  handSize: number;
+  deckSize: number;
+  prizeCardsRemaining: number;
+  discardPile: CardInfo[];
   points: number;
 }
 
-/** Game event attached to each update (GameEventDto). */
+/** A game event surfaced in the log / chat panel. */
 export interface GameEvent {
   type: string;
   message: string;
+  timestamp?: number | string;
   payload?: Record<string, unknown>;
 }
 
-/** Global match state (GameStateResponseDto). */
+/** Global match state. */
 export interface GameState {
   gameId: string;
   gameStatus: GameStatus;
@@ -65,11 +80,10 @@ export interface GameState {
   myPlayer: PlayerState | null;
   opponent: OpponentState | null;
   winner: string | null;
-  lastEvent?: GameEvent;
+  lastEvent: GameEvent | null;
 
-  // Flags for actions already taken this turn. The backend does not emit them yet;
-  // used (as optional) to enable/disable actions in the UI.
-  energyAttachedThisTurn?: boolean;
-  retreatedThisTurn?: boolean;
-  supporterPlayedThisTurn?: boolean;
+  // Turn flags used to gate UI actions.
+  energyAttachedThisTurn: boolean;
+  retreatedThisTurn: boolean;
+  supporterPlayedThisTurn: boolean;
 }

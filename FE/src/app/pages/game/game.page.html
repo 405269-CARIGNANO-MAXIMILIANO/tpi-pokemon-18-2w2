@@ -1,53 +1,6 @@
-<!-- Floating notifications (always mounted) -->
-<app-notification-overlay />
-
 <app-battle-intro
   *ngIf="showIntro"
   (introComplete)="onIntroComplete()"
 />
 
-<div *ngIf="!showIntro" class="battle-screen">
-  <!-- Board -->
-  <section class="battle-board">
-    <app-board
-      [targeting]="mode === 'attackTarget'"
-      [benchSelectable]="mode === 'retreat'"
-      (handCardPicked)="onHandCardPicked($event)"
-      (benchPicked)="onBenchPicked($event)"
-      (targetPicked)="onTargetPicked($event)"
-    />
-  </section>
-
-  <!-- Side column: actions + log -->
-  <aside class="battle-side">
-    <app-action-panel
-      (attack)="onAttackRequested()"
-      (attachEnergy)="onAttachEnergyRequested()"
-      (retreat)="onRetreatRequested()"
-      (playSupporter)="onPlaySupporterRequested()"
-    />
-    <app-log-panel [events]="(events$ | async) ?? []" />
-  </aside>
-</div>
-
-<!-- Modal: attack selection -->
-<app-attack-selector
-  *ngIf="showAttackSelector"
-  [attacks]="availableAttacks"
-  (chosen)="onAttackChosen($event)"
-  (cancelled)="onAttackCancelled()"
-/>
-
-<!-- Mandatory modal: replacement after KO -->
-<app-replacement-selector
-  *ngIf="(needsReplacement$ | async)"
-  [bench]="((myPlayer$ | async)?.bench) ?? []"
-  (chosen)="onReplacementChosen($event)"
-/>
-
-<!-- End screen -->
-<app-victory-screen
-  *ngIf="(isGameOver$ | async)"
-  [won]="(winner$ | async) === myPlayerId"
-  (exit)="onExitGame()"
-/>
+<app-board *ngIf="!showIntro" />

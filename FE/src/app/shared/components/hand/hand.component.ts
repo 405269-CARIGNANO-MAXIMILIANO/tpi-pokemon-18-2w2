@@ -1,67 +1,62 @@
 import { ChangeDetectionStrategy, Component, EventEmitter, Input, Output } from '@angular/core';
 import { CommonModule } from '@angular/common';
-import type { CardView } from '../../models/game-state.model';
+import type { CardInfo } from '../../models/game-state.model';
+import { CARD_PLACEHOLDER } from '../../constants/assets';
 
-/**
- * The player's hand: clickable cards. Emits the chosen card.
- */
 @Component({
   selector: 'app-hand',
   standalone: true,
   imports: [CommonModule],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
-    <div class="hand">
-      <button
-        type="button"
-        class="hand-card"
-        [class]="'hand-card--' + (card.superType || '').toLowerCase()"
-        *ngFor="let card of cards; trackBy: trackById"
-        (click)="cardPicked.emit(card)">
-        <span class="hand-card-name">{{ card.name }}</span>
-        <span class="hand-card-type">{{ card.cardType || card.superType }}</span>
-      </button>
-      <span class="hand-empty" *ngIf="cards.length === 0">Empty hand</span>
+    <div class="flex gap-1 justify-center items-end pb-1">
+      <div *ngFor="let card of cards"
+           class="relative transition-all duration-200 cursor-pointer group"
+           [ngClass]="{ 'hover:-translate-y-2': canPlay, 'opacity-60': !canPlay }"
+           (click)="canPlay && onCardClick(card)">
+
+        <img class="w-14 h-20 rounded-lg object-contain border border-black/20 shadow-md
+                    group-hover:border-[#f8c52c] group-hover:shadow-[0_0_8px_rgba(248,197,44,0.6)]
+                    transition-all duration-200"
+             [src]="card.imageUrl"
+             [alt]="card.name"
+             (error)="onImgError($event)">
+
+        <!-- Card type badge -->
+        <span class="absolute -top-1 -right-1 font-['Press_Start_2P'] text-[5px] px-1 py-0.5 rounded text-white"
+              [ngClass]="getTypeBadgeClass(card.type)">
+          {{ card.type.charAt(0) }}
+        </span>
+
+      </div>
+
+      <!-- No cards -->
+      <div *ngIf="cards.length === 0"
+           class="font-['Press_Start_2P'] text-[7px] text-black/40 py-4">
+        No cards in hand
+      </div>
     </div>
-  `,
-  styles: [`
-    .hand {
-      display: flex;
-      flex-wrap: wrap;
-      gap: 8px;
-      align-items: flex-end;
-      min-height: 80px;
-    }
-    .hand-card {
-      width: 78px;
-      min-height: 70px;
-      border: 2px solid #2e2e33;
-      border-radius: 6px;
-      background: #fff;
-      padding: 6px;
-      display: flex;
-      flex-direction: column;
-      justify-content: space-between;
-      gap: 4px;
-      cursor: pointer;
-      text-align: left;
-      box-shadow: 2px 2px 1px 1px rgba(0, 0, 0, 0.25);
-      transition: transform 0.1s;
-    }
-    .hand-card:hover { transform: translateY(-6px); }
-    .hand-card-name { font-family: 'Press Start 2P', monospace; font-size: 7px; color: #2e2e33; line-height: 1.3; }
-    .hand-card-type { font-family: 'Inter', sans-serif; font-size: 9px; color: rgba(35, 35, 35, 0.6); }
-    .hand-card--pokemon { background: #eaf6ff; }
-    .hand-card--energy { background: #fff6e0; }
-    .hand-card--trainer { background: #f0e8ff; }
-    .hand-empty { font-family: 'Inter', sans-serif; font-size: 11px; color: rgba(255, 255, 255, 0.6); }
-  `]
+  `
 })
 export class HandComponent {
-  @Input() cards: CardView[] = [];
-  @Output() cardPicked = new EventEmitter<CardView>();
+  @Input() cards: CardInfo[] = [];
+  @Input() canPlay = false;
+  @Output() cardPlayed = new EventEmitter<{ cardId: string; targetId?: string }>();
 
-  trackById(_index: number, card: CardView): string {
-    return card.id;
+  onCardClick(card: CardInfo) {
+    this.cardPlayed.emit({ cardId: card.id });
+  }
+
+  getTypeBadgeClass(type: string): string {
+    const map: Record<string, string> = {
+      POKEMON: 'bg-[#4a90d5]',
+      ENERGY:  'bg-[#26a640]',
+      TRAINER: 'bg-[#8033cc]',
+    };
+    return map[type] ?? 'bg-gray-500';
+  }
+
+  onImgError(e: Event) {
+    (e.target as HTMLImageElement).src = CARD_PLACEHOLDER;
   }
 }
