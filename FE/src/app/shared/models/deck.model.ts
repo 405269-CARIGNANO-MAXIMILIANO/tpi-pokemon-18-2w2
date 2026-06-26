@@ -1,4 +1,5 @@
 import type { Card } from './card.model';
+import type { EnergyType } from './energy-type.model';
 
 export interface ValidationIssue {
   code: string;
@@ -15,6 +16,7 @@ export interface Deck {
   losses?: number;
   cardIds?: string[];
   cards?: DeckCard[];
+  energyTypes?: EnergyType[];
 }
 
 export interface DeckCard {

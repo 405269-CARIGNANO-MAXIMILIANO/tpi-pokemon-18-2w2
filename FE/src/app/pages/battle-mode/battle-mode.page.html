@@ -1,0 +1,120 @@
+<div class="battle-page">
+
+  <!-- HEADER -->
+  <div class="profile-banner">
+    <h1 class="battle-title">BATTLE</h1>
+  </div>
+
+  <!-- DECK BAR -->
+  <div class="deck-bar">
+    <div class="deck-info">
+      <span class="deck-label">SELECTED DECK</span>
+      <span class="deck-name">
+        {{ selectedDeck ? selectedDeck.name + ' — ' + selectedDeck.cardCount + ' cards' : 'No deck selected' }}
+      </span>
+    </div>
+    <button class="btn-change-deck" (click)="onChangeDeck()">
+      CHANGE DECK
+    </button>
+  </div>
+
+  <!-- BATTLE MODE -->
+  <p class="section-label">▶ BATTLE MODE</p>
+
+  <div class="modes-grid">
+
+    <!-- RANDOM BATTLE -->
+    <div class="mode-card mode-random"
+         [class.locked]="!isModeUnlocked('RANDOM')"
+         [class.selected]="isModeSelected('RANDOM')"
+         (click)="onSelectMode('RANDOM')">
+      <div class="mode-banner-top banner-green"></div>
+      <div class="mode-icon-bg icon-green"></div>
+      <h3 class="mode-title">RANDOM BATTLE</h3>
+      <p class="mode-desc" style="color: #26a640">
+        Here, you can choose your battle stance and enjoy battles with players all over the world.
+      </p>
+      <p class="mode-stance">Battle stance:</p>
+      <div class="mode-badge badge-green">
+        <span>Beginner</span>
+      </div>
+      <button class="btn-select"
+              [class.btn-selected]="isModeSelected('RANDOM')"
+              [disabled]="!isModeUnlocked('RANDOM')">
+        {{ isModeSelected('RANDOM') ? '▶ START' : 'SELECT' }}
+      </button>
+    </div>
+
+    <!-- RANKED MATCHES -->
+    <div class="mode-card mode-ranked"
+         [class.locked]="!isModeUnlocked('VERSUS')"
+         [class.selected]="isModeSelected('VERSUS')"
+         (click)="onSelectMode('VERSUS')">
+      <div class="mode-glow-wrapper"></div>
+      <div class="mode-banner-top banner-gold"></div>
+      <div class="mode-icon-bg icon-gold"></div>
+      <h3 class="mode-title">RANKED MATCHES</h3>
+      <p class="mode-desc" style="color: #f8c52c">
+        {{ isModeUnlocked('VERSUS') ? 'Compete and climb the rankings!' : 'Requires level ' + getRequiredLevel('VERSUS') }}
+      </p>
+      <div class="mode-badge badge-gold">
+        <span>ELO: {{ playerProgress?.elo ?? '—' }}</span>
+      </div>
+      <ng-container *ngIf="!isModeUnlocked('VERSUS')">
+        <div class="lock-overlay">
+          <span class="lock-text">Level {{ getRequiredLevel('VERSUS') }} required</span>
+        </div>
+      </ng-container>
+      <button class="btn-select"
+              [class.btn-selected]="isModeSelected('VERSUS')"
+              [disabled]="!isModeUnlocked('VERSUS')">
+        {{ isModeSelected('VERSUS') ? '▶ START' : 'SELECT' }}
+      </button>
+    </div>
+
+    <!-- SOLO -->
+    <div class="mode-card mode-solo"
+         [class.locked]="!isModeUnlocked('SOLO')"
+         [class.selected]="isModeSelected('SOLO')"
+         (click)="onSelectMode('SOLO')">
+      <div class="mode-banner-top banner-purple"></div>
+      <div class="mode-icon-bg icon-purple"></div>
+      <h3 class="mode-title">SOLO</h3>
+      <p class="mode-desc" style="color: #7f33cc">
+        You can play against the AI and practice your skills.
+        {{ isModeUnlocked('SOLO') ? 'Entertainment battle' : 'Requires level ' + getRequiredLevel('SOLO') }}
+      </p>
+      <div class="mode-badge badge-purple">
+        <ng-container *ngIf="!isModeUnlocked('SOLO')">
+          <span class="lock-text">Level {{ getRequiredLevel('SOLO') }} required</span>
+        </ng-container>
+      </div>
+      <button class="btn-select"
+              [class.btn-selected]="isModeSelected('SOLO')"
+              [disabled]="!isModeUnlocked('SOLO')">
+        {{ isModeSelected('SOLO') ? '▶ START' : 'SELECT' }}
+      </button>
+    </div>
+
+  </div>
+
+  <!-- TOP RANKED -->
+  <p class="section-label">▶ TOP RANKED</p>
+  <div class="ranked-grid">
+    <div class="rank-card" *ngFor="let player of topRanked">
+      <span class="rank-position">#{{ player.position }}</span>
+      <span class="rank-username">{{ player.username }}</span>
+      <span class="rank-elo">{{ player.elo }} ELO</span>
+    </div>
+    <p class="ranked-empty" *ngIf="topRanked.length === 0">No ranked players available.</p>
+  </div>
+
+  <!-- DECK SELECTION MODAL -->
+  <app-deck-selector
+    *ngIf="showDeckSelector"
+    [decks]="availableDecks"
+    (deckSelected)="onDeckSelected($event)"
+    (cancelled)="showDeckSelector = false">
+  </app-deck-selector>
+
+</div>

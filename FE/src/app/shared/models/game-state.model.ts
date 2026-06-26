@@ -1,67 +1,75 @@
-import type { Card } from './card.model';
-import type { EnergyType } from './energy-type.model';
+// Match state model — mirrors the DTO emitted by the backend
+// (GameStateResponseDto and its per-player views) on /user/queue/battle/{gameId}.
 
-export type GameStatus = 'WAITING' | 'ACTIVE' | 'FINISHED';
-export type GamePhase = 'SETUP' | 'DRAW' | 'MAIN' | 'ATTACK' | 'END';
+export type GameStatus = 'WAITING' | 'SETUP' | 'ACTIVE' | 'FINISHED' | 'ABANDONED';
 
-/** Un Pokémon en juego (activo o en banca), con su estado de combate. */
+/** Minimal public view of a card (CardViewDto). */
+export interface CardView {
+  id: string;
+  name: string;
+  superType: string;
+  cardType: string | null;
+}
+
+/** Pokémon in play, visible to both players (PokemonViewDto). */
 export interface PokemonInPlay {
   id: string;
-  card: Card;
-  currentHp: number;
+  name: string;
   maxHp: number;
-  attachedEnergies: EnergyType[];
-  statusConditions: string[];
+  currentHp: number;
+  damageCounters: number;
+  attachedEnergies: string[];
+  status: string;
+  stackableStatuses: string[];
 }
 
-/** Estado completo del jugador propio (información visible). */
+/** Own state: full hand visible (PlayerViewDto). */
 export interface PlayerState {
   playerId: string;
-  username: string;
   activePokemon: PokemonInPlay | null;
   bench: PokemonInPlay[];
-  hand: Card[];
+  hand: CardView[];
+  handCount: number;
   deckCount: number;
-  discardPile: Card[];
+  discardPile: CardView[];
   prizesRemaining: number;
+  points: number;
 }
 
-/** Estado del oponente (información parcialmente oculta). */
+/** Opponent state: the hand never arrives, only its count (OpponentViewDto). */
 export interface OpponentState {
   playerId: string;
-  username: string;
   activePokemon: PokemonInPlay | null;
   bench: PokemonInPlay[];
   handCount: number;
   deckCount: number;
-  discardPile: Card[];
+  discardPile: CardView[];
   prizesRemaining: number;
+  points: number;
 }
 
-/** Evento atómico que alimenta el log de la partida. */
+/** Game event attached to each update (GameEventDto). */
 export interface GameEvent {
   type: string;
   message: string;
-  actorId?: string;
-  timestamp?: number;
+  payload?: Record<string, unknown>;
 }
 
-/** Estado global del juego que el backend emite por WebSocket. */
+/** Global match state (GameStateResponseDto). */
 export interface GameState {
   gameId: string;
   gameStatus: GameStatus;
-  currentPhase: GamePhase;
+  currentPhase: string;
   currentPlayerId: string;
   turnNumber: number;
-
-  myPlayer: PlayerState;
-  opponent: OpponentState;
-
-  // Flags de acciones ya realizadas en el turno actual
-  energyAttachedThisTurn: boolean;
-  retreatedThisTurn: boolean;
-  supporterPlayedThisTurn: boolean;
-
+  myPlayer: PlayerState | null;
+  opponent: OpponentState | null;
+  winner: string | null;
   lastEvent?: GameEvent;
-  winner?: string | null;
+
+  // Flags for actions already taken this turn. The backend does not emit them yet;
+  // used (as optional) to enable/disable actions in the UI.
+  energyAttachedThisTurn?: boolean;
+  retreatedThisTurn?: boolean;
+  supporterPlayedThisTurn?: boolean;
 }

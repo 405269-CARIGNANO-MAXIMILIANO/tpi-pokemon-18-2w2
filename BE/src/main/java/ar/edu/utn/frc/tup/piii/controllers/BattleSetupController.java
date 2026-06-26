@@ -37,6 +37,14 @@ import java.util.UUID;
 @RequiredArgsConstructor
 public class BattleSetupController {
 
+    /**
+     * Fixed AI opponent used for solo battles. A matching row exists in the {@code players}
+     * table so the {@code games.player2_id} foreign key is satisfied. Versus matchmaking
+     * (PTCG-xx) will replace this with a real opponent once implemented.
+     */
+    private static final UUID AI_OPPONENT_ID =
+            UUID.fromString("00000000-0000-0000-0000-000000000001");
+
     private final FieldSetupService fieldSetupService;
     private final GameEngineService gameEngineService;
 
@@ -90,7 +98,7 @@ public class BattleSetupController {
         DeckEntity deck = fieldSetupService.selectDeckForBattle(
                 playerId, request.deckId(), true);
 
-        UUID opponentId = UUID.randomUUID();
+        UUID opponentId = AI_OPPONENT_ID;
         UUID gameId = gameEngineService.createNewGame(playerId, opponentId);
 
         BattleStartResponseDto body = new BattleStartResponseDto(
