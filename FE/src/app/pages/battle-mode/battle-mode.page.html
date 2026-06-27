@@ -117,4 +117,14 @@
     (cancelled)="showDeckSelector = false">
   </app-deck-selector>
 
+  <!-- MATCHMAKING OVERLAY -->
+  <div class="matchmaking-overlay" *ngIf="searching">
+    <div class="matchmaking-card">
+      <div class="matchmaking-spinner"></div>
+      <h3 class="matchmaking-title">Buscando oponente…</h3>
+      <p class="matchmaking-sub">Te emparejaremos con el próximo jugador disponible.</p>
+      <button class="matchmaking-cancel" (click)="cancelSearch()">CANCELAR</button>
+    </div>
+  </div>
+
 </div>

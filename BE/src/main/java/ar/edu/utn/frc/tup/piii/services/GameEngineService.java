@@ -67,6 +67,10 @@ public class GameEngineService {
     private final EventStoreService eventStore;
     private final StateSnapshotService snapshotService;
     private final GameRepository gameRepository;
+    private final LevelService levelService;
+
+    /** Experience awarded to the human winner when a battle finishes. */
+    private static final int WIN_BATTLE_XP = 150;
 
     /** In-memory registry of active game states (keyed by gameId). */
     private final Map<UUID, GameState> activeGames = new ConcurrentHashMap<>();
@@ -384,11 +388,33 @@ public class GameEngineService {
     private void persistGameOver(UUID gameId) {
         UUID winner = resolveWinner(gameId);
         gameRepository.findById(gameId).ifPresent(g -> {
+            boolean alreadyFinished = g.getGameState() == GameStatusEnum.FINISHED;
             g.setWinnerId(winner);
             g.setGameState(GameStatusEnum.FINISHED);
             gameRepository.save(g);
+            if (!alreadyFinished) {
+                awardVictoryExperience(winner);
+            }
         });
         log.info("Juego {} finalizado por GAME_OVER — ganador: {}", gameId, winner);
+    }
+
+    /**
+     * Grants experience to the human winner of a finished battle. No-op for a null winner or the
+     * fixed AI opponent (which has no progress row); failures to award are logged, never thrown,
+     * so a progress glitch can't break the game-over flow.
+     */
+    private void awardVictoryExperience(UUID winnerId) {
+        if (winnerId == null || GameBootstrapService.AI_OPPONENT_ID.equals(winnerId)) {
+            return;
+        }
+        try {
+            boolean leveledUp = levelService.addExperience(winnerId, WIN_BATTLE_XP);
+            log.info("Otorgados {} XP al ganador {}{}", WIN_BATTLE_XP, winnerId,
+                    leveledUp ? " (¡subió de nivel!)" : "");
+        } catch (RuntimeException ex) {
+            log.warn("No se pudo otorgar XP al ganador {}: {}", winnerId, ex.getMessage());
+        }
     }
 
     private UUID resolveWinner(UUID gameId) {
@@ -410,10 +436,65 @@ public class GameEngineService {
     }
 
     /**
+     * Surrender: the acting player abandons the match, handing the win to their opponent. Marks the
+     * game ABANDONED, records the opponent as winner (awarding their victory XP), and tears down the
+     * in-memory session. Idempotent — a no-op if the game is already over.
+     */
+    @Transactional
+    public void abandonGame(UUID gameId, UUID playerId) {
+        GameEntity entity = gameRepository.findById(gameId)
+                .orElseThrow(() -> new IllegalArgumentException("Juego no encontrado: " + gameId));
+
+        if (entity.getGameState() == GameStatusEnum.FINISHED
+                || entity.getGameState() == GameStatusEnum.ABANDONED) {
+            return; // already over
+        }
+        if (!playerId.equals(entity.getPlayer1Id()) && !playerId.equals(entity.getPlayer2Id())) {
+            throw new IllegalStateException("El jugador no pertenece a esta partida");
+        }
+
+        UUID winner = playerId.equals(entity.getPlayer1Id())
+                ? entity.getPlayer2Id()
+                : entity.getPlayer1Id();
+
+        entity.setWinnerId(winner);
+        entity.setGameState(GameStatusEnum.ABANDONED);
+        gameRepository.save(entity);
+
+        // Tear down the live session so the game stops accepting actions and frees the registry.
+        try {
+            if (activeGames.containsKey(gameId)) {
+                turnManager.transitionTo(gameId, TurnPhaseTypeEnum.GAME_OVER);
+            }
+        } catch (RuntimeException ex) {
+            log.debug("No se pudo transicionar a GAME_OVER al abandonar {}: {}", gameId, ex.getMessage());
+        }
+        turnManager.removeSession(gameId);
+        activeGames.remove(gameId);
+        currentTurnPlayer.remove(gameId);
+
+        awardVictoryExperience(winner);
+
+        eventStore.appendEvent(gameId, EventTypeEnum.VICTORY_DECLARED,
+                Map.of("winnerId", winner, "reason", "ABANDONED", "abandonedBy", playerId));
+        log.info("Juego {} abandonado por {} — ganador: {}", gameId, playerId, winner);
+    }
+
+    /**
      * Returns the live in-memory GameState for the given game.
      */
     public GameState getGameState(UUID gameId) {
         return requireGame(gameId);
+    }
+
+    /**
+     * True when the second player is the fixed AI opponent (solo vs IA); false for a PvP match.
+     * Used to decide whether a human action should be followed by the AI driver.
+     */
+    public boolean isSoloGame(UUID gameId) {
+        return gameRepository.findById(gameId)
+                .map(g -> GameBootstrapService.AI_OPPONENT_ID.equals(g.getPlayer2Id()))
+                .orElse(false);
     }
 
     /**
@@ -473,11 +554,17 @@ public class GameEngineService {
 
         result.ifPresent(victory -> {
             turnManager.transitionTo(gameId, TurnPhaseTypeEnum.GAME_OVER);
+            boolean alreadyFinished = gameRepository.findById(gameId)
+                    .map(g -> g.getGameState() == GameStatusEnum.FINISHED)
+                    .orElse(false);
             updatePersistedState(gameId, GameStatusEnum.FINISHED);
             gameRepository.findById(gameId).ifPresent(g -> {
                 g.setWinnerId(victory.getWinnerId());
                 gameRepository.save(g);
             });
+            if (!alreadyFinished) {
+                awardVictoryExperience(victory.getWinnerId());
+            }
             turnManager.removeSession(gameId);
             activeGames.remove(gameId);
             currentTurnPlayer.remove(gameId);

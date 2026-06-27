@@ -1,7 +1,9 @@
-import { ChangeDetectionStrategy, Component, inject, OnInit } from '@angular/core';
+import { ChangeDetectionStrategy, Component, inject, OnDestroy, OnInit } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { Router } from '@angular/router';
+import { interval, Subscription, switchMap } from 'rxjs';
 import { BattleModeService } from '../../core/services/battle-mode.service';
+import { MatchmakingService } from '../../core/services/matchmaking.service';
 import { DeckSelectorComponent } from '../../shared/components/deck-selector/deck-selector.component';
 import type { PlayerProgress } from '../../shared/models/player.model';
 import type { Deck } from '../../shared/models/deck.model';
@@ -16,8 +18,9 @@ import type { RankingEntry } from '../../shared/models/ranking.model';
   styleUrl: './battle-mode.page.scss',
   changeDetection: ChangeDetectionStrategy.OnPush
 })
-export class BattleModePage implements OnInit {
+export class BattleModePage implements OnInit, OnDestroy {
   private readonly battleModeService = inject(BattleModeService);
+  private readonly matchmaking = inject(MatchmakingService);
   private readonly router = inject(Router);
 
   playerProgress: PlayerProgress | null = null;
@@ -29,6 +32,11 @@ export class BattleModePage implements OnInit {
   selectedMode: BattleMode | null = null;
   /** true while the match is being created, to avoid double submissions. */
   starting = false;
+  /** true while queued in PvP matchmaking, waiting for an opponent. */
+  searching = false;
+
+  /** Polls matchmaking status while queued; cleared once matched or cancelled. */
+  private pollSub?: Subscription;
 
   topRanked: RankingEntry[] = [];
 
@@ -95,10 +103,69 @@ export class BattleModePage implements OnInit {
   }
 
   private startBattle(mode: BattleMode, deckId: string): void {
+    // SOLO plays against the AI; RANDOM and VERSUS look for a human opponent via matchmaking.
+    if (mode === 'SOLO') {
+      this.starting = true;
+      this.battleModeService.startBattle(deckId, mode).subscribe({
+        next: session => this.router.navigate(['/battle', session.gameId]),
+        error: () => { this.starting = false; }
+      });
+      return;
+    }
+    this.startMatchmaking(deckId);
+  }
+
+  /** Joins the PvP queue; navigates immediately if paired, otherwise polls until matched. */
+  private startMatchmaking(deckId: string): void {
     this.starting = true;
-    this.battleModeService.startBattle(deckId, mode).subscribe({
-      next: session => this.router.navigate(['/battle', session.gameId]),
+    this.matchmaking.join(deckId).subscribe({
+      next: res => {
+        this.starting = false;
+        if (res.status === 'MATCHED' && res.gameId) {
+          this.goToBattle(res.gameId);
+        } else {
+          this.searching = true;
+          this.pollForMatch();
+        }
+      },
       error: () => { this.starting = false; }
     });
+  }
+
+  private pollForMatch(): void {
+    this.pollSub = interval(2000)
+      .pipe(switchMap(() => this.matchmaking.getStatus()))
+      .subscribe(res => {
+        if (res.status === 'MATCHED' && res.gameId) {
+          this.goToBattle(res.gameId);
+        }
+      });
+  }
+
+  /** Leaves the matchmaking queue (user pressed cancel on the searching overlay). */
+  cancelSearch(): void {
+    this.stopPolling();
+    this.searching = false;
+    this.selectedMode = null;
+    this.matchmaking.cancel().subscribe();
+  }
+
+  private goToBattle(gameId: string): void {
+    this.stopPolling();
+    this.searching = false;
+    this.router.navigate(['/battle', gameId]);
+  }
+
+  private stopPolling(): void {
+    this.pollSub?.unsubscribe();
+    this.pollSub = undefined;
+  }
+
+  ngOnDestroy(): void {
+    // Leaving the screen while queued should take the player out of the queue.
+    if (this.searching) {
+      this.matchmaking.cancel().subscribe();
+    }
+    this.stopPolling();
   }
 }

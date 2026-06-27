@@ -258,6 +258,13 @@ export class BoardComponent {
     }
   }
 
+  /** Surrender: confirms, then hands the win to the opponent and ends the match. */
+  onAbandon(): void {
+    if (confirm('¿Seguro que querés abandonar la partida? El oponente ganará.')) {
+      this.actions.abandon();
+    }
+  }
+
   sendChatMessage(): void {
     // No chat channel on the backend yet — clear the input.
     this.chatMessage = '';
