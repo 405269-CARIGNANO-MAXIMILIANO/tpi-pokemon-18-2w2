@@ -16,7 +16,7 @@ import { PlayerService } from '../../core/services/player.service';
 import type { Card } from '../../shared/models/card.model';
 import type { Deck } from '../../shared/models/deck.model';
 import type { EnergyType } from '../../shared/models/energy-type.model';
-import type { PendingPack } from '../../shared/models/pack.model';
+import type { PackCard, PackHistoryEntry, PendingPack } from '../../shared/models/pack.model';
 import type { PlayerCard } from '../../shared/models/player.model';
 
 // ═══════════════════════════════════════════════════════════
@@ -88,6 +88,12 @@ export class LobbyPage {
     catchError(() => of(null)),
   );
 
+  private readonly packHistory$ = this.refresh.pipe(
+    switchMap(() => this.packService.getHistory().pipe(
+      catchError(() => of([] as PackHistoryEntry[])),
+    )),
+  );
+
   // ─── Signals ─────────────────────────────────────────────
 
   private readonly player = toSignal(this.player$, { initialValue: null });
@@ -96,6 +102,7 @@ export class LobbyPage {
   private readonly decks = toSignal(this.decks$, { initialValue: [] as Deck[] });
   private readonly pendingPacks = toSignal(this.pendingPacks$, { initialValue: [] as PendingPack[] });
   private readonly missions = toSignal(this.missions$, { initialValue: null });
+  private readonly packHistory = toSignal(this.packHistory$, { initialValue: [] as PackHistoryEntry[] });
 
   readonly credits = computed(() => this.player()?.credits ?? 0);
 
@@ -104,18 +111,25 @@ export class LobbyPage {
   readonly experience = computed(() => this.progress()?.experience ?? 0);
   readonly experienceToNext = computed(() => this.progress()?.experienceToNext ?? 0);
 
-  /** Most recently obtained cards (max 10), sorted by obtainedAt descending. */
-  readonly recentCards = computed<Card[]>(() =>
-    this.playerCards()
-      .filter(pc => pc.card !== null)
-      .sort((a, b) => {
-        const dateA = a.obtainedAt ? new Date(a.obtainedAt).getTime() : 0;
-        const dateB = b.obtainedAt ? new Date(b.obtainedAt).getTime() : 0;
-        return dateB - dateA;
-      })
-      .slice(0, 10)
-      .map(pc => ({ ...pc.card!, quantity: pc.quantity }) as Card),
-  );
+  /** Last 10 cards obtained from packs, newest pack first. */
+  readonly recentCards = computed<Card[]>(() => {
+    const cards: Card[] = [];
+    for (const entry of this.packHistory()) {
+      for (const pc of entry.cardsObtained) {
+        if (cards.length >= 10) break;
+        cards.push(this.packCardToCard(pc));
+      }
+      if (cards.length >= 10) break;
+    }
+    return cards;
+  });
+
+  /** IDs of cards from the most recently opened pack — shown with NEW badge. */
+  readonly newCardIds = computed<Set<string>>(() => {
+    const latest = this.packHistory()[0];
+    if (!latest) return new Set();
+    return new Set(latest.cardsObtained.map(c => c.id));
+  });
 
   /** Count of pending (non‑CLAIMED) missions across daily + weekly. */
   readonly pendingMissionsCount = computed(() => {
@@ -158,6 +172,22 @@ export class LobbyPage {
   });
 
   // ─── Helpers ─────────────────────────────────────────────
+
+  private packCardToCard(pc: PackCard): Card {
+    return {
+      id: pc.id,
+      name: pc.name,
+      supertype: pc.supertype,
+      subtypes: pc.subtypes,
+      hp: pc.hp,
+      types: pc.types,
+      rarity: pc.rarity,
+      imageUrl: pc.images?.small ?? null,
+      largeImageUrl: pc.images?.large ?? null,
+      evolvesFrom: null,
+      quantity: 1,
+    };
+  }
 
   /** Safely extract an EnergyType from a card's first type (or null). */
   cardEnergyType(card: Card): EnergyType | null {

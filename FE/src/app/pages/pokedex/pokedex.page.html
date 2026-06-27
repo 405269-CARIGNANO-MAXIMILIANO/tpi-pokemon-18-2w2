@@ -61,7 +61,12 @@
     } @else {
       <div class="grid grid-cols-3 md:grid-cols-7 gap-3">
         @for (card of pageCards; track card.id) {
-          <app-card-display [card]="card" />
+          <div class="relative">
+            <app-card-display [card]="card" />
+            @if (newCardIds.has(card.id)) {
+              <span class="absolute top-0 right-1 bg-[#e53e3e] text-white font-press-start text-[9px] px-1 py-0.5 border border-[#232323] pointer-events-none leading-none">NEW</span>
+            }
+          </div>
         }
       </div>
     }
