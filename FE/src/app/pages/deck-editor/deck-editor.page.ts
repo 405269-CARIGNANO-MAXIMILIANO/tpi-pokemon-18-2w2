@@ -32,6 +32,18 @@ const ENERGY_TYPE_TO_API: Partial<Record<EnergyType, string>> = {
   ELECTRIC: 'Lightning',
 };
 
+const ENERGY_ICONS: Record<EnergyType, string> = {
+  FIRE:      '/icons/energy/fire.svg',
+  WATER:     '/icons/energy/water.svg',
+  GRASS:     '/icons/energy/grass.svg',
+  ELECTRIC:  '/icons/energy/electric.svg',
+  PSYCHIC:   '/icons/energy/psychic.svg',
+  FIGHTING:  '/icons/energy/fighting.svg',
+  DARKNESS:  '/icons/energy/dark.svg',
+  METAL:     '/icons/energy/steel.svg',
+  COLORLESS: '/icons/energy/normal.svg',
+};
+
 interface DeckSlot { card: Card; count: number; }
 interface TypeBar { type: string; count: number; pct: number; }
 
@@ -160,8 +172,8 @@ export class DeckEditorPage implements OnInit, OnDestroy {
     this.cdr.markForCheck();
   }
 
-  selectEnergyType(type: EnergyType): void {
-    this.selectedEnergyType = this.selectedEnergyType === type ? null : type;
+  selectEnergyType(type: EnergyType | null): void {
+    this.selectedEnergyType = type;
     this.applyFilters();
     this.cdr.markForCheck();
   }
@@ -205,6 +217,10 @@ export class DeckEditorPage implements OnInit, OnDestroy {
     return Object.entries(map).map(([type, count]) => ({
       type, count, pct: total > 0 ? Math.round((count / total) * 100) : 0
     }));
+  }
+
+  typeIcon(type: EnergyType): string {
+    return ENERGY_ICONS[type];
   }
 
   typeColor(type: string): string {

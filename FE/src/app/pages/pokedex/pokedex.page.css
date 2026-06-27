@@ -1,16 +1,15 @@
 :host {
-  display: block;
+  display: flex;
+  flex-direction: column;
+  flex: 1;
+  min-height: 0;
+  overflow: hidden;
 }
 
-.pokedex-page {
-  padding: 1.5rem;
+.scrollbar-none {
+  scrollbar-width: none;
 }
 
-h1 {
-  margin: 0 0 0.5rem;
-}
-
-p {
-  margin: 0;
-  color: #4b5563;
+.scrollbar-none::-webkit-scrollbar {
+  display: none;
 }

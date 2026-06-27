@@ -98,15 +98,55 @@
       <div class="grid grid-cols-2 gap-3 mb-3">
         <!-- Rank banner -->
         <div class="border-2 border-[#232323] overflow-hidden shadow-[4px_3px_0px_#000000a3]">
-          <div class="relative flex items-center gap-3 px-4 py-4 overflow-hidden h-full" [style.background]="rankGradient(player.rankName)">
+          <div class="relative flex flex-col gap-3 px-4 py-4 overflow-hidden" [style.background]="rankGradient(player.rankName)">
             <div class="absolute inset-0 bg-gradient-to-r from-white/10 via-white/25 to-transparent pointer-events-none"></div>
             <img [src]="rankMascotUrl(player.rankName)"
-                 class="absolute right-0 bottom-0 translate-x-1/3 h-full w-auto opacity-60 pointer-events-none select-none"
+                 class="absolute right-0 bottom-0 translate-x-1/3 h-full w-auto opacity-40 pointer-events-none select-none"
                  alt="" />
-            <span class="relative text-4xl drop-shadow-[2px_2px_4px_rgba(0,0,0,0.4)]">{{ rankIcon(player.rankName) }}</span>
             <div class="relative">
               <p class="font-press-start text-white/70 text-[7px] tracking-widest mb-1">CURRENT RANK</p>
               <p class="font-press-start text-white text-sm drop-shadow-[1px_1px_2px_rgba(0,0,0,0.5)]">{{ player.rankName }}</p>
+            </div>
+            <!-- Badge case -->
+            <div class="relative flex items-end gap-4">
+              @for (badge of badges; track badge.name; let i = $index) {
+                <div class="flex flex-col items-center gap-1.5">
+
+                  <!-- Badge image with progressive fill -->
+                  <div class="relative w-11 h-11">
+
+                    @if (badgeState(i) === 'earned') {
+                      <img [src]="badge.url" [alt]="badge.name"
+                           class="w-full h-full object-contain"
+                           style="filter: drop-shadow(0 0 8px rgba(255,255,255,1))" />
+                    }
+
+                    @if (badgeState(i) === 'current') {
+                      <!-- Capa gris base -->
+                      <img [src]="badge.url" [alt]="badge.name"
+                           class="absolute inset-0 w-full h-full object-contain"
+                           style="filter: grayscale(1) opacity(0.25)" />
+                      <!-- Capa coloreada con clip-path que sube según xpPercent -->
+                      <img [src]="badge.url" [alt]="badge.name"
+                           class="absolute inset-0 w-full h-full object-contain transition-all duration-700"
+                           [style.clip-path]="'inset(' + (100 - rankEloPercent) + '% 0 0 0)'"
+                           style="filter: drop-shadow(0 0 6px rgba(255,255,255,0.8))" />
+                    }
+
+                    @if (badgeState(i) === 'locked') {
+                      <img [src]="badge.url" [alt]="badge.name"
+                           class="w-full h-full object-contain"
+                           style="filter: grayscale(1) opacity(0.2)" />
+                    }
+                  </div>
+
+                  <!-- Dot indicador -->
+                  <div class="w-2 h-2 rounded-full border border-white/60 transition-all duration-300"
+                       [style.background]="badgeState(i) === 'locked' ? 'transparent' : 'rgba(255,255,255,0.9)'">
+                  </div>
+
+                </div>
+              }
             </div>
           </div>
         </div>

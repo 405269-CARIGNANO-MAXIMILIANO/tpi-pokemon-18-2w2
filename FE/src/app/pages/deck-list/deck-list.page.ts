@@ -166,6 +166,21 @@ export class DeckListPage implements OnInit {
     this.cdr.markForCheck();
   }
 
+  typeIcon(type: string): string | null {
+    const icons: Record<string, string> = {
+      'FIRE':      '/icons/energy/fire.svg',
+      'WATER':     '/icons/energy/water.svg',
+      'GRASS':     '/icons/energy/grass.svg',
+      'ELECTRIC':  '/icons/energy/electric.svg',
+      'PSYCHIC':   '/icons/energy/psychic.svg',
+      'FIGHTING':  '/icons/energy/fighting.svg',
+      'DARKNESS':  '/icons/energy/dark.svg',
+      'METAL':     '/icons/energy/steel.svg',
+      'COLORLESS': '/icons/energy/normal.svg',
+    };
+    return icons[type] ?? null;
+  }
+
   typeColor(type: string): string {
     const colors: Record<string, string> = {
       'ELECTRIC': '#f5c518', 'FIRE': '#f97316', 'WATER': '#3b82f6',
