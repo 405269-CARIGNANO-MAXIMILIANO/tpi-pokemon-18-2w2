@@ -9,8 +9,8 @@ public record TradeResponse(
         UUID id,
         UUID offererId,
         UUID receiverId,
-        String offeredCardId,
-        String requestedCardId,
+        TradeCardDto offeredCard,
+        TradeCardDto requestedCard,
         TradeStatus status,
         LocalDateTime createdAt,
         LocalDateTime resolvedAt

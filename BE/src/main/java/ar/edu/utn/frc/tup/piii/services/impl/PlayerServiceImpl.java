@@ -5,6 +5,7 @@ import ar.edu.utn.frc.tup.piii.dtos.request.UpdatePlayerRequestDto;
 import ar.edu.utn.frc.tup.piii.dtos.response.PlayerCollectionCardDto;
 import ar.edu.utn.frc.tup.piii.dtos.response.PlayerProfileResponseDto;
 import ar.edu.utn.frc.tup.piii.dtos.response.PlayerProgressResponseDto;
+import ar.edu.utn.frc.tup.piii.dtos.response.PlayerSummaryDto;
 import ar.edu.utn.frc.tup.piii.entities.PlayerEntity;
 import ar.edu.utn.frc.tup.piii.exception.InsufficientCreditsException;
 import ar.edu.utn.frc.tup.piii.repositories.PlayerCollectionRepository;
@@ -48,6 +49,13 @@ public class PlayerServiceImpl implements PlayerService {
                 toRankName(player.getElo()),
                 player.getCredits()
         );
+    }
+
+    @Override
+    public PlayerSummaryDto getPlayerById(UUID id) {
+        PlayerEntity player = playerRepository.findById(id)
+                .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Player not found with id=" + id));
+        return new PlayerSummaryDto(player.getId(), player.getUsername());
     }
 
     @Override

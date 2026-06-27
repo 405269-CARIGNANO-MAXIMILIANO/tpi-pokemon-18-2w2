@@ -8,6 +8,7 @@ import ar.edu.utn.frc.tup.piii.dtos.response.MissionResponseDto;
 import ar.edu.utn.frc.tup.piii.dtos.response.PlayerCollectionCardDto;
 import ar.edu.utn.frc.tup.piii.dtos.response.PlayerProfileResponseDto;
 import ar.edu.utn.frc.tup.piii.dtos.response.PlayerProgressResponseDto;
+import ar.edu.utn.frc.tup.piii.dtos.response.PlayerSummaryDto;
 import ar.edu.utn.frc.tup.piii.services.MissionService;
 import ar.edu.utn.frc.tup.piii.services.PlayerService;
 import io.swagger.v3.oas.annotations.Operation;
@@ -36,6 +37,12 @@ public class PlayerController {
 
     private final PlayerService playerService;
     private final MissionService missionService;
+
+    @Operation(summary = "Get player id and username by id")
+    @GetMapping("/{id}")
+    public ResponseEntity<ApiResponse<PlayerSummaryDto>> getPlayerById(@PathVariable UUID id) {
+        return ResponseEntity.ok(ApiResponse.of(playerService.getPlayerById(id)));
+    }
 
     @Operation(summary = "Get authenticated player profile")
     @GetMapping("/me")

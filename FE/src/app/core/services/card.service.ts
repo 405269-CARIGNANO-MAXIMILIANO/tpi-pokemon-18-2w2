@@ -29,6 +29,16 @@ interface ApiResponse<T> { data: T; }
 export class CardService {
   private readonly http = inject(HttpClient);
 
+  getCardById(id: string): Observable<Card> {
+    return this.http.get<ApiResponse<BackendCard>>(API_ROUTES.card(id)).pipe(
+      map(res => ({
+        ...res.data,
+        imageUrl: res.data.images?.small ?? null,
+        largeImageUrl: res.data.images?.large ?? null,
+      }))
+    );
+  }
+
   getCards(filters?: CardFilters): Observable<Card[]> {
     let params = new HttpParams();
     if (filters?.search) params = params.set('name', filters.search);
