@@ -9,7 +9,6 @@ import ar.edu.utn.frc.tup.piii.entities.DeckEntity;
 import ar.edu.utn.frc.tup.piii.exception.CardNotFoundException;
 import ar.edu.utn.frc.tup.piii.exception.DeckNameAlreadyExistsException;
 import ar.edu.utn.frc.tup.piii.exception.DeckNotFoundException;
-import ar.edu.utn.frc.tup.piii.exception.InvalidDeckException;
 import ar.edu.utn.frc.tup.piii.exception.MaxDecksReachedException;
 import ar.edu.utn.frc.tup.piii.repositories.DeckRepository;
 import ar.edu.utn.frc.tup.piii.services.CardCacheService;
@@ -102,24 +101,21 @@ public class DeckServiceImpl implements DeckService {
             throw new MaxDecksReachedException();
         }
 
-        String normalizedName = request.getName().trim().toUpperCase();
-        if (deckRepository.existsByPlayerIdAndNameIgnoreCase(playerId, normalizedName)) {
-            throw new DeckNameAlreadyExistsException(request.getName().trim());
+        String trimmedName = request.getName().trim();
+        if (deckRepository.existsByPlayerIdAndNameIgnoreCase(playerId, trimmedName)) {
+            throw new DeckNameAlreadyExistsException(trimmedName);
         }
 
         List<CardResponseDto> cards = resolveCards(request.getCardIds());
         DeckValidationResult validation = deckValidator.isValidDeck(cards);
-        if (!validation.isValid()) {
-            throw new InvalidDeckException(validation.getIssues());
-        }
 
         DeckEntity entity = DeckEntity.builder()
                 .playerId(playerId)
-                .name(request.getName().trim())
+                .name(trimmedName)
                 .cards(request.getCardIds())
                 .cardCount(cards.size())
                 .energyTypeCount(countEnergyTypes(cards))
-                .isValid(true)
+                .isValid(validation.isValid())
                 .build();
 
         DeckEntity saved = deckRepository.save(entity);
@@ -145,23 +141,20 @@ public class DeckServiceImpl implements DeckService {
     public DeckResponseDto updateDeck(UUID deckId, UUID playerId, UpdateDeckRequestDto request) {
         DeckEntity entity = findOwnedDeck(deckId, playerId);
 
-        String normalizedName = request.getName().trim().toUpperCase();
-        boolean nameChanged = !entity.getName().trim().toUpperCase().equals(normalizedName);
-        if (nameChanged && deckRepository.existsByPlayerIdAndNameIgnoreCase(playerId, normalizedName)) {
-            throw new DeckNameAlreadyExistsException(request.getName().trim());
+        String trimmedName = request.getName().trim();
+        boolean nameChanged = !entity.getName().trim().equalsIgnoreCase(trimmedName);
+        if (nameChanged && deckRepository.existsByPlayerIdAndNameIgnoreCase(playerId, trimmedName)) {
+            throw new DeckNameAlreadyExistsException(trimmedName);
         }
 
         List<CardResponseDto> cards = resolveCards(request.getCardIds());
         DeckValidationResult validation = deckValidator.isValidDeck(cards);
-        if (!validation.isValid()) {
-            throw new InvalidDeckException(validation.getIssues());
-        }
 
-        entity.setName(request.getName().trim());
+        entity.setName(trimmedName);
         entity.setCards(request.getCardIds());
         entity.setCardCount(cards.size());
         entity.setEnergyTypeCount(countEnergyTypes(cards));
-        entity.setValid(true);
+        entity.setValid(validation.isValid());
 
         DeckEntity saved = deckRepository.save(entity);
         log.info("Deck updated: id={} player={}", saved.getId(), playerId);
