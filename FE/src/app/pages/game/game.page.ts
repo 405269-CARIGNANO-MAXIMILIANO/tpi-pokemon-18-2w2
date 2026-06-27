@@ -37,6 +37,10 @@ export class GamePage implements OnInit, OnDestroy {
   gameId!: string;
   private myPlayerId: string | null = null;
   private hasConnectedOnce = false;
+  /** The intro doubles as a loading screen: it stays until BOTH the animation has finished
+   *  and the first game state has arrived (the battlefield is ready). */
+  private introAnimationDone = false;
+  private stateReady = false;
 
   ngOnInit(): void {
     this.gameId = this.route.snapshot.params['id'];
@@ -53,7 +57,12 @@ export class GamePage implements OnInit, OnDestroy {
         this.gs.setMyPlayerId(this.myPlayerId);
       }
       this.actions.handleIncomingState(state, this.myPlayerId ?? '');
-      console.log('GameState received:', state);
+
+      // First state received → the battlefield is ready; let the intro finish.
+      if (!this.stateReady) {
+        this.stateReady = true;
+        this.maybeFinishIntro();
+      }
     });
 
     // Disconnection / reconnection notifications.
@@ -81,6 +90,15 @@ export class GamePage implements OnInit, OnDestroy {
   }
 
   onIntroComplete(): void {
-    setTimeout(() => { this.showIntro = false; }, 500);
+    this.introAnimationDone = true;
+    this.maybeFinishIntro();
+  }
+
+  /** Hides the intro only once the animation finished AND the first state has arrived. */
+  private maybeFinishIntro(): void {
+    if (this.introAnimationDone && this.stateReady) {
+      // small delay so the overlay fade-out completes before the board appears
+      setTimeout(() => { this.showIntro = false; }, 300);
+    }
   }
 }

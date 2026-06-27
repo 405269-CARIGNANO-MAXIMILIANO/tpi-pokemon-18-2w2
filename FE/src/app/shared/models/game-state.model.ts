@@ -10,6 +10,8 @@ export interface CardInfo {
   name: string;
   imageUrl: string;
   type: string;
+  /** Pokémon stage (BASIC / STAGE_1 / STAGE_2); null for energy/trainers. */
+  subtype?: string | null;
 }
 
 /** An attack option shown in the attack selector. */

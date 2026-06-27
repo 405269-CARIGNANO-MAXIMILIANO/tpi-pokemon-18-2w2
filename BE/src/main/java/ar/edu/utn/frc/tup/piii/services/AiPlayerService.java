@@ -33,7 +33,19 @@ public class AiPlayerService {
 
     /** If it is currently the AI opponent's turn, play it through to completion. */
     public void playAiTurnIfNeeded(UUID gameId) {
+        // The AI cannot choose interactively: if its Active was knocked out, promote the first
+        // Bench Pokémon before playing.
+        autoPromoteAi(gameId);
         advanceTurn(gameId, GameBootstrapService.AI_OPPONENT_ID, true, null);
+    }
+
+    /** Promotes the AI's first Bench Pokémon when its Active slot is empty (no-op otherwise). */
+    private void autoPromoteAi(UUID gameId) {
+        try {
+            gameEngineService.promoteActive(gameId, GameBootstrapService.AI_OPPONENT_ID, null);
+        } catch (RuntimeException ex) {
+            log.debug("AI auto-promote skipped: {}", ex.getMessage());
+        }
     }
 
     /**

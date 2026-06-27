@@ -145,6 +145,31 @@ public class FieldSetupService {
     }
 
     /**
+     * Grants the bonus cards a player draws because the OPPONENT had to mulligan: one extra card
+     * per opponent mulligan (official rule). Drawn from the player's own deck.
+     *
+     * @param gameId               game id for audit logging
+     * @param player               the player receiving the bonus cards
+     * @param opponentMulliganCount how many mulligans the opponent performed
+     * @return the number of bonus cards actually drawn
+     */
+    public int applyMulliganBonus(UUID gameId, PlayerGameState player, int opponentMulliganCount) {
+        int drawn = 0;
+        for (int i = 0; i < opponentMulliganCount; i++) {
+            if (player.drawOneCard() != null) {
+                drawn++;
+            }
+        }
+        if (drawn > 0) {
+            eventStore.appendEvent(gameId, EventTypeEnum.CARD_DRAWN,
+                    new MulliganBonusPayload(player.getPlayerId(), opponentMulliganCount, drawn));
+            log.info("Jugador {} robó {} carta(s) bonus por {} mulligan(s) del oponente",
+                    player.getPlayerId(), drawn, opponentMulliganCount);
+        }
+        return drawn;
+    }
+
+    /**
      * Takes the first 6 cards off the shuffled deck and places them face-down as prize cards.
      * Must be called after setupStartingHand and placeInitialPokemon.
      */
@@ -256,4 +281,6 @@ public class FieldSetupService {
     }
 
     private record CoinTossPayload(String result, UUID firstPlayerId) {}
+
+    private record MulliganBonusPayload(UUID playerId, int opponentMulligans, int bonusDrawn) {}
 }

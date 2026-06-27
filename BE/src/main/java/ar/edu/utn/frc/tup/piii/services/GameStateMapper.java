@@ -132,12 +132,16 @@ public class GameStateMapper {
     }
 
     private CardViewDto toCardView(Card card) {
+        String subtype = card instanceof PokemonCard pokemon && pokemon.getSubtype() != null
+                ? pokemon.getSubtype().name()
+                : null;
         return new CardViewDto(
                 card.getId(),
                 card.getName(),
                 card.getSuperType().name(),
                 card.getCardType() == null ? null : card.getCardType().name(),
-                imageUrlOf(card.getId())
+                imageUrlOf(card.getId()),
+                subtype
         );
     }
 
