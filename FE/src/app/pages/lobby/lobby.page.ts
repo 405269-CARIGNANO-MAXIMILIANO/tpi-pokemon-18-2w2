@@ -1,13 +1,14 @@
-import { ChangeDetectionStrategy, Component, computed, inject } from '@angular/core';
-import { Router } from '@angular/router';
-import { toSignal } from '@angular/core/rxjs-interop';
-import { catchError, of } from 'rxjs';
+import { ChangeDetectionStrategy, Component, computed, inject, DestroyRef } from '@angular/core';
+import { Router, NavigationEnd } from '@angular/router';
+import { toSignal, takeUntilDestroyed } from '@angular/core/rxjs-interop';
+import { BehaviorSubject, catchError, filter, of, switchMap } from 'rxjs';
 
 // ─── Shared components ─────────────────────────────────────
 import { CardDisplayComponent } from '../../shared/components/card-display/card-display.component';
 
 // ─── Services ──────────────────────────────────────────────
 import { DeckService } from '../../core/services/deck.service';
+import { MissionService } from '../../core/services/mission.service';
 import { PackService } from '../../core/services/pack.service';
 import { PlayerService } from '../../core/services/player.service';
 
@@ -46,9 +47,14 @@ export interface QuickAction {
 })
 export class LobbyPage {
   private readonly router = inject(Router);
+  private readonly destroyRef = inject(DestroyRef);
   private readonly playerService = inject(PlayerService);
   private readonly deckService = inject(DeckService);
+  private readonly missionService = inject(MissionService);
   private readonly packService = inject(PackService);
+
+  /** Trigger to re‑fetch data (e.g. after opening a pack). */
+  private readonly refresh = new BehaviorSubject<void>(undefined);
 
   // ─── API observables (with error fallback) ────────────────
 
@@ -56,12 +62,18 @@ export class LobbyPage {
     catchError(() => of(null)),
   );
 
-  private readonly progress$ = this.playerService.getProgress().pipe(
-    catchError(() => of(null)),
+  /** Progress refreshes on every navigation to /lobby. */
+  private readonly progress$ = this.refresh.pipe(
+    switchMap(() => this.playerService.getProgress().pipe(
+      catchError(() => of(null)),
+    )),
   );
 
-  private readonly playerCards$ = this.playerService.getMyCards().pipe(
-    catchError(() => of([] as PlayerCard[])),
+  /** My cards refresh on every navigation to /lobby. */
+  private readonly playerCards$ = this.refresh.pipe(
+    switchMap(() => this.playerService.getMyCards().pipe(
+      catchError(() => of([] as PlayerCard[])),
+    )),
   );
 
   private readonly decks$ = this.deckService.getDecks().pipe(
@@ -72,6 +84,10 @@ export class LobbyPage {
     catchError(() => of([] as PendingPack[])),
   );
 
+  private readonly missions$ = this.missionService.getOverview().pipe(
+    catchError(() => of(null)),
+  );
+
   // ─── Signals ─────────────────────────────────────────────
 
   private readonly player = toSignal(this.player$, { initialValue: null });
@@ -79,6 +95,9 @@ export class LobbyPage {
   private readonly playerCards = toSignal(this.playerCards$, { initialValue: [] as PlayerCard[] });
   private readonly decks = toSignal(this.decks$, { initialValue: [] as Deck[] });
   private readonly pendingPacks = toSignal(this.pendingPacks$, { initialValue: [] as PendingPack[] });
+  private readonly missions = toSignal(this.missions$, { initialValue: null });
+
+  readonly credits = computed(() => this.player()?.credits ?? 0);
 
   readonly username = computed(() => this.player()?.username ?? '---');
   readonly level = computed(() => this.progress()?.level ?? 0);
@@ -98,16 +117,36 @@ export class LobbyPage {
       .map(pc => ({ ...pc.card!, quantity: pc.quantity }) as Card),
   );
 
+  /** Count of pending (non‑CLAIMED) missions across daily + weekly. */
+  readonly pendingMissionsCount = computed(() => {
+    const overview = this.missions();
+    if (!overview) return 0;
+    const all = [...overview.daily, ...overview.weekly];
+    return all.filter(m => m.status !== 'CLAIMED').length;
+  });
+
   /** Quick-action navigation tiles — POKEDEX subtitle is dynamically computed. */
   readonly quickActions = computed<QuickAction[]>(() => [
-    { title: 'PLAY',     subtitle: 'Find match',                  route: '/battle-mode' },
-    { title: 'MY DECKS', subtitle: `${this.decks().length} active deck${this.decks().length === 1 ? '' : 's'}`, route: '/decks' },
-    { title: 'POKEDEX',  subtitle: `${this.playerCards().length} cards`, route: '/pokedex' },
-    { title: 'PACKS',    subtitle: `${this.pendingPacks().length} pack${this.pendingPacks().length === 1 ? '' : 's'} available`, route: '/packs' },
+    { title: 'PLAY',      subtitle: 'Find match',                            route: '/battle-mode' },
+    { title: 'MY DECKS',  subtitle: `${this.decks().length} active deck${this.decks().length === 1 ? '' : 's'}`,    route: '/decks' },
+    { title: 'MY PROFILE',subtitle: 'View your profile',                     route: '/player' },
+    { title: 'POKEDEX',   subtitle: `${this.playerCards().length} cards`,     route: '/pokedex' },
+    { title: 'MISSIONS',  subtitle: `${this.pendingMissionsCount()} pending mission${this.pendingMissionsCount() === 1 ? '' : 's'}`, route: '/missions' },
+    { title: 'PACKS',     subtitle: `${this.pendingPacks().length} pack${this.pendingPacks().length === 1 ? '' : 's'} available`,      route: '/packs' },
   ]);
 
   /** Whether core player data is still being fetched. */
   readonly loading = computed(() => this.player() === null || this.progress() === null);
+
+  constructor() {
+    /* Re‑fetch data on every navigation to the lobby — catches
+       changes made from other pages (opening packs, etc.). */
+    this.router.events.pipe(
+      filter((e): e is NavigationEnd => e instanceof NavigationEnd),
+      filter(e => e.urlAfterRedirects.endsWith('/lobby')),
+      takeUntilDestroyed(this.destroyRef),
+    ).subscribe(() => this.refresh.next());
+  }
 
   // ─── Derived ─────────────────────────────────────────────
 
