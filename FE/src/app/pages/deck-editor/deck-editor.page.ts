@@ -104,7 +104,6 @@ export class DeckEditorPage implements OnInit, OnDestroy {
       });
     }
 
-    this.search$.next('');
   }
 
   ngOnDestroy(): void { this.subs.unsubscribe(); }
@@ -154,6 +153,60 @@ export class DeckEditorPage implements OnInit, OnDestroy {
 
   get deckSlots(): DeckSlot[] {
     return Array.from(this.deckCards.values());
+  }
+
+  // ── Validation counters (visual only, backend is source of truth) ─────────
+
+  get validCardCount(): boolean { return this.cardCount === 60; }
+
+  get validCopies(): boolean {
+    for (const slot of this.deckCards.values()) {
+      if (this.isBasicEnergy(slot.card)) continue;
+      if (slot.count > 4) return false;
+    }
+    return true;
+  }
+
+  get validEnergyTypes(): boolean {
+    const types = new Set<string>();
+    for (const { card } of this.deckCards.values()) {
+      if (card.supertype?.toLowerCase() === 'energy' && card.types) {
+        card.types.forEach(t => types.add(t.toLowerCase()));
+      }
+    }
+    return types.size <= 3;
+  }
+
+  get energyTypeCount(): number {
+    const types = new Set<string>();
+    for (const { card } of this.deckCards.values()) {
+      if (card.supertype?.toLowerCase() === 'energy' && card.types) {
+        card.types.forEach(t => types.add(t.toLowerCase()));
+      }
+    }
+    return types.size;
+  }
+
+  get validHasBasicPokemon(): boolean {
+    for (const { card } of this.deckCards.values()) {
+      if (card.supertype?.toLowerCase() === 'pokémon' &&
+          card.subtypes?.some(s => s.toLowerCase() === 'basic')) return true;
+    }
+    return false;
+  }
+
+  get aceSpecCount(): number {
+    let count = 0;
+    for (const { card, count: copies } of this.deckCards.values()) {
+      if (card.rarity?.toLowerCase() === 'ace spec') count += copies;
+    }
+    return count;
+  }
+
+  get validAceSpec(): boolean { return this.aceSpecCount <= 1; }
+
+  private isBasicEnergy(card: Card): boolean {
+    return card.subtypes?.some(s => s.toLowerCase() === 'basic energy') ?? false;
   }
 
   get typeDistribution(): TypeBar[] {

@@ -79,6 +79,46 @@
         <p class="font-press-start text-[7px] text-gray-500 mt-1">{{ cardCount }} cards</p>
       </div>
 
+      <!-- Validation counters -->
+      <div class="p-3 border-b-2 border-[#232323] flex-shrink-0">
+        <p class="font-press-start text-[6px] text-gray-400 tracking-widest mb-2">RULES:</p>
+
+        <div class="flex items-center justify-between mb-1">
+          <span class="font-press-start text-[6px] text-[#232323]">Total cards</span>
+          <span class="font-press-start text-[7px] font-bold" [style.color]="validCardCount ? '#16a34a' : '#dc2626'">
+            {{ cardCount }}/60
+          </span>
+        </div>
+
+        <div class="flex items-center justify-between mb-1">
+          <span class="font-press-start text-[6px] text-[#232323]">Max 4 copies</span>
+          <span class="font-press-start text-[7px] font-bold" [style.color]="validCopies ? '#16a34a' : '#dc2626'">
+            {{ validCopies ? 'OK' : 'EXCEEDED' }}
+          </span>
+        </div>
+
+        <div class="flex items-center justify-between mb-1">
+          <span class="font-press-start text-[6px] text-[#232323]">Energy types</span>
+          <span class="font-press-start text-[7px] font-bold" [style.color]="validEnergyTypes ? '#16a34a' : '#dc2626'">
+            {{ energyTypeCount }}/3
+          </span>
+        </div>
+
+        <div class="flex items-center justify-between mb-1">
+          <span class="font-press-start text-[6px] text-[#232323]">Basic Pokémon</span>
+          <span class="font-press-start text-[7px] font-bold" [style.color]="validHasBasicPokemon ? '#16a34a' : '#dc2626'">
+            {{ validHasBasicPokemon ? 'OK' : 'MISSING' }}
+          </span>
+        </div>
+
+        <div class="flex items-center justify-between">
+          <span class="font-press-start text-[6px] text-[#232323]">ACE SPEC</span>
+          <span class="font-press-start text-[7px] font-bold" [style.color]="validAceSpec ? '#16a34a' : '#dc2626'">
+            {{ aceSpecCount }}/1
+          </span>
+        </div>
+      </div>
+
       <!-- Distribution -->
       @if (typeDistribution.length > 0) {
         <div class="p-3 border-b border-[#e5d9a0] flex-shrink-0">
