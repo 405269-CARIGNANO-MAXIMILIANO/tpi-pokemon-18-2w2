@@ -304,7 +304,7 @@ export class TradesPage implements OnInit, OnDestroy {
             this.showTradeSuccess = false;
             this.cdr.markForCheck();
             this.loadData();
-          }, 4200);
+          }, 5200);
         }
       },
       error: (err) => this.handleActionError(err)

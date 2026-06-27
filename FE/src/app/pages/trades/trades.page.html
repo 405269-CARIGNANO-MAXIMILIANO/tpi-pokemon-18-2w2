@@ -274,6 +274,21 @@
 <!-- Trade success animation overlay -->
 @if (showTradeSuccess) {
   <div class="trade-success-overlay">
+    <!-- Fondo de brillos -->
+    <div class="trade-bg-sparkles" aria-hidden="true">
+      <span class="tbs s1"></span>
+      <span class="tbs s2"></span>
+      <span class="tbs s3"></span>
+      <span class="tbs s4"></span>
+      <span class="tbs s5"></span>
+      <span class="tbs s6"></span>
+      <span class="tbs s7"></span>
+      <span class="tbs s8"></span>
+      <span class="tbs s9"></span>
+      <span class="tbs s10"></span>
+      <span class="tbs s11"></span>
+      <span class="tbs s12"></span>
+    </div>
     <div class="trade-flash"></div>
     <div class="trade-cards-row">
       <span class="trade-sparkle s1">✦</span>
@@ -282,6 +297,12 @@
       <span class="trade-sparkle s4">★</span>
       <!-- Card the accepter gives — flies left → right -->
       <div class="trade-card-give">
+        <span class="cs d1" aria-hidden="true"></span>
+        <span class="cs d2" aria-hidden="true"></span>
+        <span class="cs d3" aria-hidden="true"></span>
+        <span class="cs d4" aria-hidden="true"></span>
+        <span class="cs d5" aria-hidden="true"></span>
+        <span class="cs d6" aria-hidden="true"></span>
         @if (tradeSuccessGive?.imageUrl) {
           <img [src]="tradeSuccessGive!.imageUrl!" [alt]="tradeSuccessGive?.name ?? ''"
                class="h-44 w-auto object-contain drop-shadow-2xl" />
@@ -290,6 +311,12 @@
       </div>
       <!-- Card the accepter gets — flies right → left -->
       <div class="trade-card-get">
+        <span class="cs d1" aria-hidden="true"></span>
+        <span class="cs d2" aria-hidden="true"></span>
+        <span class="cs d3" aria-hidden="true"></span>
+        <span class="cs d4" aria-hidden="true"></span>
+        <span class="cs d5" aria-hidden="true"></span>
+        <span class="cs d6" aria-hidden="true"></span>
         @if (tradeSuccessGet?.imageUrl) {
           <img [src]="tradeSuccessGet!.imageUrl!" [alt]="tradeSuccessGet?.name ?? ''"
                class="h-44 w-auto object-contain drop-shadow-2xl" />
