@@ -53,7 +53,8 @@
   align-items: center;
   gap: 10px;
   background: #ffffff;
-  border-radius: 8px;
+  border: 2px solid #232323;
+  box-shadow: 4px 3px 0px #000000a3;
   padding: 7px 14px;
 }
 
@@ -76,20 +77,19 @@
   font-size: 0.5rem;
   font-weight: 700;
   color: #ffffff;
-  background-color: #4A90D5;
-  border: none;
-  border-radius: 20px;
+  background-color: #232323;
+  border: 2px solid #232323;
   padding: 4px 12px;
   cursor: pointer;
   white-space: nowrap;
-  transition: background-color 0.2s ease;
 
   &:hover {
-    background-color: #3A7EC4;
+    background-color: #00e3b4;
+    color: #232323;
   }
 
   &:active {
-    background-color: #2E6BA8;
+    background-color: #00b89a;
   }
 }
 
@@ -112,8 +112,8 @@
 
 .level-card {
   background: #ffffff;
-  border: 1.5px solid #232323;
-  border-radius: 8px;
+  border: 2px solid #232323;
+  box-shadow: 4px 3px 0px #000000a3;
   padding: 16px 20px;
   flex-shrink: 0;
 }
@@ -143,7 +143,6 @@
   height: 14px;
   background: #FFF1BE;
   border: 2px solid #232323;
-  border-radius: 8px;
   overflow: hidden;
   margin-bottom: 6px;
 }
@@ -151,7 +150,6 @@
 .level-progress-fill {
   height: 100%;
   background: #00E3B4;
-  border-radius: 6px;
   transition: width 0.4s ease;
 }
 
@@ -196,24 +194,23 @@
   align-items: center;
   justify-content: space-between;
   background: #ffffff;
-  border: none;
-  border-radius: 4px;
+  border: 2px solid #232323;
+  box-shadow: 4px 3px 0px #000000a3;
   padding: 20px 22px;
-  box-shadow: 0 2px 6px rgba(0, 0, 0, 0.08);
   cursor: pointer;
   font-family: inherit;
   text-align: left;
   width: 100%;
-  transition: box-shadow 0.2s ease, transform 0.2s ease;
+  transition: box-shadow 0.1s ease, transform 0.1s ease;
 
   &:hover {
-    box-shadow: 0 4px 12px rgba(0, 0, 0, 0.12);
-    transform: translateY(-1px);
+    box-shadow: 2px 1px 0px #000000a3;
+    transform: translate(2px, 2px);
   }
 
   &:active {
-    transform: translateY(0);
-    box-shadow: 0 1px 3px rgba(0, 0, 0, 0.08);
+    box-shadow: none;
+    transform: translate(4px, 3px);
   }
 }
 
