@@ -1,12 +1,22 @@
-import { ChangeDetectionStrategy, Component, inject, signal, computed } from '@angular/core';
+import { ChangeDetectionStrategy, Component, computed, inject } from '@angular/core';
 import { Router } from '@angular/router';
+import { toSignal } from '@angular/core/rxjs-interop';
+import { catchError, of } from 'rxjs';
 
 // ─── Shared components ─────────────────────────────────────
 import { CardDisplayComponent } from '../../shared/components/card-display/card-display.component';
 
+// ─── Services ──────────────────────────────────────────────
+import { DeckService } from '../../core/services/deck.service';
+import { PackService } from '../../core/services/pack.service';
+import { PlayerService } from '../../core/services/player.service';
+
 // ─── Domain models ─────────────────────────────────────────
 import type { Card } from '../../shared/models/card.model';
+import type { Deck } from '../../shared/models/deck.model';
 import type { EnergyType } from '../../shared/models/energy-type.model';
+import type { PendingPack } from '../../shared/models/pack.model';
+import type { PlayerCard } from '../../shared/models/player.model';
 
 // ═══════════════════════════════════════════════════════════
 //  INTERFACES
@@ -18,38 +28,6 @@ export interface QuickAction {
   subtitle: string;
   route: string;
 }
-
-// ═══════════════════════════════════════════════════════════
-//  MOCK DATA  (visual placeholder — replace with real services)
-// ═══════════════════════════════════════════════════════════
-
-const MOCK_USER = {
-  username: 'Ash',
-  level: 12,
-  experience: 2740,
-  experienceToNext: 4000,
-};
-
-const MOCK_RECENT_CARDS: Card[] = [
-  {
-    id: 'c1', name: 'Charizard', supertype: 'Pokémon',
-    subtypes: ['Stage 2'], hp: '150', types: ['Fire'],
-    rarity: 'Rare Holo', imageUrl: null, largeImageUrl: null,
-    evolvesFrom: 'Charmeleon',
-  },
-  {
-    id: 'c2', name: 'Blastoise', supertype: 'Pokémon',
-    subtypes: ['Stage 2'], hp: '140', types: ['Water'],
-    rarity: 'Rare Holo', imageUrl: null, largeImageUrl: null,
-    evolvesFrom: 'Wartortle',
-  },
-  {
-    id: 'c3', name: 'Pikachu', supertype: 'Pokémon',
-    subtypes: ['Basic'], hp: '60', types: ['Electric'],
-    rarity: 'Common', imageUrl: null, largeImageUrl: null,
-    evolvesFrom: null,
-  },
-];
 
 // ═══════════════════════════════════════════════════════════
 //  COMPONENT
@@ -68,24 +46,68 @@ const MOCK_RECENT_CARDS: Card[] = [
 })
 export class LobbyPage {
   private readonly router = inject(Router);
+  private readonly playerService = inject(PlayerService);
+  private readonly deckService = inject(DeckService);
+  private readonly packService = inject(PackService);
 
-  // ─── State ───────────────────────────────────────────────
+  // ─── API observables (with error fallback) ────────────────
 
-  /** Quick-action navigation tiles. */
-  readonly quickActions = signal<QuickAction[]>([
-    { title: 'PLAY',     subtitle: 'Find match',          route: '/battle-mode' },
-    { title: 'MY DECKS', subtitle: '3 active decks',      route: '/decks' },
-    { title: 'POKEDEX',  subtitle: '42 cards',            route: '/pokedex' },
-    { title: 'PACKS',    subtitle: '2 packs available',   route: '/packs' },
+  private readonly player$ = this.playerService.getMe().pipe(
+    catchError(() => of(null)),
+  );
+
+  private readonly progress$ = this.playerService.getProgress().pipe(
+    catchError(() => of(null)),
+  );
+
+  private readonly playerCards$ = this.playerService.getMyCards().pipe(
+    catchError(() => of([] as PlayerCard[])),
+  );
+
+  private readonly decks$ = this.deckService.getDecks().pipe(
+    catchError(() => of([] as Deck[])),
+  );
+
+  private readonly pendingPacks$ = this.packService.getPending().pipe(
+    catchError(() => of([] as PendingPack[])),
+  );
+
+  // ─── Signals ─────────────────────────────────────────────
+
+  private readonly player = toSignal(this.player$, { initialValue: null });
+  private readonly progress = toSignal(this.progress$, { initialValue: null });
+  private readonly playerCards = toSignal(this.playerCards$, { initialValue: [] as PlayerCard[] });
+  private readonly decks = toSignal(this.decks$, { initialValue: [] as Deck[] });
+  private readonly pendingPacks = toSignal(this.pendingPacks$, { initialValue: [] as PendingPack[] });
+
+  readonly username = computed(() => this.player()?.username ?? '---');
+  readonly level = computed(() => this.progress()?.level ?? 0);
+  readonly experience = computed(() => this.progress()?.experience ?? 0);
+  readonly experienceToNext = computed(() => this.progress()?.experienceToNext ?? 0);
+
+  /** Most recently obtained cards (max 10), sorted by obtainedAt descending. */
+  readonly recentCards = computed<Card[]>(() =>
+    this.playerCards()
+      .filter(pc => pc.card !== null)
+      .sort((a, b) => {
+        const dateA = a.obtainedAt ? new Date(a.obtainedAt).getTime() : 0;
+        const dateB = b.obtainedAt ? new Date(b.obtainedAt).getTime() : 0;
+        return dateB - dateA;
+      })
+      .slice(0, 10)
+      .map(pc => ({ ...pc.card!, quantity: pc.quantity }) as Card),
+  );
+
+  /** Quick-action navigation tiles — POKEDEX subtitle is dynamically computed. */
+  readonly quickActions = computed<QuickAction[]>(() => [
+    { title: 'PLAY',     subtitle: 'Find match',                  route: '/battle-mode' },
+    { title: 'MY DECKS', subtitle: `${this.decks().length} active deck${this.decks().length === 1 ? '' : 's'}`, route: '/decks' },
+    { title: 'POKEDEX',  subtitle: `${this.playerCards().length} cards`, route: '/pokedex' },
+    { title: 'PACKS',    subtitle: `${this.pendingPacks().length} pack${this.pendingPacks().length === 1 ? '' : 's'} available`, route: '/packs' },
   ]);
 
-  readonly username = signal(MOCK_USER.username);
-  readonly level = signal(MOCK_USER.level);
-  readonly experience = signal(MOCK_USER.experience);
-  readonly experienceToNext = signal(MOCK_USER.experienceToNext);
-
-  readonly recentCards = signal<Card[]>(MOCK_RECENT_CARDS);
-  readonly loading = signal(false);
+  /** Whether core player data is still being fetched. */
+  readonly loading = computed(() => this.player() === null || this.progress() === null);
 
   // ─── Derived ─────────────────────────────────────────────
 
