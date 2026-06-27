@@ -12,6 +12,7 @@ interface NavItem {
   standalone: true,
   imports: [RouterLink, RouterLinkActive],
   templateUrl: './side-bar.component.html',
+  host: { class: 'flex flex-col h-full' },
   changeDetection: ChangeDetectionStrategy.OnPush
 })
 export class SideBarComponent {

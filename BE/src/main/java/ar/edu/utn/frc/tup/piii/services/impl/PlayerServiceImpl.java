@@ -1,22 +1,16 @@
 package ar.edu.utn.frc.tup.piii.services.impl;
 
 import ar.edu.utn.frc.tup.piii.dtos.auth.AuthResponseDto;
-import ar.edu.utn.frc.tup.piii.dtos.external.PokemonTcgCardDto;
 import ar.edu.utn.frc.tup.piii.dtos.request.UpdatePlayerRequestDto;
-import ar.edu.utn.frc.tup.piii.dtos.response.CardResponseDto;
 import ar.edu.utn.frc.tup.piii.dtos.response.PlayerCollectionCardDto;
 import ar.edu.utn.frc.tup.piii.dtos.response.PlayerProfileResponseDto;
 import ar.edu.utn.frc.tup.piii.dtos.response.PlayerProgressResponseDto;
-import ar.edu.utn.frc.tup.piii.entities.PlayerCollectionEntity;
 import ar.edu.utn.frc.tup.piii.entities.PlayerEntity;
-
-import ar.edu.utn.frc.tup.piii.repositories.PlayerCollectionRepository;
-
 import ar.edu.utn.frc.tup.piii.exception.InsufficientCreditsException;
-
+import ar.edu.utn.frc.tup.piii.repositories.PlayerCollectionRepository;
 import ar.edu.utn.frc.tup.piii.repositories.PlayerProgressRepository;
 import ar.edu.utn.frc.tup.piii.repositories.PlayerRepository;
-import ar.edu.utn.frc.tup.piii.services.CardCacheChainService;
+import ar.edu.utn.frc.tup.piii.services.CardCacheService;
 import ar.edu.utn.frc.tup.piii.services.PlayerService;
 import ar.edu.utn.frc.tup.piii.utils.JwtUtil;
 import lombok.RequiredArgsConstructor;
@@ -27,9 +21,7 @@ import org.springframework.transaction.annotation.Transactional;
 import org.springframework.web.server.ResponseStatusException;
 
 import java.util.List;
-import java.util.Map;
 import java.util.UUID;
-import java.util.stream.Collectors;
 
 @Service
 @RequiredArgsConstructor
@@ -38,7 +30,7 @@ public class PlayerServiceImpl implements PlayerService {
     private final PlayerRepository playerRepository;
     private final PlayerProgressRepository playerProgressRepository;
     private final PlayerCollectionRepository playerCollectionRepository;
-    private final CardCacheChainService cardCacheChainService;
+    private final CardCacheService cardCacheService;
     private final JwtUtil jwtUtil;
 
     @Override
@@ -72,28 +64,6 @@ public class PlayerServiceImpl implements PlayerService {
                 .orElseThrow(() -> new IllegalStateException(
                         "Progress not found for player with id=" + playerId
                 ));
-    }
-
-    @Override
-    public List<PlayerCollectionCardDto> getPlayerCards(UUID playerId) {
-        List<PlayerCollectionEntity> entries = playerCollectionRepository.findByPlayerId(playerId);
-        if (entries.isEmpty()) {
-            return List.of();
-        }
-
-        List<String> cardIds = entries.stream()
-                .map(PlayerCollectionEntity::getCardId)
-                .collect(Collectors.toList());
-
-        Map<String, PokemonTcgCardDto> cardMap = cardCacheChainService.bulkFetchAPI(cardIds);
-
-        return entries.stream()
-                .map(entry -> {
-                    PokemonTcgCardDto dto = cardMap.get(entry.getCardId());
-                    CardResponseDto cardDto = dto != null ? toCardResponseDto(dto) : null;
-                    return new PlayerCollectionCardDto(entry.getCardId(), entry.getQuantity(), entry.getObtainedAt(), cardDto);
-                })
-                .collect(Collectors.toList());
     }
 
     @Override
@@ -148,12 +118,14 @@ public class PlayerServiceImpl implements PlayerService {
         playerRepository.delete(player);
     }
 
-    private CardResponseDto toCardResponseDto(PokemonTcgCardDto dto) {
-        return new CardResponseDto(
-                dto.id(), dto.name(), dto.supertype(), dto.subtypes(), dto.hp(),
-                dto.types(), dto.evolvesFrom(), dto.attacks(), dto.abilities(),
-                dto.weaknesses(), dto.resistances(), dto.retreatCost(), dto.rarity(), dto.images()
-        );
+    @Override
+    @Transactional(readOnly = true)
+    public List<PlayerCollectionCardDto> getPlayerCollection(UUID playerId) {
+        return playerCollectionRepository.findByPlayerId(playerId).stream()
+                .flatMap(entry -> cardCacheService.findCardById(entry.getCardId())
+                        .map(card -> new PlayerCollectionCardDto(card, entry.getQuantity()))
+                        .stream())
+                .toList();
     }
 
     private String toRankName(int elo) {

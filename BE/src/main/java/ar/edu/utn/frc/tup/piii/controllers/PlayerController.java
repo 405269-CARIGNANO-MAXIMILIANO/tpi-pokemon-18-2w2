@@ -44,6 +44,14 @@ public class PlayerController {
         return ResponseEntity.ok(ApiResponse.of(playerService.getPlayerProfile(username)));
     }
 
+    @Operation(summary = "Get the authenticated player's card collection")
+    @GetMapping("/me/cards")
+    public ResponseEntity<ApiResponse<List<PlayerCollectionCardDto>>> getMyCards() {
+        String username = SecurityContextHolder.getContext().getAuthentication().getName();
+        PlayerProfileResponseDto profile = playerService.getPlayerProfile(username);
+        return ResponseEntity.ok(ApiResponse.of(playerService.getPlayerCollection(profile.id())));
+    }
+
     @Operation(summary = "Get authenticated player progress")
     @GetMapping("/me/progress")
     public ResponseEntity<ApiResponse<PlayerProgressResponseDto>> getProgress() {
@@ -58,14 +66,6 @@ public class PlayerController {
         String username = SecurityContextHolder.getContext().getAuthentication().getName();
         PlayerProfileResponseDto profile = playerService.getPlayerProfile(username);
         return ResponseEntity.ok(ApiResponse.of(missionService.getPlayerMissions(profile.id())));
-    }
-
-    @Operation(summary = "Get all cards owned by the authenticated player")
-    @GetMapping("/me/cards")
-    public ResponseEntity<ApiResponse<List<PlayerCollectionCardDto>>> getMyCards() {
-        String username = SecurityContextHolder.getContext().getAuthentication().getName();
-        PlayerProfileResponseDto profile = playerService.getPlayerProfile(username);
-        return ResponseEntity.ok(ApiResponse.of(playerService.getPlayerCards(profile.id())));
     }
 
     @Operation(summary = "Update authenticated player profile")

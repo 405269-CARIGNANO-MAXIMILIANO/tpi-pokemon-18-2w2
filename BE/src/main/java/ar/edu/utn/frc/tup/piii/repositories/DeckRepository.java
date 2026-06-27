@@ -52,7 +52,7 @@ public interface DeckRepository extends JpaRepository<DeckEntity, UUID> {
      * @param name     the deck name to check
      * @return {@code true} if a deck with that name already exists for this player
      */
-    @Query("SELECT COUNT(d) > 0 FROM DeckEntity d WHERE d.playerId = :playerId AND LOWER(d.name) = LOWER(:name)")
+    @Query("SELECT COUNT(d) > 0 FROM DeckEntity d WHERE d.playerId = :playerId AND UPPER(d.name) = :name")
     boolean existsByPlayerIdAndNameIgnoreCase(@Param("playerId") UUID playerId, @Param("name") String name);
 
     List<DeckEntity> findByPlayerIdAndIsValid(UUID playerId, boolean isValid);
