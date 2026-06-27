@@ -1,11 +1,19 @@
 <div class="h-16 bg-[#52AFF2] rounded-xs font-press-start flex items-center px-4 m-4 shadow-[5px_3px_0px_#000000a3]">BUILD NEW DECK</div>
-<div class="px-6 py-3 flex gap-3 items-center flex-shrink-0">
-    <input
-      class="flex-1 bg-white border-2 border-[#232323] px-3 py-2 font-press-start text-[9px] text-[#232323] outline-none focus:border-[#00e3b4] rounded-xs"
-      type="text"
-      placeholder="Deck name..."
-      [value]="deckName"
-      (input)="deckName = $any($event.target).value">
+<div class="px-6 pt-3 pb-1 flex gap-3 items-start flex-shrink-0">
+    <div class="flex-1 flex flex-col gap-1">
+      @if (nameTouched && !deckName.trim()) {
+        <p class="font-press-start text-[7px] text-red-600">⚠ Deck name is required</p>
+      }
+      <input
+        class="w-full bg-white px-3 py-2 font-press-start text-[9px] text-[#232323] outline-none rounded-xs border-2"
+        [class.border-red-500]="nameTouched && !deckName.trim()"
+        [class.border-[#232323]]="!(nameTouched && !deckName.trim())"
+        [class.focus:border-[#00e3b4]]="!(nameTouched && !deckName.trim())"
+        type="text"
+        placeholder="Deck name..."
+        [value]="deckName"
+        (input)="onNameInput($any($event.target).value)">
+    </div>
     <app-button variant="primary" [loading]="saving" (clicked)="save()" size="sm">SAVE</app-button>
     <span class="px-4 py-2 bg-[#f5c518] border-2 border-[#232323] font-press-start text-[8px] text-[#232323] whitespace-nowrap rounded-xs">
       {{ cardCount }} / 60 CARDS
@@ -64,7 +72,7 @@
             }
           </div>
         } @else if (catalogCards.length === 0) {
-          <p class="font-press-start text-[8px] text-gray-400 text-center mt-8">NO RESULTS</p>
+          <p class="font-press-start text-[8px] text-gray-400 text-center mt-8">NO CARDS IN YOUR COLLECTION</p>
         } @else {
           <div class="grid grid-cols-6 gap-3">
             @for (card of paginatedCatalog; track card.id) {
@@ -113,6 +121,46 @@
       <div class="p-3 border-b-2 border-[#232323] flex-shrink-0">
         <h2 class="font-press-start text-[10px] text-[#232323]">MY DECK</h2>
         <p class="font-press-start text-[7px] text-gray-500 mt-1">{{ cardCount }} cards</p>
+      </div>
+
+      <!-- Validation counters -->
+      <div class="p-3 border-b-2 border-[#232323] flex-shrink-0">
+        <p class="font-press-start text-[6px] text-gray-400 tracking-widest mb-2">RULES:</p>
+
+        <div class="flex items-center justify-between mb-1">
+          <span class="font-press-start text-[6px] text-[#232323]">Total cards</span>
+          <span class="font-press-start text-[7px] font-bold" [style.color]="validCardCount ? '#16a34a' : '#dc2626'">
+            {{ cardCount }}/60
+          </span>
+        </div>
+
+        <div class="flex items-center justify-between mb-1">
+          <span class="font-press-start text-[6px] text-[#232323]">Max 4 copies</span>
+          <span class="font-press-start text-[7px] font-bold" [style.color]="validCopies ? '#16a34a' : '#dc2626'">
+            {{ validCopies ? 'OK' : 'EXCEEDED' }}
+          </span>
+        </div>
+
+        <div class="flex items-center justify-between mb-1">
+          <span class="font-press-start text-[6px] text-[#232323]">Energy types</span>
+          <span class="font-press-start text-[7px] font-bold" [style.color]="validEnergyTypes ? '#16a34a' : '#dc2626'">
+            {{ energyTypeCount }}/3
+          </span>
+        </div>
+
+        <div class="flex items-center justify-between mb-1">
+          <span class="font-press-start text-[6px] text-[#232323]">Basic Pokémon</span>
+          <span class="font-press-start text-[7px] font-bold" [style.color]="validHasBasicPokemon ? '#16a34a' : '#dc2626'">
+            {{ validHasBasicPokemon ? 'OK' : 'MISSING' }}
+          </span>
+        </div>
+
+        <div class="flex items-center justify-between">
+          <span class="font-press-start text-[6px] text-[#232323]">ACE SPEC</span>
+          <span class="font-press-start text-[7px] font-bold" [style.color]="validAceSpec ? '#16a34a' : '#dc2626'">
+            {{ aceSpecCount }}/1
+          </span>
+        </div>
       </div>
 
       <!-- Distribution -->
@@ -170,13 +218,14 @@
   </div>
 
   <!-- Validation modal -->
-  <app-modal title="INVALID DECK" [visible]="showValidationModal" (closed)="closeValidationModal()">
-    <ul class="mb-4 list-none p-0">
+  <app-modal title="DECK IS NOT VALID" [visible]="showValidationModal" (closed)="closeValidationModal()">
+    <p class="font-press-start text-[8px] text-[#232323] mb-3">Your deck has the following issues:</p>
+    <ul class="mb-5 list-none p-0">
       @for (error of validationErrors; track error) {
-        <li class="font-press-start text-[8px] text-red-600 mb-2">• {{ error }}</li>
+        <li class="font-press-start text-[7px] text-red-600 mb-2 leading-relaxed">• {{ error }}</li>
       }
     </ul>
     <div class="flex justify-end">
-      <app-button variant="primary" (clicked)="closeValidationModal()">GOT IT</app-button>
+      <app-button variant="primary" (clicked)="closeValidationModal()">KEEP EDITING</app-button>
     </div>
   </app-modal>

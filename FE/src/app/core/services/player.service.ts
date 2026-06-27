@@ -51,8 +51,18 @@ export class PlayerService {
 
   getMyCards(): Observable<PlayerCard[]> {
     return this.http
-      .get<ApiResponse<PlayerCard[]>>(API_ROUTES.players.myCards)
-      .pipe(map(res => res.data));
+      .get<ApiResponse<any[]>>(API_ROUTES.players.myCards)
+      .pipe(
+        map(res => res.data.map(pc => ({
+          quantity: pc.quantity,
+          obtainedAt: pc.obtainedAt,
+          card: pc.card ? {
+            ...pc.card,
+            imageUrl: pc.card.images?.small ?? null,
+            largeImageUrl: pc.card.images?.large ?? null,
+          } : null,
+        } as PlayerCard)))
+      );
   }
 
   getRanking(limit = 100): Observable<RankingEntry[]> {

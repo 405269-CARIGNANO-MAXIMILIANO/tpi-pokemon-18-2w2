@@ -9,6 +9,7 @@ import ar.edu.utn.frc.tup.piii.entities.DeckEntity;
 import ar.edu.utn.frc.tup.piii.exception.CardNotFoundException;
 import ar.edu.utn.frc.tup.piii.exception.DeckNameAlreadyExistsException;
 import ar.edu.utn.frc.tup.piii.exception.DeckNotFoundException;
+import ar.edu.utn.frc.tup.piii.exception.InvalidDeckException;
 import ar.edu.utn.frc.tup.piii.exception.MaxDecksReachedException;
 import ar.edu.utn.frc.tup.piii.repositories.DeckRepository;
 import ar.edu.utn.frc.tup.piii.services.CardCacheService;
@@ -31,9 +32,9 @@ import java.util.UUID;
  *   <li>Resolve card IDs to full {@link CardResponseDto} objects by querying
  *       {@link CardCacheService} — the local in-memory / L2 cache — so no external
  *       API calls are made during deck operations.</li>
- *   <li>Run {@link DeckValidator} before every save/update. The deck is persisted
- *       regardless of the validation outcome (to support work-in-progress decks),
- *       but the {@code valid} flag and {@code issues} are always accurate.</li>
+ *   <li>Run {@link DeckValidator} before every save/update. If the deck fails
+ *       validation, an {@link InvalidDeckException} is thrown and the deck is
+ *       not persisted.</li>
  *   <li>Enforce the 25-deck player limit at the application level before the DB
  *       trigger fires, providing a clear error message.</li>
  *   <li>Enforce deck name uniqueness per player.</li>
@@ -108,6 +109,9 @@ public class DeckServiceImpl implements DeckService {
 
         List<CardResponseDto> cards = resolveCards(request.getCardIds());
         DeckValidationResult validation = deckValidator.isValidDeck(cards);
+        if (!validation.isValid()) {
+            throw new InvalidDeckException(validation.getIssues());
+        }
 
         DeckEntity entity = DeckEntity.builder()
                 .playerId(playerId)
@@ -115,11 +119,11 @@ public class DeckServiceImpl implements DeckService {
                 .cards(request.getCardIds())
                 .cardCount(cards.size())
                 .energyTypeCount(countEnergyTypes(cards))
-                .isValid(validation.isValid())
+                .isValid(true)
                 .build();
 
         DeckEntity saved = deckRepository.save(entity);
-        log.info("Deck created: id={} player={} valid={}", saved.getId(), playerId, saved.isValid());
+        log.info("Deck created: id={} player={}", saved.getId(), playerId);
 
         return toResponseDto(saved, validation);
     }
@@ -149,15 +153,18 @@ public class DeckServiceImpl implements DeckService {
 
         List<CardResponseDto> cards = resolveCards(request.getCardIds());
         DeckValidationResult validation = deckValidator.isValidDeck(cards);
+        if (!validation.isValid()) {
+            throw new InvalidDeckException(validation.getIssues());
+        }
 
         entity.setName(request.getName().trim());
         entity.setCards(request.getCardIds());
         entity.setCardCount(cards.size());
         entity.setEnergyTypeCount(countEnergyTypes(cards));
-        entity.setValid(validation.isValid());
+        entity.setValid(true);
 
         DeckEntity saved = deckRepository.save(entity);
-        log.info("Deck updated: id={} player={} valid={}", saved.getId(), playerId, saved.isValid());
+        log.info("Deck updated: id={} player={}", saved.getId(), playerId);
 
         return toResponseDto(saved, validation);
     }
