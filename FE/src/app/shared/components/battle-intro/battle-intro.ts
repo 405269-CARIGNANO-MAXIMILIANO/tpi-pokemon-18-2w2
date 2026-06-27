@@ -69,7 +69,8 @@ export class BattleIntroComponent implements OnInit, OnDestroy {
       setTimeout(() => {
         this.overlayState = 'hidden';
         this.timers.push(
-          setTimeout(() => this.introComplete.emit(), 10000)
+          // matches the 600ms overlay fade so the board appears right as it fades out
+          setTimeout(() => this.introComplete.emit(), 600)
         );
       }, 3200)
     );

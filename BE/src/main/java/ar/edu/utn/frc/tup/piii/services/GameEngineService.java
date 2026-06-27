@@ -257,6 +257,90 @@ public class GameEngineService {
                 : ActionResult.failure(result.getErrorMessage());
     }
 
+    /**
+     * Promotes a Bench Pokémon into the empty Active slot after a knockout. Allowed only while the
+     * player has no Active Pokémon. When {@code benchPokemonId} is null the first Bench Pokémon is
+     * promoted (used by the AI). The player whose Pokémon was KO'd resolves this interactively.
+     */
+    public ActionResult promoteActive(UUID gameId, UUID playerId, String benchPokemonId) {
+        GameState state = requireGame(gameId);
+        if (!(state instanceof ActiveState active)) {
+            return ActionResult.failure("El juego no está activo");
+        }
+        PlayerGameState ps = active.getPlayerState(playerId);
+        if (ps == null) {
+            return ActionResult.failure("Jugador no encontrado en la partida");
+        }
+        if (ps.getActivePokemon() != null) {
+            return ActionResult.failure("Ya tenés un Pokémon Activo");
+        }
+        if (ps.getBench().isEmpty()) {
+            return ActionResult.failure("No tenés Pokémon en la Banca para promover");
+        }
+        PokemonCard chosen = (benchPokemonId != null && !benchPokemonId.isBlank())
+                ? ps.findInPlayById(benchPokemonId).filter(p -> ps.getBench().contains(p)).orElse(null)
+                : ps.getBench().get(0);
+        if (chosen == null) {
+            return ActionResult.failure("Elegí un Pokémon de la Banca para promover");
+        }
+        if (!ps.promoteFromBench(chosen)) {
+            return ActionResult.failure("No se pudo promover el Pokémon");
+        }
+        chosen.setEntryTurn(active.getTurnNumber());
+
+        eventStore.appendEvent(gameId, EventTypeEnum.POKEMON_PLAYED,
+                Map.of("playerId", playerId, "pokemonId", chosen.getId(),
+                        "promotedToActive", true));
+        log.info("Juego {} — jugador {} promovió a {} como nuevo Activo",
+                gameId, playerId, chosen.getName());
+        return ActionResult.success();
+    }
+
+    /**
+     * SETUP: the player chooses a Basic Pokémon from their hand as their Active. Once every player
+     * has an Active confirmed (the AI is auto-placed), the match is activated and the first turn
+     * (decided by the coin toss stored on the game) begins.
+     */
+    public ActionResult chooseActiveAndStart(UUID gameId, UUID playerId, String cardId) {
+        GameState state = requireGame(gameId);
+        if (!(state instanceof SetupState setup)) {
+            return ActionResult.failure("El juego no está en preparación");
+        }
+        PlayerGameState ps = setup.getPlayerState(playerId);
+        if (ps == null) {
+            return ActionResult.failure("Jugador no encontrado en la partida");
+        }
+        if (ps.getActivePokemon() != null) {
+            return ActionResult.failure("Ya elegiste tu Pokémon Activo");
+        }
+        Card card = ps.findInHandById(cardId).orElse(null);
+        if (!(card instanceof PokemonCard pokemon) || pokemon.getSubtype() != PokemonStage.BASIC) {
+            return ActionResult.failure("Tenés que elegir un Pokémon Básico de tu mano");
+        }
+
+        ps.setActivePokemon(pokemon);
+
+        // Confirm every player that already has an Active in play (the AI was auto-placed).
+        setup.getAllPlayerStates().forEach((id, st) -> {
+            if (st.getActivePokemon() != null) {
+                setup.confirmActivePokemon(id);
+            }
+        });
+
+        eventStore.appendEvent(gameId, EventTypeEnum.POKEMON_PLAYED,
+                Map.of("playerId", playerId, "pokemonId", pokemon.getId(), "setupActive", true));
+        log.info("Juego {} — jugador {} eligió {} como Activo inicial",
+                gameId, playerId, pokemon.getName());
+
+        if (setup.bothPlayersConfirmed()) {
+            UUID firstPlayer = gameRepository.findById(gameId)
+                    .map(GameEntity::getCurrentTurnPlayerId)
+                    .orElse(playerId);
+            activateGame(gameId, firstPlayer);
+        }
+        return ActionResult.success();
+    }
+
     /** Maps a hand card to the Main-phase action that plays it. */
     private ActionTypeEnum resolvePlayAction(Card card, String zone) {
         if ("ENERGY".equalsIgnoreCase(zone) || card instanceof EnergyCard) {

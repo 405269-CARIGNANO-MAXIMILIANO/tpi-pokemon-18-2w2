@@ -6,8 +6,8 @@ import ar.edu.utn.frc.tup.piii.dtos.battle.RetreatCommand;
 import ar.edu.utn.frc.tup.piii.dtos.battle.SetupCommand;
 import ar.edu.utn.frc.tup.piii.dtos.response.GameEventDto;
 import ar.edu.utn.frc.tup.piii.engine.model.ActionResult;
+import ar.edu.utn.frc.tup.piii.engine.state.ActiveState;
 import ar.edu.utn.frc.tup.piii.entities.PlayerEntity;
-import ar.edu.utn.frc.tup.piii.enums.ActionTypeEnum;
 import ar.edu.utn.frc.tup.piii.repositories.PlayerRepository;
 import ar.edu.utn.frc.tup.piii.services.AiPlayerService;
 import ar.edu.utn.frc.tup.piii.services.GameEngineService;
@@ -57,9 +57,19 @@ public class BattleWebSocketController {
                       SimpMessageHeaderAccessor headers) {
         UUID playerId = resolvePlayerId(principal);
         registerSession(headers, gameId, playerId);
-        gameEngineService.executeAction(gameId, playerId, ActionTypeEnum.CHOOSE_ACTIVE_POKEMON);
-        broadcaster.broadcastState(gameId,
-                GameEventDto.of("SETUP", "Pokémon setup completed"));
+        // Mid-game (ACTIVE): post-KO replacement → promote the chosen Bench Pokémon.
+        // During SETUP: the player picks their initial Active from hand, which starts the match.
+        if (gameEngineService.getGameState(gameId) instanceof ActiveState) {
+            requireSuccess(gameEngineService.promoteActive(gameId, playerId, command.replacementId()));
+            broadcaster.broadcastState(gameId,
+                    GameEventDto.of("POKEMON_PLAYED", "Replacement promoted to Active"));
+        } else {
+            requireSuccess(gameEngineService.chooseActiveAndStart(gameId, playerId, command.replacementId()));
+            // If the coin toss put the AI first, let it play so control lands on the human.
+            aiPlayerService.playAiTurnIfNeeded(gameId);
+            broadcaster.broadcastState(gameId,
+                    GameEventDto.of("SETUP", "Active Pokémon chosen — battle started"));
+        }
     }
 
     @MessageMapping("/battle/{gameId}/attack")

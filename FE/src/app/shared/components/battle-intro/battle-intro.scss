@@ -20,6 +20,9 @@ $cream:  #FEF0BE;
   gap: 24px;
   z-index: 1000;
   font-family: 'Press Start 2P', monospace;
+  // Opaque loading screen: covers the page while the battlefield is assembled,
+  // then fades to reveal the board.
+  background: linear-gradient(to bottom, $yellow 0%, $cyan 100%);
 }
 
 // ── 3DS SCENE (perspectiva para el efecto 3D de apertura) ─────────────────────
