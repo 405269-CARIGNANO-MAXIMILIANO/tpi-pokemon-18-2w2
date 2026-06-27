@@ -35,6 +35,11 @@ export const API_ROUTES = {
     accept:  (id: string) => `${BASE}/api/trades/${id}/accept`,
     cancel:  (id: string) => `${BASE}/api/trades/${id}`,
   },
+  missions: {
+    me:         `${BASE}/api/missions/me`,
+    claim:      (id: string) => `${BASE}/api/missions/${id}/claim`,
+    claimBonus: (category: string) => `${BASE}/api/missions/bonus/${category}/claim`,
+  },
   matchmaking: `${BASE}/api/matchmaking`,
   games:       `${BASE}/api/games`,
   battles: {
