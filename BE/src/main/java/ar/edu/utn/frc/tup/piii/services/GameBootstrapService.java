@@ -85,6 +85,39 @@ public class GameBootstrapService {
         return gameId;
     }
 
+    /**
+     * Creates and fully initialises a PvP game between two human players.
+     *
+     * <p>Mirrors {@link #startSoloGame} but both sides are human: neither field is auto-placed
+     * nor pre-energized — each player keeps their Basics in hand, gets usable energy seeded, and
+     * picks their initial Active interactively during SETUP. The match activates once BOTH players
+     * have confirmed their Active ({@code GameEngineService.chooseActiveAndStart}). The coin toss
+     * decides who starts.</p>
+     *
+     * @return the id of the created game, left in SETUP awaiting both players' Active choice
+     */
+    @Transactional
+    public UUID startPvpGame(UUID player1Id, DeckEntity deck1, UUID player2Id, DeckEntity deck2) {
+        UUID gameId = gameEngineService.createNewGame(player1Id, player2Id);
+
+        PlayerGameState player1State = new PlayerGameState(player1Id, loadDeck(deck1.getCards()));
+        PlayerGameState player2State = new PlayerGameState(player2Id, loadDeck(deck2.getCards()));
+
+        // Both humans: keep Basics in hand, pick the Active during SETUP, seed usable energy.
+        dealAndPlace(gameId, player1State, false, false);
+        dealAndPlace(gameId, player2State, false, false);
+
+        fieldSetupService.applyMulliganBonus(gameId, player1State, player2State.getMulliganCount());
+        fieldSetupService.applyMulliganBonus(gameId, player2State, player1State.getMulliganCount());
+
+        gameEngineService.startSetup(gameId, player1State, player2State);
+        fieldSetupService.determineStartingPlayer(gameId, player1Id, player2Id);
+
+        log.info("PvP game {} bootstrapped (awaiting both Active choices) — {} vs {}",
+                gameId, player1Id, player2Id);
+        return gameId;
+    }
+
     /** Basic Grass Energy id in the XY1 set — matches the Grass Pokémon used in the seed decks. */
     private static final String ENERGY_CARD_ID = "xy1-132";
     /** Energy attached to each placed Pokémon so its attacks are usable (energy attach is stubbed). */

@@ -12,6 +12,7 @@ import ar.edu.utn.frc.tup.piii.repositories.PlayerRepository;
 import ar.edu.utn.frc.tup.piii.services.AiPlayerService;
 import ar.edu.utn.frc.tup.piii.services.GameEngineService;
 import ar.edu.utn.frc.tup.piii.services.GameStateBroadcaster;
+import ar.edu.utn.frc.tup.piii.services.TurnDriver;
 import ar.edu.utn.frc.tup.piii.services.WebSocketSessionManager;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
@@ -49,6 +50,7 @@ public class BattleWebSocketController {
     private final WebSocketSessionManager sessionManager;
     private final PlayerRepository playerRepository;
     private final AiPlayerService aiPlayerService;
+    private final TurnDriver turnDriver;
 
     @MessageMapping("/battle/{gameId}/setup")
     public void setup(@DestinationVariable UUID gameId,
@@ -65,8 +67,11 @@ public class BattleWebSocketController {
                     GameEventDto.of("POKEMON_PLAYED", "Replacement promoted to Active"));
         } else {
             requireSuccess(gameEngineService.chooseActiveAndStart(gameId, playerId, command.replacementId()));
-            // If the coin toss put the AI first, let it play so control lands on the human.
-            aiPlayerService.playAiTurnIfNeeded(gameId);
+            // Solo: if the coin toss put the AI first, let it play so control lands on the human.
+            // PvP: nothing to drive — the other human chooses their Active / plays their own turn.
+            if (gameEngineService.isSoloGame(gameId)) {
+                aiPlayerService.playAiTurnIfNeeded(gameId);
+            }
             broadcaster.broadcastState(gameId,
                     GameEventDto.of("SETUP", "Active Pokémon chosen — battle started"));
         }
@@ -82,8 +87,13 @@ public class BattleWebSocketController {
         // Reject an unusable attack up front so it surfaces as an error instead of silently
         // skipping the turn; only on success does the human's attack run and end the turn.
         requireSuccess(gameEngineService.validateAttack(gameId, playerId, command.attackName()));
-        // Draws, ends main, attacks with the chosen attack (ends the turn), then the AI plays.
-        aiPlayerService.humanAttack(gameId, playerId, command.attackName());
+        // Draws, ends main, attacks with the chosen attack (ends the turn). In solo the AI then
+        // plays; in PvP control passes to the other human, who attacks on their own turn.
+        if (gameEngineService.isSoloGame(gameId)) {
+            aiPlayerService.humanAttack(gameId, playerId, command.attackName());
+        } else {
+            turnDriver.advanceTurn(gameId, playerId, true, command.attackName());
+        }
         broadcaster.broadcastState(gameId,
                 GameEventDto.of("ATTACK_RESOLVED",
                         "Attack executed: " + safe(command.attackName())));
@@ -120,10 +130,27 @@ public class BattleWebSocketController {
                         SimpMessageHeaderAccessor headers) {
         UUID playerId = resolvePlayerId(principal);
         registerSession(headers, gameId, playerId);
-        // Passes the human's turn through to a pass, then lets the AI play its turn.
-        aiPlayerService.endHumanTurn(gameId, playerId);
+        // Passes the human's turn. In solo the AI then plays; in PvP control passes to the other human.
+        if (gameEngineService.isSoloGame(gameId)) {
+            aiPlayerService.endHumanTurn(gameId, playerId);
+        } else {
+            turnDriver.advanceTurn(gameId, playerId, false, null);
+        }
         broadcaster.broadcastState(gameId,
                 GameEventDto.of("TURN_ENDED", "Turn ended"));
+    }
+
+    @MessageMapping("/battle/{gameId}/abandon")
+    public void abandon(@DestinationVariable UUID gameId,
+                        Principal principal,
+                        SimpMessageHeaderAccessor headers) {
+        UUID playerId = resolvePlayerId(principal);
+        registerSession(headers, gameId, playerId);
+        // Surrender: the opponent wins. Broadcasting VICTORY_DECLARED drives both clients to the
+        // game-over screen (winner shown from the persisted entity).
+        gameEngineService.abandonGame(gameId, playerId);
+        broadcaster.broadcastState(gameId,
+                GameEventDto.of("VICTORY_DECLARED", "Un jugador abandonó la partida"));
     }
 
     @MessageMapping("/battle/{gameId}/sync")
