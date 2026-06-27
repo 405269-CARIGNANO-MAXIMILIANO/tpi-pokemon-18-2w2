@@ -61,8 +61,10 @@ public class GameBootstrapService {
         PlayerGameState playerState = new PlayerGameState(playerId, loadDeck(playerDeck.getCards()));
         PlayerGameState aiState = new PlayerGameState(AI_OPPONENT_ID, loadDeck(aiDeck.getCards()));
 
-        dealAndPlace(gameId, playerState);
-        dealAndPlace(gameId, aiState);
+        // The human attaches energy interactively (1 per turn) — see MainPhase.handleAttachEnergy.
+        // The AI is pre-energized so it can attack, since the AI driver does not attach energy.
+        dealAndPlace(gameId, playerState, false);
+        dealAndPlace(gameId, aiState, true);
 
         gameEngineService.startSetup(gameId, playerState, aiState);
         UUID firstPlayer = fieldSetupService.determineStartingPlayer(gameId, playerId, AI_OPPONENT_ID);
@@ -80,11 +82,13 @@ public class GameBootstrapService {
     /** Energy attached to each placed Pokémon so its attacks are usable (energy attach is stubbed). */
     private static final int ENERGY_PER_POKEMON = 4;
 
-    private void dealAndPlace(UUID gameId, PlayerGameState state) {
+    private void dealAndPlace(UUID gameId, PlayerGameState state, boolean preEnergize) {
         fieldSetupService.setupStartingHand(state);
         fieldSetupService.applyMulligan(gameId, state);
         autoPlacePokemon(state);
-        preEnergizeField(state);
+        if (preEnergize) {
+            preEnergizeField(state);
+        }
         fieldSetupService.setupPrizeCards(state);
     }
 

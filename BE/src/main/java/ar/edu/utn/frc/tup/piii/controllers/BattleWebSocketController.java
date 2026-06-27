@@ -5,6 +5,7 @@ import ar.edu.utn.frc.tup.piii.dtos.battle.PlayCardCommand;
 import ar.edu.utn.frc.tup.piii.dtos.battle.RetreatCommand;
 import ar.edu.utn.frc.tup.piii.dtos.battle.SetupCommand;
 import ar.edu.utn.frc.tup.piii.dtos.response.GameEventDto;
+import ar.edu.utn.frc.tup.piii.engine.model.ActionResult;
 import ar.edu.utn.frc.tup.piii.entities.PlayerEntity;
 import ar.edu.utn.frc.tup.piii.enums.ActionTypeEnum;
 import ar.edu.utn.frc.tup.piii.repositories.PlayerRepository;
@@ -68,6 +69,9 @@ public class BattleWebSocketController {
                        SimpMessageHeaderAccessor headers) {
         UUID playerId = resolvePlayerId(principal);
         registerSession(headers, gameId, playerId);
+        // Reject an unusable attack up front so it surfaces as an error instead of silently
+        // skipping the turn; only on success does the human's attack run and end the turn.
+        requireSuccess(gameEngineService.validateAttack(gameId, playerId, command.attackName()));
         // Draws, ends main, attacks with the chosen attack (ends the turn), then the AI plays.
         aiPlayerService.humanAttack(gameId, playerId, command.attackName());
         broadcaster.broadcastState(gameId,
@@ -82,7 +86,7 @@ public class BattleWebSocketController {
                         SimpMessageHeaderAccessor headers) {
         UUID playerId = resolvePlayerId(principal);
         registerSession(headers, gameId, playerId);
-        gameEngineService.executeAction(gameId, playerId, ActionTypeEnum.RETREAT_POKEMON);
+        requireSuccess(gameEngineService.retreat(gameId, playerId, command.replacementId()));
         broadcaster.broadcastState(gameId,
                 GameEventDto.of("RETREAT_EXECUTED", "Pokémon retreated"));
     }
@@ -94,12 +98,10 @@ public class BattleWebSocketController {
                          SimpMessageHeaderAccessor headers) {
         UUID playerId = resolvePlayerId(principal);
         registerSession(headers, gameId, playerId);
-        ActionTypeEnum action = isEnergyZone(command)
-                ? ActionTypeEnum.ATTACH_ENERGY
-                : ActionTypeEnum.PLAY_BASIC_POKEMON;
-        gameEngineService.executeAction(gameId, playerId, action);
+        requireSuccess(gameEngineService.playCardFromHand(gameId, playerId,
+                command.cardId(), command.targetId(), command.zone()));
         broadcaster.broadcastState(gameId,
-                GameEventDto.of(action.name(), "Card played"));
+                GameEventDto.of("CARD_PLAYED", "Card played: " + safe(command.cardId())));
     }
 
     @MessageMapping("/battle/{gameId}/endTurn")
@@ -147,8 +149,14 @@ public class BattleWebSocketController {
         sessionManager.register(headers.getSessionId(), gameId, playerId);
     }
 
-    private boolean isEnergyZone(PlayCardCommand command) {
-        return command != null && "ENERGY".equalsIgnoreCase(command.zone());
+    /**
+     * Surfaces a rejected action to the acting player: throwing routes the message through
+     * {@link #handleException} to the player's {@code /user/queue/errors} destination.
+     */
+    private void requireSuccess(ActionResult result) {
+        if (result != null && !result.isSuccess()) {
+            throw new IllegalStateException(result.getMessage());
+        }
     }
 
     private String safe(String value) {

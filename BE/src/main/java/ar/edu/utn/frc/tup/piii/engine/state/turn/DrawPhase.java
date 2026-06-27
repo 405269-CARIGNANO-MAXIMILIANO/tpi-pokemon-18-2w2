@@ -1,9 +1,14 @@
 package ar.edu.utn.frc.tup.piii.engine.state.turn;
 
 import ar.edu.utn.frc.tup.piii.engine.MulliganChecker;
+import ar.edu.utn.frc.tup.piii.engine.model.PlayerGameState;
+import ar.edu.utn.frc.tup.piii.engine.model.card.Card;
+import ar.edu.utn.frc.tup.piii.engine.state.ActiveState;
 import ar.edu.utn.frc.tup.piii.engine.state.GameState;
 import ar.edu.utn.frc.tup.piii.enums.ActionTypeEnum;
 import ar.edu.utn.frc.tup.piii.enums.TurnPhaseTypeEnum;
+
+import java.util.UUID;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
@@ -77,9 +82,24 @@ public class DrawPhase extends BaseTurnPhase {
 
     private void drawCard(GameState state) {
         // TODO: skip draw if GameState.isFirstPlayerFirstTurn() once that flag is available
-        // TODO: if GameState.getDeckSize(currentPlayerId) == 0 → signal GAME_OVER
-        // TODO: call GameState.drawCard(currentPlayerId) to move 1 card from deck to hand
-        log.info("Robo automático de 1 carta (implementación pendiente: GameState no expone deck API)");
+        if (!(state instanceof ActiveState active)) {
+            log.debug("Draw omitido — el estado no es ActiveState");
+            return;
+        }
+        UUID playerId = active.getCurrentTurnPlayerId();
+        PlayerGameState ps = active.getPlayerState(playerId);
+        if (ps == null) {
+            return;
+        }
+        // An empty deck at draw time is a loss; victory is resolved by VictoryConditionChecker
+        // (currentPlayerDeckEmpty) on the next engine evaluation rather than from onEnter here.
+        if (ps.getDeckSize() == 0) {
+            log.warn("Jugador {} no tiene cartas para robar — mazo vacío", playerId);
+            return;
+        }
+        Card drawn = ps.drawOneCard();
+        log.info("Jugador {} robó 1 carta ({}) — mano: {}",
+                playerId, drawn == null ? "?" : drawn.getName(), ps.getHand().size());
     }
 
     private void checkOpponentMulliganBonus(GameState state) {

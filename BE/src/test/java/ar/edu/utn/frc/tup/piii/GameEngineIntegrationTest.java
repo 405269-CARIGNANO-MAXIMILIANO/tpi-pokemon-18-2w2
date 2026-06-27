@@ -381,7 +381,7 @@ class GameEngineIntegrationTest {
     void victoryChecker_calculatePoints_exPokemon_returnsTwo() {
         PokemonCard ex = new PokemonCard(
             UUID.randomUUID().toString(), "Charizard EX", CardTypeEnum.FIRE, List.of(),
-            true, 180, List.of(), null, null, PokemonStage.BASIC);
+            true, 180, List.of(), null, null, PokemonStage.BASIC, true, false);
 
         assertThat(victoryConditionChecker.calculatePoints(ex)).isEqualTo(2);
     }
@@ -502,7 +502,7 @@ class GameEngineIntegrationTest {
             p1Points, p2Points,
             p1NoBench, p2NoBench,
             currentDeckEmpty,
-            List.of(), List.of(),
+            List.of(charmanderNoEnergy()), List.of(charmanderNoEnergy()),
             gameId, player1Id, player2Id);
     }
 }

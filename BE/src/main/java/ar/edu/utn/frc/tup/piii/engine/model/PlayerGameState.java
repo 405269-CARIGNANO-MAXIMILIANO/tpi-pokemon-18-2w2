@@ -1,12 +1,14 @@
 package ar.edu.utn.frc.tup.piii.engine.model;
 
 import ar.edu.utn.frc.tup.piii.engine.model.card.Card;
+import ar.edu.utn.frc.tup.piii.engine.model.card.EnergyCard;
 import ar.edu.utn.frc.tup.piii.engine.model.card.PokemonCard;
 
 import java.util.ArrayList;
 import java.util.Collections;
 import java.util.List;
 import java.util.Objects;
+import java.util.Optional;
 import java.util.UUID;
 
 /**
@@ -112,6 +114,63 @@ public class PlayerGameState {
             activePokemon = bench.remove(0);
         }
         return activePokemon;
+    }
+
+    /** Finds a card currently in this player's hand by its id. */
+    public Optional<Card> findInHandById(String cardId) {
+        if (cardId == null) return Optional.empty();
+        return hand.stream().filter(c -> cardId.equals(c.getId())).findFirst();
+    }
+
+    /** Finds a Pokémon in play (Active or Bench) by its id. */
+    public Optional<PokemonCard> findInPlayById(String pokemonId) {
+        if (pokemonId == null) return Optional.empty();
+        return getAllPokemon().stream().filter(p -> pokemonId.equals(p.getId())).findFirst();
+    }
+
+    /**
+     * Retreats the Active Pokémon, swapping it with the given Bench Pokémon and paying the
+     * retreat cost by discarding {@code retreatCost} attached energy cards from the Active.
+     *
+     * @return {@code false} if there is no Active Pokémon, the replacement is not on the Bench,
+     *         or the Active does not have enough attached energy to pay the cost
+     */
+    public boolean retreatActive(PokemonCard benchReplacement, int retreatCost) {
+        if (activePokemon == null || benchReplacement == null) return false;
+        if (activePokemon.getAttachedEnergies().size() < retreatCost) return false;
+        if (!bench.remove(benchReplacement)) return false;
+
+        List<EnergyCard> paid = activePokemon.detachEnergies(retreatCost);
+        discardPile.addAll(paid);
+
+        bench.add(activePokemon);
+        activePokemon = benchReplacement;
+        return true;
+    }
+
+    /**
+     * Evolves {@code target} (Active or Bench) into {@code evolution}, carrying over damage
+     * counters and attached energies. Special conditions are cleared (the evolution is a new card).
+     * The evolution card is removed from the hand.
+     *
+     * @return {@code false} if the target is not in play or the evolution is not in hand
+     */
+    public boolean evolve(PokemonCard target, PokemonCard evolution) {
+        if (target == null || evolution == null) return false;
+        if (!hand.contains(evolution)) return false;
+
+        evolution.addDamageCounters(target.getDamageCounters());
+        target.getAttachedEnergies().forEach(evolution::attachEnergy);
+
+        if (activePokemon == target) {
+            activePokemon = evolution;
+        } else {
+            int idx = bench.indexOf(target);
+            if (idx < 0) return false;
+            bench.set(idx, evolution);
+        }
+        hand.remove(evolution);
+        return true;
     }
 
     public void addPoints(int pts) {

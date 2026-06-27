@@ -42,8 +42,9 @@ export class BattleWebSocketService {
         );
 
         // Errors from invalid actions, addressed only to this player.
+        // The backend sends a GameEventDto JSON; surface only its human-readable message.
         this.stompClient!.subscribe('/user/queue/errors', (message) => {
-          this.errors$.next(message.body);
+          this.errors$.next(this.extractErrorMessage(message.body));
         });
 
         // On (re)connect, request the latest state to recover the match.
@@ -114,6 +115,16 @@ export class BattleWebSocketService {
   }
 
   // ── Private helper ────────────────────────────────────────────
+
+  /** Pulls the readable message out of the error frame (a GameEventDto JSON), or the raw body. */
+  private extractErrorMessage(body: string): string {
+    try {
+      const parsed = JSON.parse(body);
+      return parsed?.message ?? body;
+    } catch {
+      return body;
+    }
+  }
 
   private publish(destination: string, body: object): void {
     if (!this.stompClient?.connected) {

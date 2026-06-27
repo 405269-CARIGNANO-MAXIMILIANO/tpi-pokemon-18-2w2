@@ -25,6 +25,7 @@ public class PokemonCard extends Card {
     private Set<StackableStatus> stackableStatuses = EnumSet.noneOf(StackableStatus.class);
     private int damageCounters = 0;
     private int entryTurn = 0;
+    private int retreatCost = 0;
     private final List<EnergyCard> attachedEnergies = new ArrayList<>();
 
     public PokemonCard(String id, String name, CardTypeEnum cardType, List<Ability> abilities,
@@ -66,8 +67,21 @@ public class PokemonCard extends Card {
     public void addDamageCounters(int counters) { this.damageCounters += counters; }
     public int getEntryTurn() { return entryTurn; }
     public void setEntryTurn(int turn) { this.entryTurn = turn; }
+    public int getRetreatCost() { return retreatCost; }
+    public void setRetreatCost(int retreatCost) { this.retreatCost = Math.max(0, retreatCost); }
     public List<EnergyCard> getAttachedEnergies() { return Collections.unmodifiableList(attachedEnergies); }
     public void attachEnergy(EnergyCard energy) { attachedEnergies.add(Objects.requireNonNull(energy)); }
+
+    /**
+     * Detaches up to {@code count} energy cards (from the oldest attached) and returns them,
+     * e.g. to pay a retreat cost. The returned cards must be moved to the discard pile by the caller.
+     */
+    public List<EnergyCard> detachEnergies(int count) {
+        int n = Math.min(Math.max(0, count), attachedEnergies.size());
+        List<EnergyCard> removed = new ArrayList<>(attachedEnergies.subList(0, n));
+        attachedEnergies.subList(0, n).clear();
+        return removed;
+    }
 
     public int getEffectiveHp() {
         return Math.max(0, hp - damageCounters * 10);
