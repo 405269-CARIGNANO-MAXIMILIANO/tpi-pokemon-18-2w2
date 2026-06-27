@@ -72,10 +72,15 @@
         </span>
       </div>
 
-      <!-- Player Active (first) -->
+      <!-- Player Active (first) — also a drop target for energy/evolution/tool -->
       <div class="cursor-pointer transition-all"
-           [ngClass]="attachMode ? 'ring-2 ring-[#52aff1] rounded-lg hover:scale-105' : ''"
-           (click)="onActivePokemonClick()">
+           [ngClass]="[
+             attachMode ? 'ring-2 ring-[#52aff1] rounded-lg hover:scale-105' : '',
+             draggedCard ? 'ring-2 ring-[#26a640] rounded-lg' : ''
+           ]"
+           (click)="onActivePokemonClick()"
+           (dragover)="allowDrop($event)"
+           (drop)="onDropOnActiveZone()">
         <app-pokemon-card-in-play
           *ngIf="(myPlayer$ | async)?.activePokemon"
           [pokemon]="(myPlayer$ | async)!.activePokemon!"
@@ -83,17 +88,21 @@
           [isMyTurn]="(isMyTurn$ | async) || false">
         </app-pokemon-card-in-play>
         <div *ngIf="!(myPlayer$ | async)?.activePokemon"
-             class="w-16 h-24 border-2 border-dashed border-black/30 rounded-lg flex items-center justify-center">
+             class="w-16 h-24 border-2 border-dashed rounded-lg flex items-center justify-center transition-all"
+             [ngClass]="draggedCard ? 'border-[#26a640] bg-[#26a640]/10' : 'border-black/30'">
           <span class="font-['Press_Start_2P'] text-[6px] text-black/40">ACTIVE</span>
         </div>
       </div>
 
-      <!-- Player Bench -->
+      <!-- Player Bench — drop a Basic on an empty slot to bench it, or energy/evolution on a Pokémon -->
       <app-bench
         [pokemons]="(myPlayer$ | async)?.bench || []"
         [isOpponent]="false"
         [selectable]="((needsReplacement$ | async) || attachMode || retreatMode) || false"
-        (pokemonSelected)="onBenchPokemonSelected($event)">
+        [droppable]="!!draggedCard"
+        (pokemonSelected)="onBenchPokemonSelected($event)"
+        (pokemonDropped)="onDropOnPokemon($event)"
+        (benchDropped)="onDropOnBench()">
       </app-bench>
 
       <!-- Player Hand -->
@@ -101,7 +110,9 @@
         <app-hand
           [cards]="(myPlayer$ | async)?.hand || []"
           [canPlay]="(isMyTurn$ | async) || false"
-          (cardPlayed)="onCardPlayed($event)">
+          (cardPlayed)="onCardPlayed($event)"
+          (cardDragStart)="onHandDragStart($event)"
+          (cardDragEnd)="onHandDragEnd()">
         </app-hand>
       </div>
 

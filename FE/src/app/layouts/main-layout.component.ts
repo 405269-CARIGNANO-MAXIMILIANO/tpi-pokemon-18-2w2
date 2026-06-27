@@ -9,9 +9,9 @@ import { Footer } from '../shared/components/footer/footer';
   standalone: true,
   imports: [RouterOutlet, SideBarComponent, Footer],
   template: `
-    <div class="h-screen flex flex-col bg-gradient-to-b from-[#F5EBA8] to-[#60DCFC] overflow-hidden">
-      <div class="flex-1 flex flex-row gap-6 p-6 min-h-0">
-        <aside class="flex-none flex flex-col">
+    <div class="flex flex-col bg-gradient-to-b from-[#F5EBA8] to-[#60DCFC] overflow-hidden">
+      <div class="flex-1 flex flex-row gap-6 p-6 min-h-screen">
+        <aside class="flex-none flex flex-col h-screen">
           <app-side-bar (logout)="onLogout()" />
         </aside>
         <main class="flex-1 overflow-y-auto min-w-0 flex flex-col">

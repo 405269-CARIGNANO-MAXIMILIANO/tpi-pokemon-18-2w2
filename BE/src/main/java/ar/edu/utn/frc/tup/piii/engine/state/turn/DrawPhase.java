@@ -22,7 +22,7 @@ import java.util.Set;
  * MainPhase. The player may play Item Trainer cards between entry and that confirmation.
  *
  * Rules:
- * - First player does not draw on their very first turn (TODO: pending GameState flag).
+ * - First player does not draw on their very first turn (turn 1, set by activateGame).
  * - If the deck is empty when drawing, that player loses (GAME_OVER).
  * - Only ITEM Trainer cards may be played in this phase.
  * - Transitions exclusively to MAIN phase.
@@ -81,9 +81,15 @@ public class DrawPhase extends BaseTurnPhase {
     }
 
     private void drawCard(GameState state) {
-        // TODO: skip draw if GameState.isFirstPlayerFirstTurn() once that flag is available
         if (!(state instanceof ActiveState active)) {
             log.debug("Draw omitido — el estado no es ActiveState");
+            return;
+        }
+        // Official rule: the player who goes first does NOT draw on their very first turn.
+        // activateGame() starts the match at turn 1 with the starting player acting, so turn 1
+        // uniquely identifies that first turn (turn 2 is the opponent's first turn, who does draw).
+        if (active.getTurnNumber() == 1) {
+            log.info("Draw omitido — el jugador que empieza no roba en su primer turno");
             return;
         }
         UUID playerId = active.getCurrentTurnPlayerId();

@@ -84,13 +84,12 @@ export class BattleModePage implements OnInit, OnDestroy {
 
   isModeUnlocked(mode: BattleMode): boolean {
     if (mode === 'RANDOM') return true;
-    if (mode === 'SOLO') return this.playerProgress?.soloModeUnlocked ?? false;
+    if (mode === 'SOLO') return true;
     if (mode === 'VERSUS') return this.playerProgress?.versusModeUnlocked ?? false;
     return false;
   }
 
   getRequiredLevel(mode: BattleMode): number {
-    if (mode === 'SOLO') return 3;
     if (mode === 'VERSUS') return 10;
     return 0;
   }

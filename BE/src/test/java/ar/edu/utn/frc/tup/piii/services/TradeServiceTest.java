@@ -38,6 +38,7 @@ class TradeServiceTest {
     @Mock
     private PlayerCollectionRepository collectionRepository;
     @Mock
+
     private CardCacheService cardCacheService;
 
     private TradeServiceImpl service;
