@@ -68,6 +68,12 @@ export class BoardComponent {
   showCardTargetSelector = false;
   /** The Pokémon card waiting for an Active/Bench placement decision. */
   cardToPlace: CardInfo | null = null;
+  /** True while the player is choosing which Pokémon receives an energy card. */
+  attachMode = false;
+  /** The energy card waiting for a target Pokémon. */
+  energyToAttach: CardInfo | null = null;
+  /** True while the player is choosing the Bench Pokémon to switch in via retreat. */
+  retreatMode = false;
   /** Attacks of my active Pokémon, populated when the attack selector opens. */
   availableAttacks: AttackInfo[] = [];
 
@@ -108,8 +114,16 @@ export class BoardComponent {
     }
   }
 
-  // Clicking the active Pokémon is a shortcut for the Attack action.
+  // Clicking the active Pokémon attaches the pending energy (if any), otherwise attacks.
   onActivePokemonClick(): void {
+    if (this.attachMode) {
+      if (this.myActiveId) this.attachEnergyTo(this.myActiveId);
+      return;
+    }
+    if (this.retreatMode) {
+      // You retreat *into* a Bench Pokémon — clicking the Active does nothing here.
+      return;
+    }
     this.onAttackClick();
   }
 
@@ -119,8 +133,46 @@ export class BoardComponent {
   }
 
   onBenchPokemonSelected(pokemonId: string): void {
-    // The bench is only selectable while a replacement is required.
+    // The bench becomes selectable for energy attachment, retreat, and KO replacement.
+    if (this.attachMode) {
+      this.attachEnergyTo(pokemonId);
+      return;
+    }
+    if (this.retreatMode) {
+      this.retreatTo(pokemonId);
+      return;
+    }
     this.actions.chooseReplacement(pokemonId);
+  }
+
+  /** Attaches the pending energy card to the chosen Pokémon and exits attach mode. */
+  private attachEnergyTo(pokemonId: string): void {
+    if (this.energyToAttach) {
+      this.actions.attachEnergy(this.energyToAttach.id, pokemonId);
+    }
+    this.cancelAttach();
+  }
+
+  cancelAttach(): void {
+    this.attachMode = false;
+    this.energyToAttach = null;
+  }
+
+  /** Enters retreat mode: the player then picks the Bench Pokémon to switch in. */
+  startRetreat(): void {
+    if (!this.myTurn) return;
+    this.cancelAttach();
+    this.retreatMode = true;
+  }
+
+  /** Retreats the Active Pokémon, switching in the chosen Bench Pokémon (pays the retreat cost). */
+  private retreatTo(pokemonId: string): void {
+    this.actions.retreat(pokemonId);
+    this.cancelRetreat();
+  }
+
+  cancelRetreat(): void {
+    this.retreatMode = false;
   }
 
   onReplacementSelected(pokemonId: string): void {
@@ -130,8 +182,8 @@ export class BoardComponent {
 
   /**
    * A card was clicked in hand. Pokémon need an Active/Bench placement decision
-   * (handled by the card-target selector); energy is attached to the active
-   * Pokémon; anything else is played straight away.
+   * (handled by the card-target selector); energy enters "attach mode" so the player
+   * picks which Pokémon receives it; anything else is played straight away.
    */
   onCardPlayed(event: { cardId: string; targetId?: string }): void {
     const card = this.myHand.find(c => c.id === event.cardId);
@@ -143,9 +195,10 @@ export class BoardComponent {
         this.showCardTargetSelector = true;
         break;
       case 'ENERGY':
-        if (this.myActiveId) {
-          this.actions.attachEnergy(card.id, this.myActiveId);
-        }
+        // Don't auto-attach: let the player choose the target Pokémon (Active or Bench).
+        this.cancelRetreat();
+        this.energyToAttach = card;
+        this.attachMode = true;
         break;
       default:
         this.actions.playCard(card.id, event.targetId);

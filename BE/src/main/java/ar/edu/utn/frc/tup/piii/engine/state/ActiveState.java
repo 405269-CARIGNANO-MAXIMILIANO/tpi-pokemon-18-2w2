@@ -27,6 +27,7 @@ public class ActiveState implements GameState {
     private TurnPhaseTypeEnum currentPhase;
     private final Map<String, List<DamageModifier>> persistentModifiers;
     private UUID currentTurnPlayerId;
+    private int turnNumber = 1;
 
     public ActiveState(UUID gameId, Map<UUID, PlayerGameState> playerStates,
                        TurnPhaseTypeEnum initialPhase) {
@@ -36,6 +37,11 @@ public class ActiveState implements GameState {
         this.persistentModifiers = new HashMap<>();
         this.currentTurnPlayerId = playerStates.keySet().iterator().next();
     }
+
+    /** Current turn number, used to gate evolutions and Pokémon entry rules. */
+    public int getTurnNumber() { return turnNumber; }
+
+    public void setTurnNumber(int turnNumber) { this.turnNumber = turnNumber; }
 
     @Override
     public UUID getGameId() { return gameId; }

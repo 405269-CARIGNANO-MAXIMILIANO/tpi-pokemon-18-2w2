@@ -56,10 +56,10 @@ public class AuthServiceImpl implements AuthService {
                 .build();
 
 
-        playerRepository.save(player);
+        PlayerEntity saved = playerRepository.save(player);
 
         PlayerProgressEntity progress = PlayerProgressEntity.builder()
-                .player(player)
+                .player(saved)
                 .level(1)
                 .experience(0)
                 .experienceToNext(100)
@@ -69,8 +69,6 @@ public class AuthServiceImpl implements AuthService {
                 .build();
         playerProgressRepository.save(progress);
 
-
-        PlayerEntity saved = playerRepository.save(player);
 
         log.info("Registered new player: {}", request.getUsername());
 

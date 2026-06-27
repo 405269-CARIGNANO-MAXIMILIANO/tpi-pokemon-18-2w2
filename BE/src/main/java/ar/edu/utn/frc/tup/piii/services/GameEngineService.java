@@ -4,11 +4,17 @@ import ar.edu.utn.frc.tup.piii.dtos.response.GameStatusResponseDto;
 import ar.edu.utn.frc.tup.piii.engine.RuleValidator;
 import ar.edu.utn.frc.tup.piii.engine.TurnManager;
 import ar.edu.utn.frc.tup.piii.engine.VictoryConditionChecker;
-import ar.edu.utn.frc.tup.piii.engine.chain.AttackContext;
 import ar.edu.utn.frc.tup.piii.engine.chain.AttackPipeline;
 import ar.edu.utn.frc.tup.piii.engine.model.ActionResult;
 import ar.edu.utn.frc.tup.piii.engine.model.PlayerGameState;
+import ar.edu.utn.frc.tup.piii.engine.model.ValidationResult;
 import ar.edu.utn.frc.tup.piii.engine.model.VictoryResult;
+import ar.edu.utn.frc.tup.piii.engine.model.card.Attack;
+import ar.edu.utn.frc.tup.piii.engine.model.card.Card;
+import ar.edu.utn.frc.tup.piii.engine.model.card.EnergyCard;
+import ar.edu.utn.frc.tup.piii.engine.model.card.PokemonCard;
+import ar.edu.utn.frc.tup.piii.engine.model.card.PokemonStage;
+import ar.edu.utn.frc.tup.piii.engine.model.card.TrainerCard;
 import ar.edu.utn.frc.tup.piii.engine.state.ActiveState;
 import ar.edu.utn.frc.tup.piii.engine.state.GameState;
 import ar.edu.utn.frc.tup.piii.engine.state.SetupState;
@@ -124,6 +130,10 @@ public class GameEngineService {
 
         ActiveState activeState = new ActiveState(gameId,
                 setupState.getAllPlayerStates(), TurnPhaseTypeEnum.DRAW);
+        // Keep the in-memory state authoritative for the acting player: the turn phases
+        // (DrawPhase/MainPhase/AttackPhase) read the current player from ActiveState.
+        activeState.setCurrentTurnPlayerId(firstPlayerId);
+        activeState.setTurnNumber(1);
         activeGames.put(gameId, activeState);
         currentTurnPlayer.put(gameId, firstPlayerId);
 
@@ -139,20 +149,27 @@ public class GameEngineService {
      * Validates that it is the player's turn before dispatching.
      */
     public ActionResult executeAction(UUID gameId, UUID playerId, ActionTypeEnum actionType) {
-        return executeAction(gameId, playerId, actionType, null);
+        return executeAction(gameId, playerId, actionType, null, null, null);
     }
 
     /**
      * Executes a player action, optionally naming the attack (for USE_ATTACK).
      */
     public ActionResult executeAction(UUID gameId, UUID playerId, ActionTypeEnum actionType, String attackName) {
+        return executeAction(gameId, playerId, actionType, attackName, null, null);
+    }
+
+    /**
+     * Executes a player action, carrying the card/target ids used by Main-phase actions
+     * (PLAY_BASIC_POKEMON, ATTACH_ENERGY, EVOLVE_POKEMON, RETREAT_POKEMON, trainers).
+     */
+    public ActionResult executeAction(UUID gameId, UUID playerId, ActionTypeEnum actionType,
+                                      String attackName, String cardId, String targetId) {
         requireGame(gameId);
         validateTurnOwnership(gameId, playerId);
 
         log.info("Juego {} — jugador {} ejecuta {}", gameId, playerId, actionType);
-        PlayerAction action = (attackName == null || attackName.isBlank())
-                ? new PlayerAction(actionType)
-                : new PlayerAction(actionType, attackName);
+        PlayerAction action = new PlayerAction(actionType, attackName, cardId, targetId);
         ActionResult result = turnManager.handleAction(gameId, action);
 
         if (result.isSuccess()) {
@@ -169,6 +186,111 @@ public class GameEngineService {
         }
 
         return result;
+    }
+
+    /**
+     * Plays a card from the acting player's hand. Resolves the concrete Main-phase action from the
+     * card type (Pokémon → play/evolve, Energy → attach, Trainer → by trainer type), advancing the
+     * turn to MAIN first if needed, then mutates the state through the turn phase.
+     *
+     * @param zone optional hint; {@code "ENERGY"} forces an energy attachment
+     */
+    public ActionResult playCardFromHand(UUID gameId, UUID playerId,
+                                         String cardId, String targetId, String zone) {
+        GameState state = requireGame(gameId);
+        validateTurnOwnership(gameId, playerId);
+        if (!(state instanceof ActiveState active)) {
+            return ActionResult.failure("El juego no está activo");
+        }
+        PlayerGameState ps = active.getPlayerState(playerId);
+        if (ps == null) {
+            return ActionResult.failure("Jugador no encontrado en la partida");
+        }
+        Card card = ps.findInHandById(cardId).orElse(null);
+        if (card == null) {
+            return ActionResult.failure("Carta no encontrada en la mano: " + cardId);
+        }
+        ActionResult mainReached = ensureMainPhase(gameId, playerId);
+        if (!mainReached.isSuccess()) {
+            return mainReached;
+        }
+        ActionTypeEnum action = resolvePlayAction(card, zone);
+        return executeAction(gameId, playerId, action, null, cardId, targetId);
+    }
+
+    /**
+     * Retreats the acting player's Active Pokémon, swapping it with the chosen Bench Pokémon.
+     */
+    public ActionResult retreat(UUID gameId, UUID playerId, String benchPokemonId) {
+        validateTurnOwnership(gameId, playerId);
+        ActionResult mainReached = ensureMainPhase(gameId, playerId);
+        if (!mainReached.isSuccess()) {
+            return mainReached;
+        }
+        return executeAction(gameId, playerId, ActionTypeEnum.RETREAT_POKEMON, null, null, benchPokemonId);
+    }
+
+    /**
+     * Validates that the acting player's Active Pokémon can use the named attack (it exists,
+     * the Pokémon is not Asleep/Paralyzed, and it has enough energy). Returns a failure with a
+     * human-readable reason so the caller can surface it instead of silently skipping the attack.
+     */
+    public ActionResult validateAttack(UUID gameId, UUID playerId, String attackName) {
+        GameState state = requireGame(gameId);
+        if (!(state instanceof ActiveState active)) {
+            return ActionResult.failure("El juego no está activo");
+        }
+        PokemonCard attacker = active.getActivePokemon(playerId).orElse(null);
+        if (attacker == null) {
+            return ActionResult.failure("No tenés un Pokémon Activo para atacar");
+        }
+        Attack attack = attacker.getAttacks().stream()
+                .filter(a -> a.getName().equals(attackName))
+                .findFirst()
+                .orElse(null);
+        if (attack == null) {
+            return ActionResult.failure("Ataque no encontrado: " + attackName);
+        }
+        ValidationResult result = ruleValidator.validateAttack(attacker, attack);
+        return result.isValid()
+                ? ActionResult.success()
+                : ActionResult.failure(result.getErrorMessage());
+    }
+
+    /** Maps a hand card to the Main-phase action that plays it. */
+    private ActionTypeEnum resolvePlayAction(Card card, String zone) {
+        if ("ENERGY".equalsIgnoreCase(zone) || card instanceof EnergyCard) {
+            return ActionTypeEnum.ATTACH_ENERGY;
+        }
+        if (card instanceof PokemonCard pokemon) {
+            return pokemon.getSubtype() == PokemonStage.BASIC
+                    ? ActionTypeEnum.PLAY_BASIC_POKEMON
+                    : ActionTypeEnum.EVOLVE_POKEMON;
+        }
+        if (card instanceof TrainerCard trainer) {
+            return switch (trainer.getTrainerType()) {
+                case SUPPORTER -> ActionTypeEnum.PLAY_SUPPORTER_TRAINER;
+                case STADIUM -> ActionTypeEnum.PLAY_STADIUM_TRAINER;
+                case TOOL -> ActionTypeEnum.PLAY_TOOL_TRAINER;
+                default -> ActionTypeEnum.PLAY_ITEM_TRAINER;
+            };
+        }
+        throw new IllegalArgumentException("Tipo de carta no jugable: " + card.getName());
+    }
+
+    /**
+     * Advances the turn to MAIN if it is still in DRAW (confirming the draw). Returns a failure
+     * if the game is in a phase from which cards cannot be played.
+     */
+    private ActionResult ensureMainPhase(UUID gameId, UUID playerId) {
+        TurnPhaseTypeEnum phase = turnManager.getCurrentPhaseType(gameId);
+        if (phase == TurnPhaseTypeEnum.MAIN) {
+            return ActionResult.success();
+        }
+        if (phase == TurnPhaseTypeEnum.DRAW) {
+            return executeAction(gameId, playerId, ActionTypeEnum.DRAW_CARD);
+        }
+        return ActionResult.failure("No se pueden jugar cartas en la fase " + phase);
     }
 
     /**
@@ -303,6 +425,8 @@ public class GameEngineService {
                 .orElse(current);
 
         currentTurnPlayer.put(gameId, next);
+        active.setCurrentTurnPlayerId(next);
+        active.setTurnNumber(active.getTurnNumber() + 1);
         gameRepository.findById(gameId).ifPresent(g -> {
             g.setCurrentTurnPlayerId(next);
             g.setTurnNumber(g.getTurnNumber() + 1);

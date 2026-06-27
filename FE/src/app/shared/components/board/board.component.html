@@ -50,10 +50,23 @@
       <div bottom-screen class="w-full max-w-[760px] h-[46vh] flex flex-col items-center justify-between py-2 rounded-b-xl overflow-hidden"
            style="background-image: url('/consolaBottom.png'); background-size:cover;">
 
-        <!-- Turn indicator -->
-        <div class="font-['Press_Start_2P'] text-[8px] px-3 py-1 rounded-full border-2 border-black"
+        <!-- Turn indicator / energy attach / retreat prompt -->
+        <div *ngIf="!attachMode && !retreatMode"
+             class="font-['Press_Start_2P'] text-[8px] px-3 py-1 rounded-full border-2 border-black"
              [ngClass]="(isMyTurn$ | async) ? 'bg-[#26a640] text-white' : 'bg-[#2e2e33]/70 text-white'">
           {{ (isMyTurn$ | async) ? '★ YOUR TURN' : 'OPPONENT TURN…' }}
+        </div>
+        <div *ngIf="attachMode"
+             class="flex items-center gap-2 font-['Press_Start_2P'] text-[8px] px-3 py-1 rounded-full border-2 border-black bg-[#52aff1] text-white animate-pulse">
+          <span>⚡ Choose a Pokémon for {{ energyToAttach?.name }}</span>
+          <button class="px-2 py-0.5 rounded border border-black bg-white text-[#2e2e33]"
+                  (click)="cancelAttach()">✕</button>
+        </div>
+        <div *ngIf="retreatMode"
+             class="flex items-center gap-2 font-['Press_Start_2P'] text-[8px] px-3 py-1 rounded-full border-2 border-black bg-[#f8c52c] text-black animate-pulse">
+          <span>⏏ Choose a Bench Pokémon to switch in</span>
+          <button class="px-2 py-0.5 rounded border border-black bg-white text-[#2e2e33]"
+                  (click)="cancelRetreat()">✕</button>
         </div>
 
         <!-- Player field -->
@@ -63,7 +76,9 @@
             <span>🂠 {{ (myPlayer$ | async)?.deckSize }}</span>
           </div>
 
-          <div class="cursor-pointer" (click)="onActivePokemonClick()">
+          <div class="cursor-pointer transition-all"
+               [ngClass]="attachMode ? 'ring-2 ring-[#52aff1] rounded-lg hover:scale-105' : ''"
+               (click)="onActivePokemonClick()">
             <app-pokemon-card-in-play
               *ngIf="(myPlayer$ | async)?.activePokemon"
               [pokemon]="(myPlayer$ | async)!.activePokemon!"
@@ -79,7 +94,7 @@
           <app-bench
             [pokemons]="(myPlayer$ | async)?.bench || []"
             [isOpponent]="false"
-            [selectable]="(needsReplacement$ | async) || false"
+            [selectable]="((needsReplacement$ | async) || attachMode || retreatMode) || false"
             (pokemonSelected)="onBenchPokemonSelected($event)">
           </app-bench>
         </div>
@@ -94,12 +109,21 @@
             (cardPlayed)="onCardPlayed($event)">
           </app-hand>
 
-          <!-- Turn actions: attack or pass -->
-          <div class="flex gap-3 items-center">
+          <!-- Turn actions: attack, retreat or pass -->
+          <div class="flex gap-3 items-center" *ngIf="myPlayer$ | async as me">
             <button class="px-4 py-1 bg-[#e63946] text-white font-['Press_Start_2P'] text-[8px] rounded border-2 border-black hover:brightness-110 transition-all disabled:opacity-50 disabled:cursor-not-allowed"
-                    [disabled]="!(isMyTurn$ | async) || !(myPlayer$ | async)?.activePokemon"
+                    [disabled]="!(isMyTurn$ | async) || !me.activePokemon"
                     (click)="onAttackClick()">
               ⚔ ATTACK
+            </button>
+            <button class="px-4 py-1 bg-[#52aff1] text-white font-['Press_Start_2P'] text-[8px] rounded border-2 border-black hover:brightness-110 transition-all disabled:opacity-50 disabled:cursor-not-allowed"
+                    [disabled]="!(isMyTurn$ | async) || !me.activePokemon || me.bench.length === 0
+                                || (me.activePokemon && me.activePokemon.attachedEnergies.length < me.activePokemon.retreatCost)"
+                    (click)="startRetreat()">
+              ⏏ RETREAT
+              <span *ngIf="me.activePokemon && me.activePokemon.retreatCost > 0">
+                ({{ me.activePokemon.retreatCost }}⚡)
+              </span>
             </button>
             <button class="px-4 py-1 bg-[#f8c52c] text-black font-['Press_Start_2P'] text-[8px] rounded border-2 border-black hover:brightness-110 transition-all disabled:opacity-50 disabled:cursor-not-allowed"
                     [disabled]="!(isMyTurn$ | async)"

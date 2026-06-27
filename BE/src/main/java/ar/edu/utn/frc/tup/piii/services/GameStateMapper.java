@@ -126,7 +126,8 @@ public class GameStateMapper {
                 pokemon.getSubtype() == null ? null : pokemon.getSubtype().name(),
                 null, // equippedTool — the engine model has no tool concept yet
                 pokemon.isEx(),
-                pokemon.isMega()
+                pokemon.isMega(),
+                pokemon.getRetreatCost()
         );
     }
 

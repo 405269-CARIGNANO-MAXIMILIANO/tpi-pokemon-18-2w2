@@ -20,6 +20,7 @@ public record PokemonViewDto(
         String stage,
         CardViewDto equippedTool,
         boolean ex,
-        boolean mega
+        boolean mega,
+        int retreatCost
 ) {
 }
