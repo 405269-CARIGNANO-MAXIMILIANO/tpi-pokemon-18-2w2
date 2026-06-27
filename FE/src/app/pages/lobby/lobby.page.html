@@ -1,1 +1,159 @@
-<p>lobby — placeholder</p>
+<!-- ═════════════════════════════════════════════════════════
+     LOBBY PAGE — version 2
+     ═════════════════════════════════════════════════════════ -->
+
+<div class="lobby-page">
+
+  <!-- ========== WELCOME HEADER ========================== -->
+  <header class="welcome-header">
+    <app-avatar
+      [username]="username()"
+      [src]="avatarUrl()"
+      size="lg"
+    />
+    <div class="welcome-info">
+      <h1 class="welcome-title">¡Bienvenido, {{ username() }}!</h1>
+
+      <div class="level-bar">
+        <span class="level-label">Nivel {{ level() }}</span>
+        <div class="level-track">
+          <div
+            class="level-fill"
+            [style.width.%]="xpPercent()"
+          ></div>
+        </div>
+        <span class="level-xp">{{ experience() }} / {{ experienceToNext() }} XP</span>
+      </div>
+    </div>
+  </header>
+
+  <!-- ========== TWO-COLUMN BODY ========================= -->
+  <div class="lobby-body">
+
+    <!-- ─── LEFT COLUMN ─────────────────────────────────── -->
+    <div class="col-left">
+
+      <!-- Quick Actions -->
+      <section class="card-panel">
+        <h2 class="panel-title">Acciones Rápidas</h2>
+        <div class="qa-grid">
+          @for (action of quickActions(); track action.label) {
+            <button
+              [class]="'qa-block ' + action.colorClass"
+              (click)="onNavigate(action.route)"
+            >
+              <span class="qa-icon">{{ action.icon }}</span>
+              <span class="qa-label">{{ action.label }}</span>
+            </button>
+          }
+        </div>
+      </section>
+
+      <!-- Recent Cards -->
+      <section class="card-panel">
+        <h2 class="panel-title">Últimas Cartas</h2>
+        @if (recentCards().length === 0) {
+          <p class="panel-empty">Aún no tienes cartas.</p>
+        } @else {
+          <div class="cards-row">
+            @for (card of recentCards(); track card.id) {
+              <div class="card-wrapper">
+                <app-card-display [card]="card" variant="pokemon" />
+                <span class="card-name-label">{{ card.name }}</span>
+                @if (cardEnergyType(card); as energy) {
+                  <app-badge [type]="energy" />
+                }
+              </div>
+            }
+          </div>
+        }
+      </section>
+
+      <!-- Missions -->
+      <section class="card-panel">
+        <h2 class="panel-title">Misiones</h2>
+        @if (visibleMissions().length === 0) {
+          <p class="panel-empty">No hay misiones disponibles.</p>
+        } @else {
+          <app-scroll-area>
+          <div class="missions-box">
+            @for (mission of visibleMissions(); track mission.id) {
+              <div
+                class="mission-item"
+                [class.mission-done]="mission.status === 'completed'"
+              >
+                <div class="mission-header">
+                  <div class="mission-title-row">
+                    <span class="mission-bullet">▸</span>
+                    <span class="mission-name">{{ mission.title }}</span>
+                  </div>
+                  <span
+                    class="mission-status-tag"
+                    [class.tag-active]="mission.status === 'active'"
+                    [class.tag-done]="mission.status === 'completed'"
+                  >
+                    {{ missionStatusLabel(mission) }}
+                  </span>
+                </div>
+
+                <div class="mission-progress-track">
+                  <div
+                    class="mission-progress-fill"
+                    [style.width.%]="missionProgress(mission)"
+                  ></div>
+                </div>
+
+                <div class="mission-footer">
+                  <span class="mission-fraction">
+                    {{ mission.progress }} / {{ mission.maxProgress }}
+                  </span>
+                  <span class="mission-reward">{{ mission.rewardLabel }}</span>
+                </div>
+              </div>
+            }
+          </div>
+          </app-scroll-area>
+        }
+      </section>
+    </div>
+
+    <!-- ─── RIGHT COLUMN ────────────────────────────────── -->
+    <div class="col-right">
+
+      <!-- Credits — small separate box -->
+      <div class="credits-mini-box">
+        <span class="credits-icon">🪙</span>
+        <span class="credits-amount">{{ credits() }}</span>
+        <span class="credits-label">créditos disponibles</span>
+      </div>
+
+      <!-- Open Packs section -->
+      <section class="card-panel packs-panel">
+        <h2 class="panel-title">Abrir Sobres</h2>
+
+        @if (pendingPacks().length === 0) {
+          <p class="panel-empty">No tienes sobres pendientes.</p>
+        } @else {
+          <div class="packs-list">
+            @for (pack of pendingPacks(); track pack.packId) {
+              <div class="pack-card">
+                <div class="pack-card-top">
+                  <span class="pack-card-icon">🎁</span>
+                  <span class="pack-card-name">{{ packTypeLabel(pack.packType) }}</span>
+                </div>
+                <app-button
+                  variant="primary"
+                  size="md"
+                  (clicked)="onOpenPack(pack.packId)"
+                >
+                  Abrir
+                </app-button>
+              </div>
+            }
+          </div>
+        }
+      </section>
+    </div>
+
+  </div>
+</div>
