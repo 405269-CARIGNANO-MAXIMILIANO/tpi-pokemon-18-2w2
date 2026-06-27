@@ -7,7 +7,10 @@
       "Bash(xargs grep -l \"GlobalExceptionHandler\\\\|RestControllerAdvice\\\\|ExceptionHandler\")",
       "Bash(xargs grep -l \"@Valid\\\\|@NotBlank\\\\|@NotNull\\\\|@Size\")",
       "Bash(xargs grep -l \"SecurityConfig\\\\|WebSecurityConfig\\\\|OncePerRequestFilter\")",
-      "Bash(./mvnw compile *)"
+      "Bash(./mvnw compile *)",
+      "Bash(export JAVA_HOME=\"/c/Users/agosc/.jdks/ms-21.0.11\")",
+      "Bash(./mvnw test-compile *)",
+      "Bash(./mvnw test *)"
     ]
   }
 }
