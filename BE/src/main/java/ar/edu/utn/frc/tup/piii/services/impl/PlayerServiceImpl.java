@@ -112,6 +112,15 @@ public class PlayerServiceImpl implements PlayerService {
 
     @Override
     @Transactional
+    public void addCredits(UUID playerId, int amount) {
+        PlayerEntity player = playerRepository.findById(playerId)
+                .orElseThrow(() -> new UsernameNotFoundException("Player not found with id=" + playerId));
+        player.setCredits(player.getCredits() + amount);
+        playerRepository.save(player);
+    }
+
+    @Override
+    @Transactional
     public void deleteAccount(String username) {
         PlayerEntity player = playerRepository.findByUsername(username)
                 .orElseThrow(() -> new UsernameNotFoundException("Player not found: " + username));
