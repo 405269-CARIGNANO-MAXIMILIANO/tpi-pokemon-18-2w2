@@ -96,7 +96,7 @@ export class DeckListPage implements OnInit {
       'COLORLESS': 'eevee',
     };
     const name = mascots[this.primaryType(deck)] ?? 'eevee';
-    return https://play.pokemonshowdown.com/sprites/ani/${name}.gif;
+    return `https://play.pokemonshowdown.com/sprites/ani/${name}.gif`;
   }
 
   primaryType(deck: Deck): string {
@@ -167,6 +167,21 @@ export class DeckListPage implements OnInit {
   goToPage(page: number): void {
     this.currentPage = page;
     this.cdr.markForCheck();
+  }
+
+  typeIcon(type: string): string | null {
+    const icons: Record<string, string> = {
+      'FIRE':      '/icons/energy/fire.svg',
+      'WATER':     '/icons/energy/water.svg',
+      'GRASS':     '/icons/energy/grass.svg',
+      'ELECTRIC':  '/icons/energy/electric.svg',
+      'PSYCHIC':   '/icons/energy/psychic.svg',
+      'FIGHTING':  '/icons/energy/fighting.svg',
+      'DARKNESS':  '/icons/energy/dark.svg',
+      'METAL':     '/icons/energy/steel.svg',
+      'COLORLESS': '/icons/energy/normal.svg',
+    };
+    return icons[type] ?? null;
   }
 
   typeColor(type: string): string {

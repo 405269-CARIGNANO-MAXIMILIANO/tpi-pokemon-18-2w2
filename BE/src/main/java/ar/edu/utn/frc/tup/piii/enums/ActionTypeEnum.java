@@ -5,7 +5,7 @@ package ar.edu.utn.frc.tup.piii.enums;
  */
 public enum ActionTypeEnum {
 
-    
+
     // Setup phase
     CHOOSE_ACTIVE_POKEMON,
     CHOOSE_BENCH_POKEMON,

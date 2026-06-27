@@ -148,19 +148,38 @@ export class ProfilePage implements OnInit {
     return `https://play.pokemonshowdown.com/sprites/ani/${name}.gif`;
   }
 
-  rankIcon(rankName: string): string {
-    const map: Record<string, string> = {
-      'Bronze':   '🥉',
-      'Silver':   '🥈',
-      'Gold':     '🥇',
-      'Platinum': '💠',
-      'Diamond':  '💎',
-    };
-    return map[rankName] ?? '🎖️';
+  readonly badges = [
+    { name: 'Boulder', url: '/icons/badges/boulder.png' },
+    { name: 'Cascade', url: '/icons/badges/cascade.png' },
+    { name: 'Thunder', url: '/icons/badges/thunder.png' },
+    { name: 'Rainbow', url: '/icons/badges/rainbow.png' },
+    { name: 'Earth',   url: '/icons/badges/earth.png'   },
+  ];
+
+  private readonly rankOrder = ['Bronze', 'Silver', 'Gold', 'Platinum', 'Diamond'];
+
+  get currentRankIndex(): number {
+    return this.rankOrder.indexOf(this.player?.rankName ?? '');
+  }
+
+  badgeState(i: number): 'earned' | 'current' | 'locked' {
+    if (i < this.currentRankIndex) return 'earned';
+    if (i === this.currentRankIndex) return 'current';
+    return 'locked';
   }
 
   get xpPercent(): number {
     if (!this.progress || this.progress.experienceToNext === 0) return 0;
     return Math.round((this.progress.experience / this.progress.experienceToNext) * 100);
+  }
+
+  get rankEloPercent(): number {
+    if (!this.player) return 0;
+    const elo = this.player.elo;
+    if (elo >= 2000) return 100;
+    if (elo >= 1500) return Math.round((elo - 1500) / 500 * 100);
+    if (elo >= 1000) return Math.round((elo - 1000) / 500 * 100);
+    if (elo >= 500)  return Math.round((elo - 500)  / 500 * 100);
+    return Math.round(elo / 500 * 100);
   }
 }

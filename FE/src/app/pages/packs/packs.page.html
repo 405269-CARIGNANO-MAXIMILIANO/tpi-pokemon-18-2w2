@@ -1,4 +1,4 @@
-<div class="flex-1 pb-20">
+<div class="flex-1 overflow-y-auto pb-20">
 
   <!-- Header -->
   <div class="relative bg-[#52AFF2] m-4 px-5 py-4 shadow-[4px_3px_0px_#000000a3] overflow-hidden flex items-center justify-between">
@@ -49,16 +49,8 @@
             <div class="border-2 border-[#232323] bg-white shadow-[4px_3px_0px_#000000a3] p-4 flex flex-col items-center gap-3 min-w-[160px]">
 
               <!-- Pack visual -->
-              <div
-                class="w-20 h-28 border-2 border-[#232323] shadow-[3px_3px_0px_#232323] flex flex-col items-center justify-center gap-1"
-                [style.background-color]="colorFor(group.packType)">
-                <span class="font-press-start text-[7px] text-[#232323] text-center leading-tight px-1">
-                  {{ packLabels[group.packType] }}
-                </span>
-                <span class="font-press-start text-[8px] text-[#232323]">
-                  {{ packCardCounts[group.packType] }} cards
-                </span>
-              </div>
+              <img [src]="packImages[group.packType]" [alt]="packLabels[group.packType]"
+                   class="w-48 h-72 object-contain drop-shadow-[4px_4px_0px_rgba(0,0,0,0.4)]" />
 
               <!-- Count badge -->
               <div class="border-2 border-[#232323] bg-[#f8c52c] px-3 py-1">
@@ -93,12 +85,8 @@
 
         <!-- FREE PACK -->
         <div class="border-2 border-[#232323] bg-white shadow-[4px_3px_0px_#000000a3] p-4 flex flex-col items-center gap-3 min-w-[160px]">
-          <div
-            class="w-20 h-28 border-2 border-[#232323] shadow-[3px_3px_0px_#232323] flex flex-col items-center justify-center gap-1"
-            style="background-color: #b2ffe3">
-            <span class="font-press-start text-[7px] text-[#232323] text-center leading-tight px-1">FREE PACK</span>
-            <span class="font-press-start text-[8px] text-[#232323]">5 cards</span>
-          </div>
+          <img src="https://raw.githubusercontent.com/1niceroli/ptcg-assets/main/base2/packshots/Jungle_Booster_Flareon.webp"
+               alt="FREE PACK" class="w-48 h-72 object-contain drop-shadow-[4px_4px_0px_rgba(0,0,0,0.4)]" />
 
           <div class="border-2 border-[#232323] bg-[#f8c52c] px-3 py-1 text-center">
             <span class="font-press-start text-[8px] text-[#232323]">FREE</span>
@@ -125,12 +113,8 @@
 
         <!-- BASIC PACK -->
         <div class="border-2 border-[#232323] bg-white shadow-[4px_3px_0px_#000000a3] p-4 flex flex-col items-center gap-3 min-w-[160px]">
-          <div
-            class="w-20 h-28 border-2 border-[#232323] shadow-[3px_3px_0px_#232323] flex flex-col items-center justify-center gap-1"
-            style="background-color: #52AFF2">
-            <span class="font-press-start text-[7px] text-[#232323] text-center leading-tight px-1">BASIC PACK</span>
-            <span class="font-press-start text-[8px] text-[#232323]">5 cards</span>
-          </div>
+          <img src="https://raw.githubusercontent.com/1niceroli/ptcg-assets/main/base3/packshots/Fossil_Booster_Zapdos.webp"
+               alt="BASIC PACK" class="w-48 h-72 object-contain drop-shadow-[4px_4px_0px_rgba(0,0,0,0.4)]" />
 
           <div class="border-2 border-[#232323] bg-[#fef9e7] px-3 py-1 text-center">
             <span class="font-press-start text-[8px] text-[#232323]">{{ BASIC_PRICE }} CRED</span>
@@ -154,12 +138,8 @@
 
         <!-- ADVANCED PACK -->
         <div class="border-2 border-[#232323] bg-white shadow-[4px_3px_0px_#000000a3] p-4 flex flex-col items-center gap-3 min-w-[160px]">
-          <div
-            class="w-20 h-28 border-2 border-[#232323] shadow-[3px_3px_0px_#232323] flex flex-col items-center justify-center gap-1"
-            style="background-color: #a855f7">
-            <span class="font-press-start text-[7px] text-white text-center leading-tight px-1">ADVANCED PACK</span>
-            <span class="font-press-start text-[8px] text-white">10 cards</span>
-          </div>
+          <img src="https://raw.githubusercontent.com/1niceroli/ptcg-assets/main/base1/packshots/Base_Set_Booster_Charizard_Shadowless.webp"
+               alt="ADVANCED PACK" class="w-48 h-72 object-contain drop-shadow-[4px_4px_0px_rgba(0,0,0,0.4)]" />
 
           <div class="border-2 border-[#232323] bg-[#fef9e7] px-3 py-1 text-center">
             <span class="font-press-start text-[8px] text-[#232323]">{{ ADVANCED_PRICE }} CRED</span>
@@ -184,6 +164,22 @@
       </div>
     </div>
 
+  }
+
+  <!-- ── PACK OPENING ANIMATION ──────────────────────────────────────────── -->
+  @if (animatingPackImage) {
+    <div class="fixed inset-0 z-50 flex items-center justify-center bg-black/85 backdrop-blur-sm">
+      <div class="pack-anim-wrapper">
+        <div class="pack-glow"></div>
+        <div class="pack-half-top">
+          <img [src]="animatingPackImage" alt="pack" />
+        </div>
+        <div class="pack-half-bottom">
+          <img [src]="animatingPackImage" alt="pack" />
+        </div>
+      </div>
+    </div>
+    <div class="pack-flash-overlay"></div>
   }
 
   <!-- ── OPEN RESULT MODAL ──────────────────────────────────────────────── -->
