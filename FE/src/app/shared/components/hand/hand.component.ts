@@ -13,6 +13,9 @@ import { CARD_PLACEHOLDER } from '../../constants/assets';
       <div *ngFor="let card of cards"
            class="relative transition-all duration-200 cursor-pointer group"
            [ngClass]="{ 'hover:-translate-y-2': canPlay, 'opacity-60': !canPlay }"
+           [attr.draggable]="canPlay"
+           (dragstart)="onDragStart(card, $event)"
+           (dragend)="cardDragEnd.emit()"
            (click)="canPlay && onCardClick(card)">
 
         <img class="w-14 h-20 rounded-lg object-contain border border-black/20 shadow-md
@@ -42,9 +45,23 @@ export class HandComponent {
   @Input() cards: CardInfo[] = [];
   @Input() canPlay = false;
   @Output() cardPlayed = new EventEmitter<{ cardId: string; targetId?: string }>();
+  /** Emitted when the player starts dragging a hand card (drag & drop to play). */
+  @Output() cardDragStart = new EventEmitter<CardInfo>();
+  /** Emitted when the drag gesture ends (dropped or cancelled). */
+  @Output() cardDragEnd = new EventEmitter<void>();
 
   onCardClick(card: CardInfo) {
     this.cardPlayed.emit({ cardId: card.id });
+  }
+
+  onDragStart(card: CardInfo, event: DragEvent) {
+    if (!this.canPlay) {
+      event.preventDefault();
+      return;
+    }
+    // Needed so the drop targets receive the drag in all browsers.
+    event.dataTransfer?.setData('text/plain', card.id);
+    this.cardDragStart.emit(card);
   }
 
   getTypeBadgeClass(type: string): string {

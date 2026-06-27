@@ -65,6 +65,12 @@ export class PlayerService {
       );
   }
 
+  getPlayerById(id: string): Observable<{ id: string; username: string }> {
+    return this.http
+      .get<ApiResponse<{ id: string; username: string }>>(API_ROUTES.players.byId(id))
+      .pipe(map(res => res.data));
+  }
+
   getRanking(limit = 100): Observable<RankingEntry[]> {
     return this.http
       .get<ApiResponse<RankingEntry[]>>(`${API_ROUTES.ranking}?limit=${limit}`)

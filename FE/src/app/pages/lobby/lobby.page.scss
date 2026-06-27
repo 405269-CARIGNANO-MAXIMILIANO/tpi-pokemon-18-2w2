@@ -1,0 +1,237 @@
+/* ═══════════════════════════════════════════════════════════
+   LOBBY PAGE STYLES  —  redesigned
+   ═══════════════════════════════════════════════════════════ */
+
+/* ─── Page root ──────────────────────────────────────────── */
+
+.lobby-page {
+  display: flex;
+  flex-direction: column;
+  gap: 18px;
+  height: 100%;
+  padding: 16px 24px;
+}
+
+/* ═══════════════════════════════════════════════════════════
+   WELCOME HEADER
+   Celeste #52AFF2 background, white text,
+   STRICT: straight borders, NO shadow
+   ═══════════════════════════════════════════════════════════ */
+
+.welcome-header {
+  background-color: #52AFF2;
+  padding: 24px 28px;
+  flex-shrink: 0;
+
+  /* ── Strict requirements ── */
+  border-radius: 0;
+  box-shadow: none;
+  border: none;
+}
+
+.welcome-title {
+  font-family: var(--font-press-start);
+  font-size: 0.85rem;
+  color: #ffffff;
+  margin: 0;
+  line-height: 1.3;
+}
+
+/* ═══════════════════════════════════════════════════════════
+   LEVEL CARD
+   White rectangle with black border,
+   progress bar with percentage
+   ═══════════════════════════════════════════════════════════ */
+
+.level-card {
+  background: #ffffff;
+  border: 1.5px solid #232323;
+  border-radius: 8px;
+  padding: 16px 20px;
+  flex-shrink: 0;
+}
+
+.level-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  margin-bottom: 12px;
+}
+
+.level-title {
+  font-family: var(--font-press-start);
+  font-size: 0.6rem;
+  color: #232323;
+}
+
+.level-xp-text {
+  font-family: var(--font-inter);
+  font-size: 0.7rem;
+  font-weight: 600;
+  color: #555555;
+}
+
+.level-progress-track {
+  width: 100%;
+  height: 14px;
+  background: #FFF1BE;
+  border: 2px solid #232323;
+  border-radius: 8px;
+  overflow: hidden;
+  margin-bottom: 6px;
+}
+
+.level-progress-fill {
+  height: 100%;
+  background: #00E3B4;
+  border-radius: 6px;
+  transition: width 0.4s ease;
+}
+
+.level-next {
+  display: block;
+  text-align: right;
+  font-family: var(--font-inter);
+  font-size: 0.6rem;
+  font-weight: 600;
+  color: #888888;
+}
+
+/* ═══════════════════════════════════════════════════════════
+   SECTION TITLE  (shared across sections)
+   ═══════════════════════════════════════════════════════════ */
+
+.section-title {
+  font-family: var(--font-press-start);
+  font-size: 0.55rem;
+  color: #232323;
+  margin: 0 0 10px 0;
+  line-height: 1.4;
+}
+
+/* ═══════════════════════════════════════════════════════════
+   QUICK ACTIONS
+   Transparent container, 2-column grid, white blocks
+   ═══════════════════════════════════════════════════════════ */
+
+.quick-actions {
+  background: transparent;
+}
+
+.qa-grid {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 12px;
+}
+
+.qa-block {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  background: #ffffff;
+  border: none;
+  border-radius: 4px;
+  padding: 20px 22px;
+  box-shadow: 0 2px 6px rgba(0, 0, 0, 0.08);
+  cursor: pointer;
+  font-family: inherit;
+  text-align: left;
+  width: 100%;
+  transition: box-shadow 0.2s ease, transform 0.2s ease;
+
+  &:hover {
+    box-shadow: 0 4px 12px rgba(0, 0, 0, 0.12);
+    transform: translateY(-1px);
+  }
+
+  &:active {
+    transform: translateY(0);
+    box-shadow: 0 1px 3px rgba(0, 0, 0, 0.08);
+  }
+}
+
+.qa-content {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.qa-title {
+  font-family: var(--font-press-start);
+  font-size: 0.6rem;
+  color: #232323;
+  line-height: 1.4;
+}
+
+.qa-subtitle {
+  font-family: var(--font-inter);
+  font-size: 0.7rem;
+  color: #888888;
+  font-weight: 500;
+}
+
+.qa-arrow {
+  font-family: var(--font-inter);
+  font-size: 1.1rem;
+  color: #bbbbbb;
+  line-height: 1;
+  flex-shrink: 0;
+  margin-left: 12px;
+
+  /* Vertically centered thanks to parent's align-items: center */
+  display: flex;
+  align-items: center;
+}
+
+/* ═══════════════════════════════════════════════════════════
+   RECENT CARDS
+   Transparent container, horizontal scroll
+   ═══════════════════════════════════════════════════════════ */
+
+.recent-cards {
+  background: transparent;
+}
+
+.cards-row {
+  display: flex;
+  gap: 14px;
+  overflow-x: auto;
+  padding-bottom: 6px;
+}
+
+.card-wrapper {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 6px;
+  flex-shrink: 0;
+  width: 110px;
+
+  app-card-display {
+    width: 100%;
+  }
+}
+
+.card-name {
+  font-family: var(--font-inter);
+  font-size: 0.65rem;
+  font-weight: 600;
+  color: #232323;
+  text-align: center;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  max-width: 100%;
+}
+
+/* ═══════════════════════════════════════════════════════════
+   EMPTY STATE  (shared)
+   ═══════════════════════════════════════════════════════════ */
+
+.empty-text {
+  font-family: var(--font-inter);
+  font-size: 0.8rem;
+  color: #999999;
+  text-align: center;
+  margin: 16px 0;
+}

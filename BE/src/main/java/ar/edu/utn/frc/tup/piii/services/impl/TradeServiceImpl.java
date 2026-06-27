@@ -1,6 +1,8 @@
 package ar.edu.utn.frc.tup.piii.services.impl;
 
+import ar.edu.utn.frc.tup.piii.dtos.response.CardResponseDto;
 import ar.edu.utn.frc.tup.piii.dtos.trades.CreateTradeRequest;
+import ar.edu.utn.frc.tup.piii.dtos.trades.TradeCardDto;
 import ar.edu.utn.frc.tup.piii.dtos.trades.TradeListResponse;
 import ar.edu.utn.frc.tup.piii.dtos.trades.TradeResponse;
 import ar.edu.utn.frc.tup.piii.entities.PlayerCollectionEntity;
@@ -8,6 +10,7 @@ import ar.edu.utn.frc.tup.piii.entities.TradeEntity;
 import ar.edu.utn.frc.tup.piii.enums.TradeStatus;
 import ar.edu.utn.frc.tup.piii.repositories.PlayerCollectionRepository;
 import ar.edu.utn.frc.tup.piii.repositories.TradeRepository;
+import ar.edu.utn.frc.tup.piii.services.CardCacheService;
 import ar.edu.utn.frc.tup.piii.services.TradeService;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
@@ -29,6 +32,7 @@ public class TradeServiceImpl implements TradeService {
 
     private final TradeRepository tradeRepository;
     private final PlayerCollectionRepository collectionRepository;
+    private final CardCacheService cardCacheService;
 
     @Override
     public TradeListResponse getOpenTradesForPlayer(UUID playerId) {
@@ -181,11 +185,21 @@ public class TradeServiceImpl implements TradeService {
                 trade.getId(),
                 trade.getOffererId(),
                 trade.getReceiverId(),
-                trade.getOfferedCardId(),
-                trade.getRequestedCardId(),
+                toTradeCardDto(trade.getOfferedCardId()),
+                toTradeCardDto(trade.getRequestedCardId()),
                 trade.getStatus(),
                 trade.getCreatedAt(),
                 trade.getResolvedAt()
         );
+    }
+
+    private TradeCardDto toTradeCardDto(String cardId) {
+        return cardCacheService.findCardById(cardId)
+                .map(card -> new TradeCardDto(
+                        card.id(),
+                        card.name(),
+                        card.images() != null ? card.images().small() : null
+                ))
+                .orElse(new TradeCardDto(cardId, null, null));
     }
 }

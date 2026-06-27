@@ -77,10 +77,14 @@ export class BoardComponent {
   retreatMode = false;
   /** Hand card shown enlarged in the detail modal (null = closed). */
   detailCard: CardInfo | null = null;
+  /** The hand card currently being dragged (drag & drop to play); null when not dragging. */
+  draggedCard: CardInfo | null = null;
   /** Attacks of my active Pokémon, populated when the attack selector opens. */
   availableAttacks: AttackInfo[] = [];
 
   private myTurn = false;
+  /** True during SETUP while this player still has to choose their initial Active Pokémon. */
+  private needsSetup = false;
   private opponentActiveId: string | null = null;
   private myActiveId: string | null = null;
   private myActiveAttacks: AttackInfo[] = [];
@@ -102,6 +106,9 @@ export class BoardComponent {
     // A KO that leaves no active Pokémon forces the replacement modal.
     this.needsReplacement$.pipe(takeUntilDestroyed(this.destroyRef))
       .subscribe(needs => (this.showReplacementSelector = needs));
+    // Track SETUP so a Basic dropped on the empty Active slot starts the match correctly.
+    this.needsActiveSetup$.pipe(takeUntilDestroyed(this.destroyRef))
+      .subscribe(needs => (this.needsSetup = needs));
   }
 
   /** Builds a fixed-length array so the template can render N card backs. */
@@ -251,6 +258,78 @@ export class BoardComponent {
     this.cardToPlace = null;
   }
 
+  // ── Drag & drop (RF-07): play hand cards by dragging them onto a target zone ──
+
+  onHandDragStart(card: CardInfo): void {
+    this.draggedCard = card;
+  }
+
+  onHandDragEnd(): void {
+    this.draggedCard = null;
+  }
+
+  /** Allows a drop on a zone (the default DnD behaviour blocks drops unless prevented). */
+  allowDrop(event: DragEvent): void {
+    event.preventDefault();
+  }
+
+  /**
+   * A hand card was dropped onto a Pokémon in play (Active or Bench):
+   * Energy attaches, an evolution card evolves it, a Tool equips it.
+   */
+  onDropOnPokemon(pokemonId: string): void {
+    const card = this.takeDragged();
+    if (!card || !this.myTurn) return;
+    const type = card.type?.toUpperCase();
+    const isEvolution = type === 'POKEMON' && (card.subtype ?? '').toUpperCase() !== 'BASIC';
+    if (type === 'ENERGY') {
+      this.actions.attachEnergy(card.id, pokemonId);
+    } else if (isEvolution || type === 'TRAINER') {
+      this.actions.playCard(card.id, pokemonId);
+    }
+  }
+
+  /** A Basic Pokémon was dropped onto the Bench. */
+  onDropOnBench(): void {
+    const card = this.takeDragged();
+    if (!card || !this.myTurn) return;
+    if (this.isBasicPokemon(card)) {
+      this.actions.playCard(card.id, undefined, 'BENCH');
+    }
+  }
+
+  /** Drop onto the Active zone: routes to the Active Pokémon if present, else to the empty slot. */
+  onDropOnActiveZone(): void {
+    if (this.myActiveId) {
+      this.onDropOnPokemon(this.myActiveId);
+    } else {
+      this.onDropOnActiveSlot();
+    }
+  }
+
+  /** A Basic was dropped onto the (empty) Active slot: choose it during SETUP, or play it to Active. */
+  onDropOnActiveSlot(): void {
+    const card = this.takeDragged();
+    if (!card || !this.isBasicPokemon(card)) return;
+    if (this.needsSetup) {
+      this.actions.chooseReplacement(card.id);
+    } else if (this.myTurn) {
+      this.actions.playCard(card.id, undefined, 'ACTIVE');
+    }
+  }
+
+  /** Consumes and returns the dragged card, clearing the drag state. */
+  private takeDragged(): CardInfo | null {
+    const card = this.draggedCard;
+    this.draggedCard = null;
+    return card;
+  }
+
+  private isBasicPokemon(card: CardInfo): boolean {
+    return card.type?.toUpperCase() === 'POKEMON'
+      && (card.subtype ?? '').toUpperCase() === 'BASIC';
+  }
+
   /** Turn action "Pass turn": ends the human turn and hands play to the AI. */
   onEndTurn(): void {
     if (this.myTurn) {
@@ -260,7 +339,7 @@ export class BoardComponent {
 
   /** Surrender: confirms, then hands the win to the opponent and ends the match. */
   onAbandon(): void {
-    if (confirm('¿Seguro que querés abandonar la partida? El oponente ganará.')) {
+    if (confirm('Are you sure you want to surrender? This will end the match.')) {
       this.actions.abandon();
     }
   }

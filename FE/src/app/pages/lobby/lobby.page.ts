@@ -1,10 +1,139 @@
-import { ChangeDetectionStrategy, Component } from '@angular/core';
+import { ChangeDetectionStrategy, Component, computed, inject } from '@angular/core';
+import { Router } from '@angular/router';
+import { toSignal } from '@angular/core/rxjs-interop';
+import { catchError, of } from 'rxjs';
+
+// ─── Shared components ─────────────────────────────────────
+import { CardDisplayComponent } from '../../shared/components/card-display/card-display.component';
+
+// ─── Services ──────────────────────────────────────────────
+import { DeckService } from '../../core/services/deck.service';
+import { PackService } from '../../core/services/pack.service';
+import { PlayerService } from '../../core/services/player.service';
+
+// ─── Domain models ─────────────────────────────────────────
+import type { Card } from '../../shared/models/card.model';
+import type { Deck } from '../../shared/models/deck.model';
+import type { EnergyType } from '../../shared/models/energy-type.model';
+import type { PendingPack } from '../../shared/models/pack.model';
+import type { PlayerCard } from '../../shared/models/player.model';
+
+// ═══════════════════════════════════════════════════════════
+//  INTERFACES
+// ═══════════════════════════════════════════════════════════
+
+/** Navigation action shown in the quick‑action grid. */
+export interface QuickAction {
+  title: string;
+  subtitle: string;
+  route: string;
+}
+
+// ═══════════════════════════════════════════════════════════
+//  COMPONENT
+// ═══════════════════════════════════════════════════════════
 
 @Component({
   selector: 'app-lobby-page',
   standalone: true,
+  imports: [
+    CardDisplayComponent,
+  ],
   templateUrl: './lobby.page.html',
-  styleUrl: './lobby.page.css',
-  changeDetection: ChangeDetectionStrategy.OnPush
+  styleUrl: './lobby.page.scss',
+  host: { class: 'block h-full' },
+  changeDetection: ChangeDetectionStrategy.OnPush,
 })
-export class LobbyPage {}
+export class LobbyPage {
+  private readonly router = inject(Router);
+  private readonly playerService = inject(PlayerService);
+  private readonly deckService = inject(DeckService);
+  private readonly packService = inject(PackService);
+
+  // ─── API observables (with error fallback) ────────────────
+
+  private readonly player$ = this.playerService.getMe().pipe(
+    catchError(() => of(null)),
+  );
+
+  private readonly progress$ = this.playerService.getProgress().pipe(
+    catchError(() => of(null)),
+  );
+
+  private readonly playerCards$ = this.playerService.getMyCards().pipe(
+    catchError(() => of([] as PlayerCard[])),
+  );
+
+  private readonly decks$ = this.deckService.getDecks().pipe(
+    catchError(() => of([] as Deck[])),
+  );
+
+  private readonly pendingPacks$ = this.packService.getPending().pipe(
+    catchError(() => of([] as PendingPack[])),
+  );
+
+  // ─── Signals ─────────────────────────────────────────────
+
+  private readonly player = toSignal(this.player$, { initialValue: null });
+  private readonly progress = toSignal(this.progress$, { initialValue: null });
+  private readonly playerCards = toSignal(this.playerCards$, { initialValue: [] as PlayerCard[] });
+  private readonly decks = toSignal(this.decks$, { initialValue: [] as Deck[] });
+  private readonly pendingPacks = toSignal(this.pendingPacks$, { initialValue: [] as PendingPack[] });
+
+  readonly username = computed(() => this.player()?.username ?? '---');
+  readonly level = computed(() => this.progress()?.level ?? 0);
+  readonly experience = computed(() => this.progress()?.experience ?? 0);
+  readonly experienceToNext = computed(() => this.progress()?.experienceToNext ?? 0);
+
+  /** Most recently obtained cards (max 10), sorted by obtainedAt descending. */
+  readonly recentCards = computed<Card[]>(() =>
+    this.playerCards()
+      .filter(pc => pc.card !== null)
+      .sort((a, b) => {
+        const dateA = a.obtainedAt ? new Date(a.obtainedAt).getTime() : 0;
+        const dateB = b.obtainedAt ? new Date(b.obtainedAt).getTime() : 0;
+        return dateB - dateA;
+      })
+      .slice(0, 10)
+      .map(pc => ({ ...pc.card!, quantity: pc.quantity }) as Card),
+  );
+
+  /** Quick-action navigation tiles — POKEDEX subtitle is dynamically computed. */
+  readonly quickActions = computed<QuickAction[]>(() => [
+    { title: 'PLAY',     subtitle: 'Find match',                  route: '/battle-mode' },
+    { title: 'MY DECKS', subtitle: `${this.decks().length} active deck${this.decks().length === 1 ? '' : 's'}`, route: '/decks' },
+    { title: 'POKEDEX',  subtitle: `${this.playerCards().length} cards`, route: '/pokedex' },
+    { title: 'PACKS',    subtitle: `${this.pendingPacks().length} pack${this.pendingPacks().length === 1 ? '' : 's'} available`, route: '/packs' },
+  ]);
+
+  /** Whether core player data is still being fetched. */
+  readonly loading = computed(() => this.player() === null || this.progress() === null);
+
+  // ─── Derived ─────────────────────────────────────────────
+
+  /** XP percentage toward next level. */
+  readonly xpPercent = computed(() => {
+    const total = this.experienceToNext();
+    if (total <= 0) return 100;
+    return Math.min(100, Math.round((this.experience() / total) * 100));
+  });
+
+  // ─── Helpers ─────────────────────────────────────────────
+
+  /** Safely extract an EnergyType from a card's first type (or null). */
+  cardEnergyType(card: Card): EnergyType | null {
+    if (!card.types?.length) return null;
+    const upper = card.types[0].toUpperCase();
+    const valid: readonly EnergyType[] = [
+      'FIRE', 'WATER', 'GRASS', 'ELECTRIC', 'PSYCHIC',
+      'FIGHTING', 'DARKNESS', 'METAL', 'COLORLESS',
+    ];
+    return valid.includes(upper as EnergyType) ? (upper as EnergyType) : null;
+  }
+
+  // ─── Navigation ──────────────────────────────────────────
+
+  onNavigate(route: string): void {
+    this.router.navigate([route]);
+  }
+}
