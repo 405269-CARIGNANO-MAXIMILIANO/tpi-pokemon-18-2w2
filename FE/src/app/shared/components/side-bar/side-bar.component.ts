@@ -27,8 +27,8 @@ export class SideBarComponent {
     { label: 'Decks', route: '/decks', imagen: '/icons/Vector.svg' },
     { label: 'Trades', route: '/trades', imagen: '/icons/game-icons_card-trade-exchange.png' },
     { label: 'Battle', route: '/battle-mode', imagen: '/icons/arcticons_pokemon-masters-ex-alt-2.svg' },
-    { label: 'Profile', route: `/player`, imagen: '/icons/arcticons_pokemon-sleep.svg' },
     { label: 'Packs',   route: '/packs',    imagen: '/icons/arcticons_pokemon-tcgp.svg' },
+    { label: 'Profile', route: `/player`, imagen: '/icons/arcticons_pokemon-sleep.svg' },
     // { label: 'Trade', route: '/trade', imagen: '/trade.png' },
   ];
 
