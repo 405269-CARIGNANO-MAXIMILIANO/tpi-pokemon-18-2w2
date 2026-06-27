@@ -96,7 +96,7 @@ export class DeckListPage implements OnInit {
       'COLORLESS': 'eevee',
     };
     const name = mascots[this.primaryType(deck)] ?? 'eevee';
-    return https://play.pokemonshowdown.com/sprites/ani/${name}.gif;
+    return `https://play.pokemonshowdown.com/sprites/ani/${name}.gif`;
   }
 
   primaryType(deck: Deck): string {

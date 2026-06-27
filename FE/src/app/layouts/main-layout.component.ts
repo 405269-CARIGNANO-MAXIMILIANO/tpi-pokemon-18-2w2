@@ -14,7 +14,7 @@ import { Footer } from '../shared/components/footer/footer';
         <aside class="flex-none flex flex-col">
           <app-side-bar (logout)="onLogout()" />
         </aside>
-        <main class="flex-1 overflow-hidden min-w-0 flex flex-col">
+        <main class="flex-1 overflow-y-auto min-w-0 flex flex-col">
           <router-outlet />
         </main>
       </div>
