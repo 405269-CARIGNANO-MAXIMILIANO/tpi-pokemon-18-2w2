@@ -12,8 +12,8 @@ import java.util.UUID;
 public interface PlayerService {
     PlayerProfileResponseDto getPlayerProfile(String username);
     PlayerProgressResponseDto getPlayerProgress(UUID playerId);
-    List<PlayerCollectionCardDto> getPlayerCards(UUID playerId);
     AuthResponseDto updateProfile(String username, UpdatePlayerRequestDto dto);
     void deleteAccount(String username);
     void deductCredits(UUID playerId, int amount);
+    List<PlayerCollectionCardDto> getPlayerCollection(UUID playerId);
 }

@@ -101,8 +101,9 @@ public class DeckServiceImpl implements DeckService {
             throw new MaxDecksReachedException();
         }
 
-        if (deckRepository.existsByPlayerIdAndNameIgnoreCase(playerId, request.getName())) {
-            throw new DeckNameAlreadyExistsException(request.getName());
+        String normalizedName = request.getName().trim().toUpperCase();
+        if (deckRepository.existsByPlayerIdAndNameIgnoreCase(playerId, normalizedName)) {
+            throw new DeckNameAlreadyExistsException(request.getName().trim());
         }
 
         List<CardResponseDto> cards = resolveCards(request.getCardIds());
@@ -110,7 +111,7 @@ public class DeckServiceImpl implements DeckService {
 
         DeckEntity entity = DeckEntity.builder()
                 .playerId(playerId)
-                .name(request.getName())
+                .name(request.getName().trim())
                 .cards(request.getCardIds())
                 .cardCount(cards.size())
                 .energyTypeCount(countEnergyTypes(cards))
@@ -140,15 +141,16 @@ public class DeckServiceImpl implements DeckService {
     public DeckResponseDto updateDeck(UUID deckId, UUID playerId, UpdateDeckRequestDto request) {
         DeckEntity entity = findOwnedDeck(deckId, playerId);
 
-        boolean nameChanged = !entity.getName().equalsIgnoreCase(request.getName());
-        if (nameChanged && deckRepository.existsByPlayerIdAndNameIgnoreCase(playerId, request.getName())) {
-            throw new DeckNameAlreadyExistsException(request.getName());
+        String normalizedName = request.getName().trim().toUpperCase();
+        boolean nameChanged = !entity.getName().trim().toUpperCase().equals(normalizedName);
+        if (nameChanged && deckRepository.existsByPlayerIdAndNameIgnoreCase(playerId, normalizedName)) {
+            throw new DeckNameAlreadyExistsException(request.getName().trim());
         }
 
         List<CardResponseDto> cards = resolveCards(request.getCardIds());
         DeckValidationResult validation = deckValidator.isValidDeck(cards);
 
-        entity.setName(request.getName());
+        entity.setName(request.getName().trim());
         entity.setCards(request.getCardIds());
         entity.setCardCount(cards.size());
         entity.setEnergyTypeCount(countEnergyTypes(cards));

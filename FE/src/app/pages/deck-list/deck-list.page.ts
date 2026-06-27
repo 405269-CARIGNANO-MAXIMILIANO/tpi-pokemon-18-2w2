@@ -13,15 +13,17 @@ import type { Deck, DeckCard } from '../../shared/models/deck.model';
 import type { Card } from '../../shared/models/card.model';
 import {
   ButtonComponent,
-  ModalComponent
+  ModalComponent,
+  ScrollAreaComponent
 } from '../../shared/components';
 
 @Component({
   selector: 'app-deck-list-page',
   standalone: true,
-  imports: [ButtonComponent, ModalComponent],
+  imports: [ButtonComponent, ModalComponent, ScrollAreaComponent],
   templateUrl: './deck-list.page.html',
   styleUrl: './deck-list.page.css',
+  host: { class: 'flex flex-col h-full' },
   changeDetection: ChangeDetectionStrategy.OnPush
 })
 export class DeckListPage implements OnInit {
@@ -34,13 +36,16 @@ export class DeckListPage implements OnInit {
   loading = true;
   deckToDelete: Deck | null = null;
   deleting = false;
+  selectedType: string | null = null;
+  currentPage = 0;
+  readonly pageSize = 6;
 
   private cardMap = new Map<string, Card>();
 
   ngOnInit(): void {
     forkJoin({
       decks: this.deckService.getDecks(),
-      cards: this.cardService.getCards({ size: 250 })
+      cards: this.cardService.getAllCards()
     }).subscribe({
       next: ({ decks, cards }) => {
         cards.forEach(c => this.cardMap.set(c.id, c));
@@ -125,6 +130,49 @@ export class DeckListPage implements OnInit {
       .filter(slot => !!slot.card.imageUrl)
       .slice(0, 3)
       .map(slot => slot.card.imageUrl!);
+  }
+
+  get availableTypes(): string[] {
+    const types = new Set(this.decks.map(d => this.primaryType(d)));
+    return Array.from(types).sort();
+  }
+
+  get filteredDecks(): Deck[] {
+    if (!this.selectedType) return this.decks;
+    return this.decks.filter(d => this.primaryType(d) === this.selectedType);
+  }
+
+  get paginatedDecks(): Deck[] {
+    const start = this.currentPage * this.pageSize;
+    return this.filteredDecks.slice(start, start + this.pageSize);
+  }
+
+  get totalPages(): number {
+    return Math.ceil(this.filteredDecks.length / this.pageSize);
+  }
+
+  get pages(): number[] {
+    return Array.from({ length: this.totalPages }, (_, i) => i);
+  }
+
+  selectType(type: string | null): void {
+    this.selectedType = type;
+    this.currentPage = 0;
+    this.cdr.markForCheck();
+  }
+
+  goToPage(page: number): void {
+    this.currentPage = page;
+    this.cdr.markForCheck();
+  }
+
+  typeColor(type: string): string {
+    const colors: Record<string, string> = {
+      'ELECTRIC': '#f5c518', 'FIRE': '#f97316', 'WATER': '#3b82f6',
+      'GRASS': '#22c55e', 'PSYCHIC': '#a855f7', 'FIGHTING': '#d97706',
+      'DARKNESS': '#374151', 'METAL': '#9ca3af', 'COLORLESS': '#6b7280',
+    };
+    return colors[type] ?? '#6b7280';
   }
 
   goToNew(): void { this.router.navigate(['/decks/new']); }

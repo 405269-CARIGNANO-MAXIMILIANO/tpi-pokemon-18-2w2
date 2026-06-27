@@ -30,45 +30,81 @@
             placeholder="Search cards..."
             (input)="onSearch($any($event.target).value)">
         </div>
-        <div class="flex gap-1 flex-wrap">
-          @for (type of energyTypes; track type) {
+        <div class="flex gap-1 flex-wrap mb-2">
+          @for (type of supertypes; track type) {
             <button
-              class="px-2 py-1 font-press-start text-[7px] border-2 rounded-xs transition-colors cursor-pointer text-[#232323] border-[#232323]"
-              [style.background]="selectedEnergyType === type ? typeColor(type) : '#ffffff'"
-              (click)="selectEnergyType(type)">
+              class="px-2 py-1 font-press-start text-[7px] border-2 rounded-xs transition-colors cursor-pointer border-[#232323]"
+              [style.background]="selectedSupertype === type ? '#232323' : '#ffffff'"
+              [style.color]="selectedSupertype === type ? '#ffffff' : '#232323'"
+              (click)="selectSupertype(type)">
               {{ type }}
             </button>
           }
         </div>
+        @if (selectedSupertype === 'Pokémon' || selectedSupertype === null) {
+          <div class="flex gap-1 flex-wrap">
+            @for (type of energyTypes; track type) {
+              <button
+                class="px-2 py-1 font-press-start text-[7px] border-2 rounded-xs transition-colors cursor-pointer text-[#232323] border-[#232323]"
+                [style.background]="selectedEnergyType === type ? typeColor(type) : '#ffffff'"
+                (click)="selectEnergyType(type)">
+                {{ type }}
+              </button>
+            }
+          </div>
+        }
       </div>
 
       <!-- Card grid -->
-      <div class="flex-1 overflow-y-auto p-3">
+      <app-scroll-area class="p-3 flex flex-col gap-3">
         @if (loadingCatalog) {
-          <div class="grid grid-cols-4 gap-3">
-            @for (i of [1,2,3,4,5,6,7,8,9,10,11,12]; track i) {
+          <div class="grid grid-cols-6 gap-3">
+            @for (i of [1,2,3,4,5,6,7,8,9,10,11,12,13,14,15,16,17,18]; track i) {
               <div class="animate-pulse border-2 border-[#232323] bg-gray-200 aspect-[5/7]"></div>
             }
           </div>
         } @else if (catalogCards.length === 0) {
           <p class="font-press-start text-[8px] text-gray-400 text-center mt-8">NO RESULTS</p>
         } @else {
-          <div class="grid grid-cols-4 gap-3">
-            @for (card of catalogCards; track card.id) {
+          <div class="grid grid-cols-6 gap-3">
+            @for (card of paginatedCatalog; track card.id) {
               <div class="flex flex-col">
                 <div class="relative">
                   <app-card-display [card]="card"></app-card-display>
+                  @if (card.quantity) {
+                    <span class="absolute top-1 left-1 px-1.5 py-0.5 bg-[#232323] text-white font-press-start text-[6px] rounded-xs leading-none">
+                      ×{{ card.quantity }}
+                    </span>
+                  }
                   <button
                     class="absolute bottom-1 right-1 w-6 h-6 bg-[#29b6f6] border-2 border-[#232323] font-bold text-white flex items-center justify-center cursor-pointer hover:brightness-90 rounded-full"
                     style="font-size: 18px; line-height: 1;"
                     (click)="addCard(card)">+</button>
                 </div>
-                <span class="font-press-start text-[6px] text-[#232323] text-center mt-1 truncate px-1">{{ card.name }}</span>
               </div>
             }
           </div>
+          @if (catalogTotalPages > 1) {
+            <div class="flex items-center justify-center gap-2 pt-2">
+              <button
+                class="px-3 py-1 font-press-start text-[7px] border-2 border-[#232323] bg-white cursor-pointer hover:brightness-90 disabled:opacity-40 disabled:cursor-not-allowed rounded-xs shadow-[2px_2px_0px_#232323]"
+                [disabled]="catalogPage === 0"
+                (click)="goToCatalogPage(catalogPage - 1)">◀</button>
+              @for (page of catalogPages; track page) {
+                <button
+                  class="px-3 py-1 font-press-start text-[7px] border-2 border-[#232323] cursor-pointer hover:brightness-90 rounded-xs shadow-[2px_2px_0px_#232323]"
+                  [style.background]="catalogPage === page ? '#232323' : '#ffffff'"
+                  [style.color]="catalogPage === page ? '#ffffff' : '#232323'"
+                  (click)="goToCatalogPage(page)">{{ page + 1 }}</button>
+              }
+              <button
+                class="px-3 py-1 font-press-start text-[7px] border-2 border-[#232323] bg-white cursor-pointer hover:brightness-90 disabled:opacity-40 disabled:cursor-not-allowed rounded-xs shadow-[2px_2px_0px_#232323]"
+                [disabled]="catalogPage === catalogTotalPages - 1"
+                (click)="goToCatalogPage(catalogPage + 1)">▶</button>
+            </div>
+          }
         }
-      </div>
+      </app-scroll-area>
     </div>
 
     <!-- Right panel: my deck -->
@@ -101,7 +137,7 @@
       }
 
       <!-- Cards list -->
-      <div class="flex-1 overflow-y-auto">
+      <app-scroll-area>
         <p class="font-press-start text-[6px] text-gray-400 tracking-widest px-3 pt-3 pb-1">CARDS IN DECK:</p>
         @if (deckSlots.length === 0) {
           <p class="font-press-start text-[7px] text-gray-400 text-center mt-4 px-3">ADD CARDS FROM THE CATALOG</p>
@@ -128,7 +164,7 @@
             </div>
           }
         }
-      </div>
+      </app-scroll-area>
     </div>
 
   </div>
