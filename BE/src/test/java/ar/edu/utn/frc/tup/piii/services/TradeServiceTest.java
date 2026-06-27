@@ -8,6 +8,7 @@ import ar.edu.utn.frc.tup.piii.entities.TradeEntity;
 import ar.edu.utn.frc.tup.piii.enums.TradeStatus;
 import ar.edu.utn.frc.tup.piii.repositories.PlayerCollectionRepository;
 import ar.edu.utn.frc.tup.piii.repositories.TradeRepository;
+import ar.edu.utn.frc.tup.piii.services.CardCacheService;
 import ar.edu.utn.frc.tup.piii.services.impl.TradeServiceImpl;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
@@ -36,6 +37,8 @@ class TradeServiceTest {
     private TradeRepository tradeRepository;
     @Mock
     private PlayerCollectionRepository collectionRepository;
+    @Mock
+    private CardCacheService cardCacheService;
 
     private TradeServiceImpl service;
 
@@ -47,7 +50,7 @@ class TradeServiceTest {
 
     @BeforeEach
     void setUp() {
-        service = new TradeServiceImpl(tradeRepository, collectionRepository);
+        service = new TradeServiceImpl(tradeRepository, collectionRepository, cardCacheService);
     }
 
     private TradeEntity openTrade() {
