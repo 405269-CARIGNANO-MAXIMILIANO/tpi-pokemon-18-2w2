@@ -2,12 +2,13 @@ import {
   ChangeDetectionStrategy,
   ChangeDetectorRef,
   Component,
+  OnDestroy,
   OnInit,
   inject
 } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { Router } from '@angular/router';
-import { forkJoin, of } from 'rxjs';
+import { forkJoin, of, Subscription } from 'rxjs';
 import { catchError } from 'rxjs/operators';
 import { PlayerService } from '../../core/services/player.service';
 import type { Player, PlayerProgress } from '../../shared/models/player.model';
@@ -21,7 +22,7 @@ import { AvatarComponent, ModalComponent } from '../../shared/components';
   styleUrl: './profile.page.css',
   changeDetection: ChangeDetectionStrategy.OnPush
 })
-export class ProfilePage implements OnInit {
+export class ProfilePage implements OnInit, OnDestroy {
   private readonly playerService = inject(PlayerService);
   private readonly router = inject(Router);
   private readonly cdr = inject(ChangeDetectorRef);
@@ -29,6 +30,8 @@ export class ProfilePage implements OnInit {
   player: Player | null = null;
   progress: PlayerProgress | null = null;
   loading = true;
+
+  private creditsSub?: Subscription;
 
   editing = false;
   saving = false;
@@ -39,6 +42,13 @@ export class ProfilePage implements OnInit {
   deleting = false;
 
   ngOnInit(): void {
+    this.creditsSub = this.playerService.creditsUpdate$.subscribe(credits => {
+      if (this.player) {
+        this.player = { ...this.player, credits };
+        this.cdr.markForCheck();
+      }
+    });
+
     forkJoin({
       player: this.playerService.getMe(),
       progress: this.playerService.getProgress().pipe(catchError(() => of(null)))
@@ -52,6 +62,10 @@ export class ProfilePage implements OnInit {
       },
       error: () => { this.loading = false; this.cdr.markForCheck(); }
     });
+  }
+
+  ngOnDestroy(): void {
+    this.creditsSub?.unsubscribe();
   }
 
   startEdit(): void {

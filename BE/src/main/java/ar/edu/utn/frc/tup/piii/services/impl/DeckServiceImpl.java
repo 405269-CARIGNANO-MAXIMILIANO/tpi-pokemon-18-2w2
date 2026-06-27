@@ -11,12 +11,15 @@ import ar.edu.utn.frc.tup.piii.exception.DeckNameAlreadyExistsException;
 import ar.edu.utn.frc.tup.piii.exception.DeckNotFoundException;
 import ar.edu.utn.frc.tup.piii.exception.InvalidDeckException;
 import ar.edu.utn.frc.tup.piii.exception.MaxDecksReachedException;
+import ar.edu.utn.frc.tup.piii.enums.MissionActionTypeEnum;
+import ar.edu.utn.frc.tup.piii.events.MissionActionEvent;
 import ar.edu.utn.frc.tup.piii.repositories.DeckRepository;
 import ar.edu.utn.frc.tup.piii.services.CardCacheService;
 import ar.edu.utn.frc.tup.piii.services.DeckService;
 import ar.edu.utn.frc.tup.piii.validators.DeckValidator;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
+import org.springframework.context.ApplicationEventPublisher;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -49,6 +52,7 @@ public class DeckServiceImpl implements DeckService {
     private final DeckRepository deckRepository;
     private final CardCacheService cardCacheService;
     private final DeckValidator deckValidator;
+    private final ApplicationEventPublisher eventPublisher;
 
     // ── Queries ───────────────────────────────────────────────────────────────
 
@@ -124,6 +128,7 @@ public class DeckServiceImpl implements DeckService {
 
         DeckEntity saved = deckRepository.save(entity);
         log.info("Deck created: id={} player={}", saved.getId(), playerId);
+        eventPublisher.publishEvent(new MissionActionEvent(this, playerId, MissionActionTypeEnum.SAVE_DECK, 1));
 
         return toResponseDto(saved, validation);
     }
@@ -165,6 +170,7 @@ public class DeckServiceImpl implements DeckService {
 
         DeckEntity saved = deckRepository.save(entity);
         log.info("Deck updated: id={} player={}", saved.getId(), playerId);
+        eventPublisher.publishEvent(new MissionActionEvent(this, playerId, MissionActionTypeEnum.SAVE_DECK, 1));
 
         return toResponseDto(saved, validation);
     }

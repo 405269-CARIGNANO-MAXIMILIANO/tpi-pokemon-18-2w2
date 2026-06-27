@@ -1,7 +1,7 @@
 import { inject, Injectable } from '@angular/core';
 import { HttpClient } from '@angular/common/http';
 import type { Observable } from 'rxjs';
-import { map, shareReplay, tap } from 'rxjs';
+import { map, shareReplay, Subject, tap } from 'rxjs';
 import { API_ROUTES } from '../constants/api';
 import { TOKEN_KEY } from './auth.service';
 import type { Player, PlayerCard, PlayerProgress, RankingEntry, UpdatePlayerRequest } from '../../shared/models/player.model';
@@ -17,8 +17,17 @@ export class PlayerService {
     .get<ApiResponse<Player>>(API_ROUTES.players.me)
     .pipe(map(res => res.data), shareReplay(1));
 
+  private readonly creditsSubject = new Subject<number>();
+  readonly creditsUpdate$ = this.creditsSubject.asObservable();
+
   getMe(): Observable<Player> {
     return this.me$;
+  }
+
+  refreshMe(): void {
+    this.http.get<ApiResponse<Player>>(API_ROUTES.players.me)
+      .pipe(map(res => res.data))
+      .subscribe(player => this.creditsSubject.next(player.credits));
   }
 
   getProgress(): Observable<PlayerProgress> {

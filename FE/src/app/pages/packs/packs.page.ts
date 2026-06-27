@@ -2,10 +2,11 @@ import {
   ChangeDetectionStrategy,
   ChangeDetectorRef,
   Component,
+  OnDestroy,
   OnInit,
   inject
 } from '@angular/core';
-import { forkJoin } from 'rxjs';
+import { forkJoin, Subscription } from 'rxjs';
 import { catchError, of } from 'rxjs';
 import { PackService } from '../../core/services/pack.service';
 import { PlayerService } from '../../core/services/player.service';
@@ -33,13 +34,15 @@ interface PackGroup {
   styleUrl: './packs.page.css',
   changeDetection: ChangeDetectionStrategy.OnPush
 })
-export class PacksPage implements OnInit {
+export class PacksPage implements OnInit, OnDestroy {
   private readonly packService = inject(PackService);
   private readonly playerService = inject(PlayerService);
   private readonly cdr = inject(ChangeDetectorRef);
 
   loading = true;
   credits = 0;
+
+  private creditsSub?: Subscription;
 
   pendingGroups: PackGroup[] = [];
   freeStatus: FreePackStatus | null = null;
@@ -91,8 +94,16 @@ export class PacksPage implements OnInit {
   };
 
   ngOnInit(): void {
+    this.creditsSub = this.playerService.creditsUpdate$.subscribe(credits => {
+      this.credits = credits;
+      this.cdr.markForCheck();
+    });
     this.loadData();
     this.preloadSounds();
+  }
+
+  ngOnDestroy(): void {
+    this.creditsSub?.unsubscribe();
   }
 
   private loadData(): void {

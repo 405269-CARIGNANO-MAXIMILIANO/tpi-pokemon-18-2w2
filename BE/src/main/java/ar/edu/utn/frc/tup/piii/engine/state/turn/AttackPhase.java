@@ -6,19 +6,25 @@ import ar.edu.utn.frc.tup.piii.engine.VictoryConditionChecker;
 import ar.edu.utn.frc.tup.piii.engine.chain.AttackContext;
 import ar.edu.utn.frc.tup.piii.engine.chain.AttackPipeline;
 import ar.edu.utn.frc.tup.piii.engine.model.KnockoutResult;
+import ar.edu.utn.frc.tup.piii.engine.model.PlayerGameState;
 import ar.edu.utn.frc.tup.piii.engine.model.ValidationResult;
 import ar.edu.utn.frc.tup.piii.engine.model.card.Attack;
+import ar.edu.utn.frc.tup.piii.engine.model.card.Card;
 import ar.edu.utn.frc.tup.piii.engine.model.card.PokemonCard;
 import ar.edu.utn.frc.tup.piii.engine.observer.GameEventPublisherInterface;
 import ar.edu.utn.frc.tup.piii.engine.observer.events.TurnPhaseEvent;
 import ar.edu.utn.frc.tup.piii.engine.state.ActiveState;
 import ar.edu.utn.frc.tup.piii.engine.state.GameState;
 import ar.edu.utn.frc.tup.piii.enums.ActionTypeEnum;
+import ar.edu.utn.frc.tup.piii.enums.CardTypeEnum;
 import ar.edu.utn.frc.tup.piii.enums.EventTypeEnum;
+import ar.edu.utn.frc.tup.piii.enums.MissionActionTypeEnum;
 import ar.edu.utn.frc.tup.piii.enums.TurnPhaseTypeEnum;
+import ar.edu.utn.frc.tup.piii.events.MissionActionEvent;
 import ar.edu.utn.frc.tup.piii.services.EventStoreService;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
+import org.springframework.context.ApplicationEventPublisher;
 
 import java.util.Set;
 import java.util.UUID;
@@ -47,19 +53,22 @@ public class AttackPhase extends BaseTurnPhase {
     private final RuleValidator ruleValidator;
     private final EventStoreService eventStore;
     private final GameEventPublisherInterface eventPublisher;
+    private final ApplicationEventPublisher missionEventPublisher;
 
     public AttackPhase(AttackPipeline attackPipeline,
                        KnockoutProcessor knockoutProcessor,
                        VictoryConditionChecker victoryConditionChecker,
                        RuleValidator ruleValidator,
                        EventStoreService eventStore,
-                       GameEventPublisherInterface eventPublisher) {
+                       GameEventPublisherInterface eventPublisher,
+                       ApplicationEventPublisher missionEventPublisher) {
         this.attackPipeline = attackPipeline;
         this.knockoutProcessor = knockoutProcessor;
         this.victoryConditionChecker = victoryConditionChecker;
         this.ruleValidator = ruleValidator;
         this.eventStore = eventStore;
         this.eventPublisher = eventPublisher;
+        this.missionEventPublisher = missionEventPublisher;
     }
 
     @Override
@@ -144,6 +153,14 @@ public class AttackPhase extends BaseTurnPhase {
                 new AttackPayload(currentPlayerId, attacker.getName(),
                         attack.getName(), result.getDamage().intValue()));
 
+        int damage = result.getDamage().intValue();
+        if (damage > 0) {
+            missionEventPublisher.publishEvent(new MissionActionEvent(this, currentPlayerId, MissionActionTypeEnum.DEAL_DAMAGE, damage));
+            if (damage >= 120) {
+                missionEventPublisher.publishEvent(new MissionActionEvent(this, currentPlayerId, MissionActionTypeEnum.DEAL_SINGLE_HIT_DAMAGE, damage));
+            }
+        }
+
         return processPostAttack(state, result, attacker, defender,
                 currentPlayerId, opponentId);
     }
@@ -163,6 +180,7 @@ public class AttackPhase extends BaseTurnPhase {
                     state, result.getDefender(), opponentId, currentPlayerId, state.getGameId());
             log.info("KO! {} derrotado — premios: {}", defender.getName(), ko.getPrizeCardsGranted());
             if (ko.isGameEnded()) {
+                publishWinMissions(state, currentPlayerId);
                 return PhaseResult.successWithTransition(TurnPhaseTypeEnum.GAME_OVER);
             }
         }
@@ -172,6 +190,7 @@ public class AttackPhase extends BaseTurnPhase {
                     state, result.getAttacker(), currentPlayerId, opponentId, state.getGameId());
             log.info("Recoil KO! {} derrotado — premios: {}", attacker.getName(), ko.getPrizeCardsGranted());
             if (ko.isGameEnded()) {
+                publishWinMissions(state, opponentId);
                 return PhaseResult.successWithTransition(TurnPhaseTypeEnum.GAME_OVER);
             }
         }
@@ -200,6 +219,36 @@ public class AttackPhase extends BaseTurnPhase {
                     "AttackPhase requiere ActiveState, recibió: " + state.getClass().getSimpleName());
         }
         return (ActiveState) state;
+    }
+
+    private void publishWinMissions(ActiveState state, UUID winnerId) {
+        PlayerGameState winnerState = state.getPlayerState(winnerId);
+
+        if (state.getTurnNumber() < 10) {
+            missionEventPublisher.publishEvent(new MissionActionEvent(this, winnerId, MissionActionTypeEnum.WIN_FAST, 1));
+        }
+
+        PokemonCard activeNow = winnerState.getActivePokemon();
+        if (activeNow != null && activeNow.getEffectiveHp() <= 20) {
+            missionEventPublisher.publishEvent(new MissionActionEvent(this, winnerId, MissionActionTypeEnum.WIN_LOW_HP, 1));
+        }
+
+        long distinctTypes = winnerState.getDiscardPile().stream()
+                .filter(c -> c instanceof PokemonCard)
+                .map(c -> ((PokemonCard) c).getCardType())
+                .distinct()
+                .count();
+        if (winnerState.getActivePokemon() != null) {
+            distinctTypes = java.util.stream.Stream.concat(
+                    winnerState.getAllPokemon().stream().map(PokemonCard::getCardType),
+                    winnerState.getDiscardPile().stream()
+                            .filter(c -> c instanceof PokemonCard)
+                            .map(c -> ((PokemonCard) c).getCardType())
+            ).filter(java.util.Objects::nonNull).distinct().count();
+        }
+        if (distinctTypes >= 2) {
+            missionEventPublisher.publishEvent(new MissionActionEvent(this, winnerId, MissionActionTypeEnum.WIN_MULTI_TYPE_DECK, 1));
+        }
     }
 
     private record SkipPayload(UUID playerId) {}

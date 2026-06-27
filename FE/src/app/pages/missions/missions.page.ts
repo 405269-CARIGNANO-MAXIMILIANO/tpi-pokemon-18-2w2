@@ -6,6 +6,7 @@ import {
   inject,
 } from '@angular/core';
 import { MissionService } from '../../core/services/mission.service';
+import { PlayerService } from '../../core/services/player.service';
 import { LoadingSpinnerComponent } from '../../shared/components/loading-spinner/loading-spinner.component';
 import type {
   MissionBonusStatusDto,
@@ -31,6 +32,7 @@ interface ClaimFeedback {
 })
 export class MissionsPage implements OnInit {
   private readonly missionService = inject(MissionService);
+  private readonly playerService = inject(PlayerService);
   private readonly cdr = inject(ChangeDetectorRef);
 
   overview: PlayerMissionsOverviewDto | null = null;
@@ -95,6 +97,7 @@ export class MissionsPage implements OnInit {
       next: result => {
         mission.status = 'CLAIMED';
         this.claimingId = null;
+        this.playerService.refreshMe();
         this.showFeedback(result.creditsAwarded, result.expAwarded, result.leveledUp, result.bonusUnlocked);
         if (result.bonusUnlocked && this.overview) {
           const bonus = this.activeTab === 'DAILY'
@@ -125,6 +128,7 @@ export class MissionsPage implements OnInit {
           bonus.status = 'CLAIMED';
         }
         this.claimingBonus = null;
+        this.playerService.refreshMe();
         this.showFeedback(result.creditsAwarded, result.expAwarded, result.leveledUp, false);
         this.cdr.markForCheck();
       },

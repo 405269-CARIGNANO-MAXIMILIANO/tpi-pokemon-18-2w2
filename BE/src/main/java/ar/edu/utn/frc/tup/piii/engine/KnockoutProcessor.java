@@ -8,13 +8,17 @@ import ar.edu.utn.frc.tup.piii.engine.observer.events.PrizeCardTakenEvent;
 import ar.edu.utn.frc.tup.piii.engine.state.ActiveState;
 import ar.edu.utn.frc.tup.piii.engine.state.GameState;
 import ar.edu.utn.frc.tup.piii.enums.EventTypeEnum;
+import ar.edu.utn.frc.tup.piii.enums.MissionActionTypeEnum;
+import ar.edu.utn.frc.tup.piii.events.MissionActionEvent;
 import ar.edu.utn.frc.tup.piii.services.EventStoreService;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
+import org.springframework.context.ApplicationEventPublisher;
 import org.springframework.stereotype.Component;
 
 import java.util.Optional;
 import java.util.UUID;
+import java.util.concurrent.ConcurrentHashMap;
 
 @Component
 @RequiredArgsConstructor
@@ -23,6 +27,9 @@ public class KnockoutProcessor {
 
     private final VictoryConditionChecker victoryChecker;
     private final EventStoreService eventStore;
+    private final ApplicationEventPublisher missionEventPublisher;
+
+    private final ConcurrentHashMap<UUID, Integer> knockoutsPerGame = new ConcurrentHashMap<>();
 
     public KnockoutResult process(GameState state, PokemonCard defeated, UUID ownerId, UUID opponentId, UUID gameId) {
         discardAttachedCards(defeated, state);
@@ -63,6 +70,12 @@ public class KnockoutProcessor {
                         .prizeCardsTaken(prizeCardsGranted)
                         .build());
 
+        int koCount = knockoutsPerGame.merge(gameId, 1, Integer::sum);
+        if (koCount == 1) {
+            missionEventPublisher.publishEvent(new MissionActionEvent(this, opponentId, MissionActionTypeEnum.FIRST_KNOCKOUT, 1));
+        }
+        missionEventPublisher.publishEvent(new MissionActionEvent(this, opponentId, MissionActionTypeEnum.KNOCKOUT, 1));
+
         log.info("KO procesado — Pokémon: {}, dueño: {}, premios: {}, requiere reemplazo: {}, fin: {}",
                 defeated.getName(), ownerId, prizeCardsGranted,
                 replacementRequired, victory.isPresent());
@@ -96,5 +109,9 @@ public class KnockoutProcessor {
 
     public boolean requireReplacement(UUID ownerId, GameState state) {
         return !state.getBench(ownerId).isEmpty();
+    }
+
+    public void clearGame(UUID gameId) {
+        knockoutsPerGame.remove(gameId);
     }
 }

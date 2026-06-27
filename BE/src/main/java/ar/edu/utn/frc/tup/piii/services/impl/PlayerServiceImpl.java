@@ -11,10 +11,13 @@ import ar.edu.utn.frc.tup.piii.exception.InsufficientCreditsException;
 import ar.edu.utn.frc.tup.piii.repositories.PlayerCollectionRepository;
 import ar.edu.utn.frc.tup.piii.repositories.PlayerProgressRepository;
 import ar.edu.utn.frc.tup.piii.repositories.PlayerRepository;
+import ar.edu.utn.frc.tup.piii.enums.MissionActionTypeEnum;
+import ar.edu.utn.frc.tup.piii.events.MissionActionEvent;
 import ar.edu.utn.frc.tup.piii.services.CardCacheService;
 import ar.edu.utn.frc.tup.piii.services.PlayerService;
 import ar.edu.utn.frc.tup.piii.utils.JwtUtil;
 import lombok.RequiredArgsConstructor;
+import org.springframework.context.ApplicationEventPublisher;
 import org.springframework.http.HttpStatus;
 import org.springframework.security.core.userdetails.UsernameNotFoundException;
 import org.springframework.stereotype.Service;
@@ -22,6 +25,7 @@ import org.springframework.transaction.annotation.Transactional;
 import org.springframework.web.server.ResponseStatusException;
 
 import java.util.List;
+import java.util.Objects;
 import java.util.UUID;
 
 @Service
@@ -33,6 +37,7 @@ public class PlayerServiceImpl implements PlayerService {
     private final PlayerCollectionRepository playerCollectionRepository;
     private final CardCacheService cardCacheService;
     private final JwtUtil jwtUtil;
+    private final ApplicationEventPublisher eventPublisher;
 
     @Override
     public PlayerProfileResponseDto getPlayerProfile(String username) {
@@ -89,10 +94,15 @@ public class PlayerServiceImpl implements PlayerService {
             throw new ResponseStatusException(HttpStatus.CONFLICT, "Email already in use");
         }
 
+        boolean avatarChanged = !Objects.equals(player.getAvatarUrl(), dto.avatarUrl());
         player.setUsername(dto.username());
         player.setEmail(dto.email());
         player.setAvatarUrl(dto.avatarUrl());
         playerRepository.save(player);
+
+        if (avatarChanged) {
+            eventPublisher.publishEvent(new MissionActionEvent(this, player.getId(), MissionActionTypeEnum.UPDATE_AVATAR, 1));
+        }
 
         return AuthResponseDto.builder()
                 .id(player.getId())
