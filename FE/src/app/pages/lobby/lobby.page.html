@@ -1,1 +1,72 @@
-<p>lobby — placeholder</p>
+<!-- ═════════════════════════════════════════════════════════
+     LOBBY PAGE — redesigned
+     Sidebar and footer are provided by MainLayoutComponent.
+     ═════════════════════════════════════════════════════════ -->
+
+<div class="lobby-page">
+
+  <!-- =========================================================
+       WELCOME HEADER — celeste #52AFF2, no border-radius, no shadow
+       ========================================================= -->
+  <header class="welcome-header">
+    <h1 class="welcome-title">WELCOME, {{ username().toUpperCase() }}!</h1>
+  </header>
+
+  <!-- =========================================================
+       LEVEL CARD — white box, black border, progress bar
+       ========================================================= -->
+  <section class="level-card">
+    <div class="level-header">
+      <span class="level-title">LEVEL {{ level() }}</span>
+      <span class="level-xp-text">{{ experience() }}/{{ experienceToNext() }} XP</span>
+    </div>
+
+    <div class="level-progress-track">
+      <div
+        class="level-progress-fill"
+        [style.width.%]="xpPercent()"
+      ></div>
+    </div>
+
+    <span class="level-next">+{{ xpPercent() }}% to lvl {{ level() + 1 }}</span>
+  </section>
+
+  <!-- =========================================================
+       QUICK ACTIONS
+       ========================================================= -->
+  <section class="quick-actions">
+    <h2 class="section-title">&gt; QUICK ACTIONS</h2>
+    <div class="qa-grid">
+      @for (action of quickActions(); track action.route) {
+        <button class="qa-block" (click)="onNavigate(action.route)">
+          <div class="qa-content">
+            <span class="qa-title">{{ action.title }}</span>
+            <span class="qa-subtitle">{{ action.subtitle }}</span>
+          </div>
+          <span class="qa-arrow">&gt;</span>
+        </button>
+      }
+    </div>
+  </section>
+
+  <!-- =========================================================
+       RECENT CARDS
+       ========================================================= -->
+  <section class="recent-cards">
+    <h2 class="section-title">LATEST CARDS</h2>
+
+    @if (recentCards().length === 0) {
+      <p class="empty-text">No cards yet.</p>
+    } @else {
+      <div class="cards-row">
+        @for (card of recentCards(); track card.id) {
+          <div class="card-wrapper">
+            <app-card-display [card]="card" variant="pokemon" />
+            <span class="card-name">{{ card.name }}</span>
+          </div>
+        }
+      </div>
+    }
+  </section>
+
+</div>
