@@ -11,12 +11,16 @@ import ar.edu.utn.frc.tup.piii.engine.model.card.TrainerCard;
 import ar.edu.utn.frc.tup.piii.engine.state.ActiveState;
 import ar.edu.utn.frc.tup.piii.engine.state.GameState;
 import ar.edu.utn.frc.tup.piii.enums.ActionTypeEnum;
+import ar.edu.utn.frc.tup.piii.enums.CardTypeEnum;
 import ar.edu.utn.frc.tup.piii.enums.EventTypeEnum;
+import ar.edu.utn.frc.tup.piii.enums.MissionActionTypeEnum;
 import ar.edu.utn.frc.tup.piii.enums.SuperTypeEnum;
 import ar.edu.utn.frc.tup.piii.enums.TurnPhaseTypeEnum;
+import ar.edu.utn.frc.tup.piii.events.MissionActionEvent;
 import ar.edu.utn.frc.tup.piii.services.EventStoreService;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
+import org.springframework.context.ApplicationEventPublisher;
 
 import java.util.UUID;
 import java.util.Set;
@@ -45,10 +49,13 @@ public class MainPhase extends BaseTurnPhase {
 
     private final RuleValidator ruleValidator;
     private final EventStoreService eventStore;
+    private final ApplicationEventPublisher missionEventPublisher;
 
-    public MainPhase(RuleValidator ruleValidator, EventStoreService eventStore) {
+    public MainPhase(RuleValidator ruleValidator, EventStoreService eventStore,
+                     ApplicationEventPublisher missionEventPublisher) {
         this.ruleValidator = ruleValidator;
         this.eventStore = eventStore;
+        this.missionEventPublisher = missionEventPublisher;
     }
 
     @Override
@@ -127,6 +134,9 @@ public class MainPhase extends BaseTurnPhase {
 
         eventStore.appendEvent(active.getGameId(), EventTypeEnum.POKEMON_PLAYED,
                 new CardActionPayload(playerId, pokemon.getId(), pokemon.getName(), null));
+
+        publishPokemonPlayedMissions(playerId, pokemon, ps.getBench().size());
+
         log.info("Jugador {} — {} colocado en la Banca", playerId, pokemon.getName());
         return PhaseResult.success();
     }
@@ -161,6 +171,12 @@ public class MainPhase extends BaseTurnPhase {
 
         eventStore.appendEvent(active.getGameId(), EventTypeEnum.POKEMON_EVOLVED,
                 new CardActionPayload(playerId, evolution.getId(), evolution.getName(), target.getName()));
+
+        missionEventPublisher.publishEvent(new MissionActionEvent(this, playerId, MissionActionTypeEnum.EVOLVE_POKEMON, 1));
+        if (evolution.getSubtype() == PokemonStage.STAGE_2) {
+            missionEventPublisher.publishEvent(new MissionActionEvent(this, playerId, MissionActionTypeEnum.EVOLVE_PHASE2_IN_GAME, 1));
+        }
+
         log.info("Jugador {} — {} evolucionó a {}", playerId, target.getName(), evolution.getName());
         return PhaseResult.success();
     }
@@ -191,6 +207,9 @@ public class MainPhase extends BaseTurnPhase {
 
         eventStore.appendEvent(active.getGameId(), EventTypeEnum.ENERGY_ATTACHED,
                 new CardActionPayload(playerId, energy.getId(), energy.getName(), target.getName()));
+
+        missionEventPublisher.publishEvent(new MissionActionEvent(this, playerId, MissionActionTypeEnum.ATTACH_ENERGY, 1));
+
         log.info("Jugador {} — {} unida a {}", playerId, energy.getName(), target.getName());
         return PhaseResult.success();
     }
@@ -204,6 +223,8 @@ public class MainPhase extends BaseTurnPhase {
         PhaseResult result = handlePlayTrainer(state, action, true);
         if (result.isSuccess()) {
             active.setSupporterPlayedThisTurn(true);
+            missionEventPublisher.publishEvent(new MissionActionEvent(this,
+                    active.getCurrentTurnPlayerId(), MissionActionTypeEnum.PLAY_SUPPORTER_TRAINER, 1));
         }
         return result;
     }
@@ -227,6 +248,15 @@ public class MainPhase extends BaseTurnPhase {
 
         eventStore.appendEvent(active.getGameId(), EventTypeEnum.TRAINER_PLAYED,
                 new CardActionPayload(playerId, card.getId(), card.getName(), null));
+
+        missionEventPublisher.publishEvent(new MissionActionEvent(this, playerId, MissionActionTypeEnum.PLAY_ANY_TRAINER, 1));
+        ActionTypeEnum actionType = action.getActionType();
+        if (actionType == ActionTypeEnum.PLAY_ITEM_TRAINER) {
+            missionEventPublisher.publishEvent(new MissionActionEvent(this, playerId, MissionActionTypeEnum.PLAY_ITEM_TRAINER, 1));
+        } else if (actionType == ActionTypeEnum.PLAY_STADIUM_TRAINER) {
+            missionEventPublisher.publishEvent(new MissionActionEvent(this, playerId, MissionActionTypeEnum.PLAY_STADIUM_IN_GAME, 1));
+        }
+
         log.info("Jugador {} — Entrenador {} jugado (efecto aún no resuelto)", playerId, card.getName());
         return PhaseResult.success();
     }
@@ -303,6 +333,26 @@ public class MainPhase extends BaseTurnPhase {
                     "MainPhase requiere ActiveState, recibió: " + state.getClass().getSimpleName());
         }
         return active;
+    }
+
+    private void publishPokemonPlayedMissions(UUID playerId, PokemonCard pokemon, int benchSizeAfter) {
+        CardTypeEnum type = pokemon.getCardType();
+        if (type == CardTypeEnum.LIGHTNING) {
+            missionEventPublisher.publishEvent(new MissionActionEvent(this, playerId, MissionActionTypeEnum.PLAY_LIGHTNING_POKEMON, 1));
+        } else if (type == CardTypeEnum.FIRE) {
+            missionEventPublisher.publishEvent(new MissionActionEvent(this, playerId, MissionActionTypeEnum.PLAY_FIRE_POKEMON, 1));
+        } else if (type == CardTypeEnum.WATER) {
+            missionEventPublisher.publishEvent(new MissionActionEvent(this, playerId, MissionActionTypeEnum.PLAY_WATER_POKEMON, 1));
+        }
+        if (pokemon.isEx()) {
+            missionEventPublisher.publishEvent(new MissionActionEvent(this, playerId, MissionActionTypeEnum.PLAY_EX_POKEMON_IN_GAME, 1));
+        }
+        if (benchSizeAfter >= 5) {
+            missionEventPublisher.publishEvent(new MissionActionEvent(this, playerId, MissionActionTypeEnum.FILL_BENCH, 1));
+        }
+        if (type != null) {
+            missionEventPublisher.publishEvent(new MissionActionEvent(this, playerId, MissionActionTypeEnum.PLAY_TYPE_SPECIALIST, 1, type.name()));
+        }
     }
 
     private record CardActionPayload(UUID playerId, String cardId, String cardName, String targetName) {}
