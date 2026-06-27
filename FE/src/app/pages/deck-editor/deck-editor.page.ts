@@ -232,7 +232,7 @@ export class DeckEditorPage implements OnInit, OnDestroy {
 
   save(): void {
     if (!this.deckName.trim()) {
-      this.validationErrors = ['Deck name is required.'];
+      this.validationErrors = ['The deck must have a name.'];
       this.showValidationModal = true;
       return;
     }
@@ -252,7 +252,19 @@ export class DeckEditorPage implements OnInit, OnDestroy {
       next: () => {
         this.router.navigate(['/decks']);
       },
-      error: () => { this.saving = false; this.cdr.markForCheck(); }
+      error: (err) => {
+        this.saving = false;
+        const body = err?.error;
+        if (err?.status === 422 && body?.issues?.length) {
+          this.validationErrors = body.issues.map((i: any) => i.message);
+        } else if (body?.message) {
+          this.validationErrors = [body.message];
+        } else {
+          this.validationErrors = ['An unexpected error occurred. Please try again.'];
+        }
+        this.showValidationModal = true;
+        this.cdr.markForCheck();
+      }
     });
   }
 
