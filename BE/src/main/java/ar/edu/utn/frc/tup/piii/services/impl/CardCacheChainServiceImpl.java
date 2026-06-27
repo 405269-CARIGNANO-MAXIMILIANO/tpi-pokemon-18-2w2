@@ -33,6 +33,13 @@ public class CardCacheChainServiceImpl implements CardCacheChainService {
             return l1;
         }
 
+        Optional<PokemonTcgCardDto> l2 = l2Cache.getFromDB(cardId);
+        if (l2.isPresent()) {
+            log.debug("L2 hit card={}", cardId);
+            l1Cache.put(cardId, l2.get());
+            return l2;
+        }
+
         log.debug("Full miss — fetching from API card={}", cardId);
         Optional<PokemonTcgCardDto> l3 = fetchFromAPI(cardId);
         l3.ifPresent(dto -> {
@@ -77,7 +84,7 @@ public class CardCacheChainServiceImpl implements CardCacheChainService {
         List<CompletableFuture<Map.Entry<String, Optional<PokemonTcgCardDto>>>> futures =
                 cardIds.stream()
                         .map(id -> CompletableFuture.supplyAsync(
-                                () -> Map.entry(id, fetchFromAPI(id))
+                                () -> Map.entry(id, getCard(id))
                         ))
                         .toList();
 

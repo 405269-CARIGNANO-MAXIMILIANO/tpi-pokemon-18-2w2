@@ -55,7 +55,7 @@ public class CardController {
             @Parameter(description = "Page number, zero-based")
             @RequestParam(defaultValue = "0") @Min(0) int page,
             @Parameter(description = "Page size (1–100)")
-            @RequestParam(defaultValue = "20") @Min(1) @Max(100) int size) {
+            @RequestParam(defaultValue = "20") @Min(1) @Max(250) int size) {
         var cards = cardCacheService.searchCards(name, type, rarity, energyType, page, size);
         return ResponseEntity.ok(ApiResponse.of(cards));
     }

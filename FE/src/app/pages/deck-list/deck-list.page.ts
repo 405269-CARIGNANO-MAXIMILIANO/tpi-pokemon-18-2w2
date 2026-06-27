@@ -6,7 +6,6 @@ import {
   inject
 } from '@angular/core';
 import { Router } from '@angular/router';
-import { forkJoin } from 'rxjs';
 import { DeckService } from '../../core/services/deck.service';
 import { CardService } from '../../core/services/card.service';
 import type { Deck, DeckCard } from '../../shared/models/deck.model';
@@ -43,15 +42,19 @@ export class DeckListPage implements OnInit {
   private cardMap = new Map<string, Card>();
 
   ngOnInit(): void {
-    forkJoin({
-      decks: this.deckService.getDecks(),
-      cards: this.cardService.getAllCards()
-    }).subscribe({
-      next: ({ decks, cards }) => {
-        cards.forEach(c => this.cardMap.set(c.id, c));
+    this.deckService.getDecks().subscribe({
+      next: decks => {
         this.decks = decks.map(deck => this.enrichDeck(deck));
         this.loading = false;
         this.cdr.markForCheck();
+
+        this.cardService.getCards({ size: 250 }).subscribe({
+          next: cards => {
+            cards.forEach(c => this.cardMap.set(c.id, c));
+            this.decks = this.decks.map(deck => this.enrichDeck(deck));
+            this.cdr.markForCheck();
+          }
+        });
       },
       error: () => { this.loading = false; this.cdr.markForCheck(); }
     });
@@ -93,7 +96,7 @@ export class DeckListPage implements OnInit {
       'COLORLESS': 'eevee',
     };
     const name = mascots[this.primaryType(deck)] ?? 'eevee';
-    return `https://play.pokemonshowdown.com/sprites/ani/${name}.gif`;
+    return https://play.pokemonshowdown.com/sprites/ani/${name}.gif;
   }
 
   primaryType(deck: Deck): string {

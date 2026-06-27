@@ -8,9 +8,8 @@ import {
 } from '@angular/core';
 import { ActivatedRoute, Router } from '@angular/router';
 import { Subscription } from 'rxjs';
-import { HttpErrorResponse } from '@angular/common/http';
 import { DeckService } from '../../core/services/deck.service';
-import { CardService } from '../../core/services/card.service';
+import { PlayerService } from '../../core/services/player.service';
 import type { Card } from '../../shared/models/card.model';
 import type { EnergyType } from '../../shared/models/energy-type.model';
 import {
@@ -58,7 +57,7 @@ interface TypeBar { type: string; count: number; pct: number; }
 })
 export class DeckEditorPage implements OnInit, OnDestroy {
   private readonly deckService = inject(DeckService);
-  private readonly cardService = inject(CardService);
+  private readonly playerService = inject(PlayerService);
   private readonly route = inject(ActivatedRoute);
   private readonly router = inject(Router);
   private readonly cdr = inject(ChangeDetectorRef);
@@ -74,6 +73,7 @@ export class DeckEditorPage implements OnInit, OnDestroy {
   selectedSupertype: Supertype | null = null;
   loadingCatalog = true;
   saving = false;
+  nameTouched = false;
   validationErrors: string[] = [];
   showValidationModal = false;
   catalogPage = 0;
@@ -84,24 +84,26 @@ export class DeckEditorPage implements OnInit, OnDestroy {
   private readonly subs = new Subscription();
 
   ngOnInit(): void {
-    this.deckId = this.route.snapshot.params['id'] ?? null;
+  this.deckId = this.route.snapshot.params['id'] ?? null;
 
-    this.subs.add(
-      this.cardService.getMyCollection().subscribe({
-        next: cards => {
-          this.collectionCards = cards;
-          this.applyFilters();
-          this.loadingCatalog = false;
-          if (this.deckId) this.loadExistingDeck();
-          this.cdr.markForCheck();
-        },
-        error: () => {
-          this.loadingCatalog = false;
-          this.cdr.markForCheck();
-        }
-      })
-    );
-  }
+  this.subs.add(
+    this.playerService.getMyCards().subscribe({
+      next: cards => {
+        this.collectionCards = cards
+          .filter(pc => pc.card !== null)
+          .map(pc => pc.card as Card);
+        this.applyFilters();
+        this.loadingCatalog = false;
+        if (this.deckId) this.loadExistingDeck();
+        this.cdr.markForCheck();
+      },
+      error: () => {
+        this.loadingCatalog = false;
+        this.cdr.markForCheck();
+      }
+    })
+  );
+}
 
   ngOnDestroy(): void { this.subs.unsubscribe(); }
 
@@ -207,6 +209,60 @@ export class DeckEditorPage implements OnInit, OnDestroy {
     return Array.from(this.deckCards.values());
   }
 
+  // ── Validation counters (visual only, backend is source of truth) ─────────
+
+  get validCardCount(): boolean { return this.cardCount === 60; }
+
+  get validCopies(): boolean {
+    for (const slot of this.deckCards.values()) {
+      if (this.isBasicEnergy(slot.card)) continue;
+      if (slot.count > 4) return false;
+    }
+    return true;
+  }
+
+  get validEnergyTypes(): boolean {
+    const types = new Set<string>();
+    for (const { card } of this.deckCards.values()) {
+      if (card.supertype?.toLowerCase() === 'energy' && card.types) {
+        card.types.forEach(t => types.add(t.toLowerCase()));
+      }
+    }
+    return types.size <= 3;
+  }
+
+  get energyTypeCount(): number {
+    const types = new Set<string>();
+    for (const { card } of this.deckCards.values()) {
+      if (card.supertype?.toLowerCase() === 'energy' && card.types) {
+        card.types.forEach(t => types.add(t.toLowerCase()));
+      }
+    }
+    return types.size;
+  }
+
+  get validHasBasicPokemon(): boolean {
+    for (const { card } of this.deckCards.values()) {
+      if (card.supertype?.toLowerCase() === 'pokémon' &&
+          card.subtypes?.some(s => s.toLowerCase() === 'basic')) return true;
+    }
+    return false;
+  }
+
+  get aceSpecCount(): number {
+    let count = 0;
+    for (const { card, count: copies } of this.deckCards.values()) {
+      if (card.rarity?.toLowerCase() === 'ace spec') count += copies;
+    }
+    return count;
+  }
+
+  get validAceSpec(): boolean { return this.aceSpecCount <= 1; }
+
+  private isBasicEnergy(card: Card): boolean {
+    return card.subtypes?.some(s => s.toLowerCase() === 'basic energy') ?? false;
+  }
+
   get typeDistribution(): TypeBar[] {
     const map: Record<string, number> = {};
     for (const { card, count } of this.deckCards.values()) {
@@ -232,10 +288,16 @@ export class DeckEditorPage implements OnInit, OnDestroy {
     return colors[type] ?? '#9CA3AF';
   }
 
+  onNameInput(value: string): void {
+    this.deckName = value;
+    this.nameTouched = true;
+    this.cdr.markForCheck();
+  }
+
   save(): void {
     if (!this.deckName.trim()) {
-      this.validationErrors = ['Deck name is required.'];
-      this.showValidationModal = true;
+      this.nameTouched = true;
+      this.cdr.markForCheck();
       return;
     }
 
@@ -254,13 +316,16 @@ export class DeckEditorPage implements OnInit, OnDestroy {
       next: () => {
         this.router.navigate(['/decks']);
       },
-      error: (err: HttpErrorResponse) => {
+      error: (err) => {
         this.saving = false;
-        this.validationErrors = [
-          err.status === 409
-            ? 'A deck with that name already exists.'
-            : err.error?.message ?? 'Failed to save deck. Please try again.'
-        ];
+        const body = err?.error;
+        if (err?.status === 422 && body?.issues?.length) {
+          this.validationErrors = body.issues.map((i: any) => i.message);
+        } else if (body?.message) {
+          this.validationErrors = [body.message];
+        } else {
+          this.validationErrors = ['An unexpected error occurred. Please try again.'];
+        }
         this.showValidationModal = true;
         this.cdr.markForCheck();
       }
