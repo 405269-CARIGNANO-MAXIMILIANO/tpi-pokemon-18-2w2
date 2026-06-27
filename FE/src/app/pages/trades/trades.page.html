@@ -1,4 +1,4 @@
-<div class="h-16 bg-[#52AFF2] rounded-xs font-press-start flex items-center px-4 m-4 shadow-[5px_3px_0px_#000000a3]">TRADES</div>
+<div class="h-16 bg-[#52AFF2] rounded-xs font-press-start flex items-center px-4 m-4 shadow-[5px_3px_0px_#000000a3] text-white">TRADES</div>
 
 <div class="px-6 py-3 flex items-center justify-between gap-4">
   <div class="flex items-center gap-3">
@@ -80,11 +80,11 @@
         <div class="border-2 border-[#232323] bg-white rounded-xs shadow-[5px_3px_0px_#000000a3] overflow-hidden flex flex-col">
 
           <!-- Header: status + date -->
-          <div class="flex items-center justify-between px-3 py-2 bg-[#232323] shrink-0">
+          <div class="flex items-center justify-between px-3 py-2 bg-white shrink-0 border-b-1 border-[#232323]">
             <span [class]="'font-press-start text-[7px] px-2 py-1 rounded-xs ' + statusColor(trade)">
               {{ statusLabel(trade) }}
             </span>
-            <span class="font-press-start text-[6px] text-white">{{ formatDate(trade.createdAt) }}</span>
+            <span class="font-press-start text-[6px] text-black">{{ formatDate(trade.createdAt) }}</span>
           </div>
 
           <!-- Cards area -->
@@ -211,13 +211,13 @@
           <span class="font-press-start text-[6px] text-gray-500">YOU GIVE</span>
           @if (tradeToAccept.requestedCard.imageUrl) {
             <img [src]="tradeToAccept.requestedCard.imageUrl" [alt]="tradeToAccept.requestedCard.name ?? ''"
-                 class="h-28 w-auto object-contain drop-shadow-md" />
+                 class="h-44 w-auto object-contain drop-shadow-md" />
           } @else {
-            <div class="h-28 w-20 bg-gray-100 border-2 border-[#232323] flex items-center justify-center">
+            <div class="h-44 w-28 bg-gray-100 border-2 border-[#232323] flex items-center justify-center">
               <span class="font-press-start text-[8px] text-gray-400">?</span>
             </div>
           }
-          <span class="font-press-start text-[7px] text-[#232323] bg-[#00e3b4] px-2 py-0.5 border border-[#232323] text-center max-w-[100px] truncate">
+          <span class="font-press-start text-[7px] text-[#232323] bg-[#00e3b4] px-2 py-0.5 border border-[#232323] text-center max-w-[110px] truncate">
             {{ tradeToAccept.requestedCard.name ?? '...' }}
           </span>
         </div>
@@ -226,13 +226,13 @@
           <span class="font-press-start text-[6px] text-gray-500">YOU GET</span>
           @if (tradeToAccept.offeredCard.imageUrl) {
             <img [src]="tradeToAccept.offeredCard.imageUrl" [alt]="tradeToAccept.offeredCard.name ?? ''"
-                 class="h-28 w-auto object-contain drop-shadow-md" />
+                 class="h-44 w-auto object-contain drop-shadow-md" />
           } @else {
-            <div class="h-28 w-20 bg-gray-100 border-2 border-[#232323] flex items-center justify-center">
+            <div class="h-44 w-28 bg-gray-100 border-2 border-[#232323] flex items-center justify-center">
               <span class="font-press-start text-[8px] text-gray-400">?</span>
             </div>
           }
-          <span class="font-press-start text-[7px] text-[#232323] bg-[#f8c52c] px-2 py-0.5 border border-[#232323] text-center max-w-[100px] truncate">
+          <span class="font-press-start text-[7px] text-[#232323] bg-[#f8c52c] px-2 py-0.5 border border-[#232323] text-center max-w-[110px] truncate">
             {{ tradeToAccept.offeredCard.name ?? '...' }}
           </span>
         </div>
@@ -240,9 +240,9 @@
       @if (actionError) {
         <p class="font-press-start text-[8px] text-red-500 mb-3">{{ actionError }}</p>
       }
-      <div class="flex gap-3 justify-end">
-        <app-button variant="ghost" (clicked)="closeActionModals()">CANCEL</app-button>
-        <app-button variant="primary" [loading]="actionLoading" (clicked)="acceptTrade()">CONFIRM</app-button>
+      <div class="flex gap-3 justify-between">
+        <app-button variant="ghost" size="sm" (clicked)="closeActionModals()">CANCEL</app-button>
+        <app-button variant="primary" size="sm" [loading]="actionLoading" (clicked)="acceptTrade()">CONFIRM</app-button>
       </div>
     }
   }
@@ -254,7 +254,7 @@
     <div class="flex flex-col items-center gap-1 mb-4">
       @if (tradeToCancel.offeredCard.imageUrl) {
         <img [src]="tradeToCancel.offeredCard.imageUrl" [alt]="tradeToCancel.offeredCard.name ?? ''"
-             class="h-28 w-auto object-contain drop-shadow-md" />
+             class="h-44 w-auto object-contain drop-shadow-md" />
       }
       <span class="font-press-start text-[7px] text-[#232323] bg-[#f8c52c] px-2 py-0.5 border border-[#232323]">
         {{ tradeToCancel.offeredCard.name ?? '...' }}
@@ -264,9 +264,9 @@
     @if (actionError) {
       <p class="font-press-start text-[8px] text-red-500 mb-3">{{ actionError }}</p>
     }
-    <div class="flex gap-3 justify-end">
-      <app-button variant="ghost" (clicked)="closeActionModals()">BACK</app-button>
-      <app-button variant="danger" [loading]="actionLoading" (clicked)="cancelTrade()">CANCEL TRADE</app-button>
+    <div class="flex gap-3 justify-between">
+      <app-button variant="ghost" size="sm" (clicked)="closeActionModals()">BACK</app-button>
+      <app-button variant="danger" size="sm" [loading]="actionLoading" (clicked)="cancelTrade()">CANCEL TRADE</app-button>
     </div>
   }
 </app-modal>
