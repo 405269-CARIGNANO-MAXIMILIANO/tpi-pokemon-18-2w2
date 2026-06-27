@@ -32,7 +32,7 @@
 
         <div class="credits-info">
           <span class="credits-amount">{{ credits() }} CREDITS</span>
-          <button class="credits-btn">+ EARN MORE</button>
+          <button class="credits-btn" (click)="onNavigate('/missions')">+ EARN MORE</button>
         </div>
       </div>
     </div>
@@ -87,7 +87,12 @@
       <div class="cards-row">
         @for (card of recentCards(); track card.id) {
           <div class="card-wrapper">
-            <app-card-display [card]="card" variant="pokemon" />
+            <div class="card-new-wrapper">
+              <app-card-display [card]="card" variant="pokemon" />
+              @if (newCardIds().has(card.id)) {
+                <span class="card-new-badge">NEW</span>
+              }
+            </div>
             <span class="card-name">{{ card.name }}</span>
           </div>
         }

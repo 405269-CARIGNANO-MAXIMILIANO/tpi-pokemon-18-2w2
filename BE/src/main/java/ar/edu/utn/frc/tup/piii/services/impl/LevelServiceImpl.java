@@ -23,8 +23,8 @@ public class LevelServiceImpl implements LevelService {
             200,  // level 2 → 3
             350,  // level 3 → 4
             500,  // level 4 → 5
-            900,  // level 6 → 7
             700,  // level 5 → 6
+            900,  // level 6 → 7
             1100, // level 7 → 8
             1400, // level 8 → 9
             1700, // level 9 → 10
