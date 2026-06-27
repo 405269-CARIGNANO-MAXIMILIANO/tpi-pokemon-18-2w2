@@ -12,6 +12,8 @@ import ar.edu.utn.frc.tup.piii.exception.FreePackNotAvailableException;
 import ar.edu.utn.frc.tup.piii.exception.PackNotFoundException;
 import ar.edu.utn.frc.tup.piii.repositories.PackRepository;
 import ar.edu.utn.frc.tup.piii.repositories.PlayerCollectionRepository;
+import ar.edu.utn.frc.tup.piii.enums.MissionActionTypeEnum;
+import ar.edu.utn.frc.tup.piii.events.MissionActionEvent;
 import ar.edu.utn.frc.tup.piii.services.CardCacheService;
 import ar.edu.utn.frc.tup.piii.services.FreePackCooldownService;
 import ar.edu.utn.frc.tup.piii.services.PackService;
@@ -19,6 +21,7 @@ import ar.edu.utn.frc.tup.piii.services.PlayerService;
 import com.fasterxml.jackson.core.JsonProcessingException;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import lombok.RequiredArgsConstructor;
+import org.springframework.context.ApplicationEventPublisher;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -60,6 +63,7 @@ public class PackServiceImpl implements PackService {
     private final CardCacheService cardCacheService;
     private final FreePackCooldownService freePackCooldownService;
     private final ObjectMapper objectMapper;
+    private final ApplicationEventPublisher eventPublisher;
 
     @Override
     @Transactional
@@ -119,6 +123,9 @@ public class PackServiceImpl implements PackService {
         pack.setStatus(PackStatus.OPENED);
         pack.setCardsObtained(serializeCardIds(selected));
         packRepository.save(pack);
+
+        eventPublisher.publishEvent(new MissionActionEvent(this, playerId, MissionActionTypeEnum.OPEN_PACK, 1));
+        eventPublisher.publishEvent(new MissionActionEvent(this, playerId, MissionActionTypeEnum.COLLECT_CARDS_FROM_PACKS, selected.size()));
 
         return new PackOpenResponseDto(pack.getId(), pack.getPackType(), selected, pack.getOpenedAt());
     }

@@ -8,8 +8,11 @@ import ar.edu.utn.frc.tup.piii.engine.observer.events.PlayCardEvent;
 import ar.edu.utn.frc.tup.piii.engine.observer.events.StatusEffectEvent;
 import ar.edu.utn.frc.tup.piii.engine.observer.events.TurnPhaseEvent;
 import ar.edu.utn.frc.tup.piii.enums.EventTypeEnum;
+import ar.edu.utn.frc.tup.piii.enums.MissionActionTypeEnum;
+import ar.edu.utn.frc.tup.piii.events.MissionActionEvent;
 import ar.edu.utn.frc.tup.piii.services.EventStoreService;
 import lombok.RequiredArgsConstructor;
+import org.springframework.context.ApplicationEventPublisher;
 import org.springframework.stereotype.Service;
 
 @Service
@@ -17,6 +20,7 @@ import org.springframework.stereotype.Service;
 public class GameEventPublisherServiceImpl implements GameEventPublisherInterface {
 
     private final EventStoreService eventStore;
+    private final ApplicationEventPublisher missionEventPublisher;
 
     @Override
     public void publish(DrawCardEvent event) {
@@ -41,6 +45,9 @@ public class GameEventPublisherServiceImpl implements GameEventPublisherInterfac
     @Override
     public void publish(GameEndEvent event) {
         eventStore.appendEvent(event.gameId(), EventTypeEnum.VICTORY_DECLARED, event);
+        missionEventPublisher.publishEvent(new MissionActionEvent(this, event.winnerId(), MissionActionTypeEnum.WIN_GAME, 1));
+        missionEventPublisher.publishEvent(new MissionActionEvent(this, event.winnerId(), MissionActionTypeEnum.PLAY_GAME, 1));
+        missionEventPublisher.publishEvent(new MissionActionEvent(this, event.loserId(), MissionActionTypeEnum.PLAY_GAME, 1));
     }
 
     @Override

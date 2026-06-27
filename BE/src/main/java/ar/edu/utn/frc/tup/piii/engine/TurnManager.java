@@ -20,6 +20,7 @@ import ar.edu.utn.frc.tup.piii.services.EventStoreService;
 import ar.edu.utn.frc.tup.piii.services.FieldSetupService;
 import ar.edu.utn.frc.tup.piii.services.StatusEffectManagerService;
 import lombok.extern.slf4j.Slf4j;
+import org.springframework.context.ApplicationEventPublisher;
 import org.springframework.stereotype.Component;
 
 import java.util.ArrayDeque;
@@ -61,6 +62,7 @@ public class TurnManager {
     private final StatusEffectManagerService statusEffectManager;
     private final EventStoreService eventStore;
     private final GameEventPublisherInterface eventPublisher;
+    private final ApplicationEventPublisher missionEventPublisher;
 
     private final Map<UUID, GameTurnSession> sessions = new ConcurrentHashMap<>();
 
@@ -73,7 +75,8 @@ public class TurnManager {
                        VictoryConditionChecker victoryConditionChecker,
                        StatusEffectManagerService statusEffectManager,
                        EventStoreService eventStore,
-                       GameEventPublisherInterface eventPublisher) {
+                       GameEventPublisherInterface eventPublisher,
+                       ApplicationEventPublisher missionEventPublisher) {
         this.mulliganChecker = mulliganChecker;
         this.coinTossService = coinTossService;
         this.fieldSetupService = fieldSetupService;
@@ -84,6 +87,7 @@ public class TurnManager {
         this.statusEffectManager = statusEffectManager;
         this.eventStore = eventStore;
         this.eventPublisher = eventPublisher;
+        this.missionEventPublisher = missionEventPublisher;
     }
 
     /**
@@ -196,6 +200,7 @@ public class TurnManager {
      */
     public void removeSession(UUID gameId) {
         sessions.remove(gameId);
+        knockoutProcessor.clearGame(gameId);
         log.info("Game {} — session removed", gameId);
     }
 
@@ -215,10 +220,10 @@ public class TurnManager {
         Map<TurnPhaseTypeEnum, TurnPhase> map = new EnumMap<>(TurnPhaseTypeEnum.class);
         map.put(TurnPhaseTypeEnum.SETUP, new SetupPhase(mulliganChecker, coinTossService, fieldSetupService));
         map.put(TurnPhaseTypeEnum.DRAW, new DrawPhase(mulliganChecker));
-        map.put(TurnPhaseTypeEnum.MAIN, new MainPhase(ruleValidator, eventStore));
+        map.put(TurnPhaseTypeEnum.MAIN, new MainPhase(ruleValidator, eventStore, missionEventPublisher));
         map.put(TurnPhaseTypeEnum.ATTACK, new AttackPhase(
                 attackPipeline, knockoutProcessor, victoryConditionChecker,
-                ruleValidator, eventStore, eventPublisher));
+                ruleValidator, eventStore, eventPublisher, missionEventPublisher));
         map.put(TurnPhaseTypeEnum.BETWEEN_TURNS, new BetweenTurnsPhase(
                 statusEffectManager, knockoutProcessor, victoryConditionChecker,
                 eventStore, eventPublisher));
