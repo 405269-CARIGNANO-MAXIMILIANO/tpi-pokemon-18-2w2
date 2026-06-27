@@ -51,7 +51,7 @@
             }
           </div>
         } @else if (catalogCards.length === 0) {
-          <p class="font-press-start text-[8px] text-gray-400 text-center mt-8">NO RESULTS</p>
+          <p class="font-press-start text-[8px] text-gray-400 text-center mt-8">NO CARDS IN YOUR COLLECTION</p>
         } @else {
           <div class="grid grid-cols-4 gap-3">
             @for (card of catalogCards; track card.id) {
