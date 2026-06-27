@@ -26,7 +26,7 @@ class DamageApplicationHandlerTest {
 
     @BeforeEach
     void setUp() {
-        handler = new DamageApplicationHandler();
+        handler = new DamageApplicationHandler(new ar.edu.utn.frc.tup.piii.engine.DamageCalculator());
     }
 
     @Test

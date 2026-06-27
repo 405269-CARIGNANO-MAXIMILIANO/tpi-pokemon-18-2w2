@@ -36,6 +36,8 @@ class TradeServiceTest {
     private TradeRepository tradeRepository;
     @Mock
     private PlayerCollectionRepository collectionRepository;
+    @Mock
+    private ar.edu.utn.frc.tup.piii.services.CardCacheService cardCacheService;
 
     private TradeServiceImpl service;
 
@@ -47,7 +49,7 @@ class TradeServiceTest {
 
     @BeforeEach
     void setUp() {
-        service = new TradeServiceImpl(tradeRepository, collectionRepository);
+        service = new TradeServiceImpl(tradeRepository, collectionRepository, cardCacheService);
     }
 
     private TradeEntity openTrade() {
