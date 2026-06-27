@@ -31,9 +31,9 @@ export class BattleActionService {
     this.wsService.sendRetreat(this.gameId, replacementPokemonId);
   }
 
-  playCard(cardId: string, targetId?: string): void {
+  playCard(cardId: string, targetId?: string, zone?: string): void {
     if (!this.gameId) return;
-    this.wsService.sendPlayCard(this.gameId, cardId, targetId);
+    this.wsService.sendPlayCard(this.gameId, cardId, targetId, zone);
   }
 
   chooseReplacement(pokemonId: string): void {

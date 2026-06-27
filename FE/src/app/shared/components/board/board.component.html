@@ -1,11 +1,11 @@
-<div class="flex gap-4 p-4 min-h-screen bg-gradient-to-b from-[#f5eba8] to-[#60dcfc]">
+<div class="flex gap-4 p-4 min-h-screen">
 
   <!-- CONSOLE -->
-  <div class="flex-1 min-w-0">
+  <div class="flex-1 min-w-0 flex flex-col items-center gap-2">
 
       <!-- TOP SCREEN — opponent -->
-      <div top-screen class="w-full h-full flex flex-col items-center justify-center gap-3 p-2"
-           style="transform: scale(1.3);">
+      <div top-screen class="w-full max-w-[760px] h-[42vh] flex flex-col items-center justify-center gap-2 rounded-t-xl overflow-hidden"
+           style="background-image: url('/consolaTop.png'); background-size:cover;">
 
         <!-- Opponent hand (card backs) -->
         <div class="flex justify-center items-center gap-0.5">
@@ -43,9 +43,18 @@
         </div>
       </div>
 
+      <!-- 3DS hinge -->
+      <div class="w-full max-w-[760px] h-3 bg-[#2e2e33] rounded-sm"></div>
+
       <!-- BOTTOM SCREEN — player -->
-      <div bottom-screen class="w-full h-full flex flex-col items-center justify-center gap-3 p-2"
-           style="transform: scale(1.05);">
+      <div bottom-screen class="w-full max-w-[760px] h-[46vh] flex flex-col items-center justify-between py-2 rounded-b-xl overflow-hidden"
+           style="background-image: url('/consolaBottom.png'); background-size:cover;">
+
+        <!-- Turn indicator -->
+        <div class="font-['Press_Start_2P'] text-[8px] px-3 py-1 rounded-full border-2 border-black"
+             [ngClass]="(isMyTurn$ | async) ? 'bg-[#26a640] text-white' : 'bg-[#2e2e33]/70 text-white'">
+          {{ (isMyTurn$ | async) ? '★ YOUR TURN' : 'OPPONENT TURN…' }}
+        </div>
 
         <!-- Player field -->
         <div class="flex items-center justify-center gap-3">
@@ -75,19 +84,37 @@
           </app-bench>
         </div>
 
-        <!-- Player hand -->
-        <app-hand
-          [cards]="(myPlayer$ | async)?.hand || []"
-          [canPlay]="(isMyTurn$ | async) || false"
-          (cardPlayed)="onCardPlayed($event)">
-        </app-hand>
+        <!-- Hand + turn actions -->
+        <div class="flex flex-col items-center gap-1 w-full">
+
+          <!-- Player hand -->
+          <app-hand
+            [cards]="(myPlayer$ | async)?.hand || []"
+            [canPlay]="(isMyTurn$ | async) || false"
+            (cardPlayed)="onCardPlayed($event)">
+          </app-hand>
+
+          <!-- Turn actions: attack or pass -->
+          <div class="flex gap-3 items-center">
+            <button class="px-4 py-1 bg-[#e63946] text-white font-['Press_Start_2P'] text-[8px] rounded border-2 border-black hover:brightness-110 transition-all disabled:opacity-50 disabled:cursor-not-allowed"
+                    [disabled]="!(isMyTurn$ | async) || !(myPlayer$ | async)?.activePokemon"
+                    (click)="onAttackClick()">
+              ⚔ ATTACK
+            </button>
+            <button class="px-4 py-1 bg-[#f8c52c] text-black font-['Press_Start_2P'] text-[8px] rounded border-2 border-black hover:brightness-110 transition-all disabled:opacity-50 disabled:cursor-not-allowed"
+                    [disabled]="!(isMyTurn$ | async)"
+                    (click)="onEndTurn()">
+              ⏭ PASS TURN
+            </button>
+          </div>
+        </div>
       </div>
   </div>
 
   <!-- SIDE chat -->
   <div class="w-[260px] flex-shrink-0 flex flex-col bg-white border border-black/50 rounded-[5px] overflow-hidden self-start max-h-[90vh]">
     <div class="bg-[#52aff1] text-white font-['Press_Start_2P'] text-xl py-3 text-center">
-      Chat
+      Logs
     </div>
     <div class="flex-1 overflow-y-auto p-2">
       <app-log-panel [events]="(events$ | async) || []"></app-log-panel>
@@ -118,6 +145,13 @@
     [bench]="(myPlayer$ | async)?.bench || []"
     (pokemonSelected)="onReplacementSelected($event)">
   </app-replacement-selector>
+
+  <app-card-target-selector
+    *ngIf="showCardTargetSelector && cardToPlace"
+    [card]="cardToPlace"
+    (targetSelected)="onCardTargetSelected($event)"
+    (cancelled)="closeCardTargetSelector()">
+  </app-card-target-selector>
 
   <app-victory-screen
     *ngIf="(isGameOver$ | async)"

@@ -93,8 +93,8 @@ export class BattleWebSocketService {
     this.publish(`/app/battle/${gameId}/retreat`, { replacementId });
   }
 
-  sendPlayCard(gameId: string, cardId: string, targetId?: string): void {
-    this.publish(`/app/battle/${gameId}/playCard`, { cardId, targetId });
+  sendPlayCard(gameId: string, cardId: string, targetId?: string, zone?: string): void {
+    this.publish(`/app/battle/${gameId}/playCard`, { cardId, targetId, zone });
   }
 
   sendAttachEnergy(gameId: string, energyCardId: string, targetPokemonId: string): void {
