@@ -20,13 +20,15 @@ export class SideBarComponent {
 
   readonly navItems: NavItem[] = [
 
-    { label: 'Home',    route: '/lobby',      imagen: '/icons/Group.svg' },
-    { label: 'Cards',   route: '/pokedex',    imagen: '/icons/arcticons_pokemon-tcgp.svg' },
-    { label: 'Decks',   route: '/decks',      imagen: '/icons/Vector.svg' },
-    { label: 'Trades',  route: '/trades',     imagen: '/icons/Trade.svg' },
-    { label: 'Packs',   route: '/packs',      imagen: '/icons/arcticons_pokemon-tcgp.svg' },
-    { label: 'Battle',  route: '/battle-mode', imagen: '/icons/arcticons_pokemon-masters-ex-alt-2.svg' },
-    { label: 'Profile', route: '/player',     imagen: '/icons/arcticons_pokemon-sleep.svg' }
+
+    { label: 'Home', route: '/lobby', imagen: '/icons/Group.svg' },
+    { label: 'Cards', route: '/pokedex', imagen: '/icons/arcticons_pokemon-tcgp.svg' },
+    { label: 'Decks', route: '/decks', imagen: '/icons/Vector.svg' },
+    { label: 'Trades', route: '/trades', imagen: '/icons/Trade.svg' },
+    { label: 'Battle', route: '/game', imagen: '/icons/arcticons_pokemon-masters-ex-alt-2.svg' },
+    { label: 'Profile', route: `/player`, imagen: '/icons/arcticons_pokemon-sleep.svg' },
+    { label: 'Packs',   route: '/packs',    imagen: '/icons/arcticons_pokemon-tcgp.svg' },
+    // { label: 'Trade', route: '/trade', imagen: '/trade.png' },
   ];
 
   onLogout(): void {
