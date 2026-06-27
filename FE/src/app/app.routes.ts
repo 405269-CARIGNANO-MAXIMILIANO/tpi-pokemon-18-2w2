@@ -82,7 +82,11 @@ export const routes: Routes = [
         path: 'packs',
         loadComponent: () =>
           import('./pages/packs/packs.page').then(m => m.PacksPage)
-
+      },
+      {
+        path: 'missions',
+        loadComponent: () =>
+          import('./pages/missions/missions.page').then(m => m.MissionsPage)
       }
     ]
   },

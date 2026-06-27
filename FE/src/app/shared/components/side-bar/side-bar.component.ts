@@ -29,6 +29,7 @@ export class SideBarComponent {
     { label: 'Battle', route: '/battle-mode', imagen: '/icons/arcticons_pokemon-masters-ex-alt-2.svg' },
     { label: 'Packs',   route: '/packs',    imagen: '/icons/arcticons_pokemon-tcgp.svg' },
     { label: 'Profile', route: `/player`, imagen: '/icons/arcticons_pokemon-sleep.svg' },
+    { label: 'Missions', route: '/missions', imagen: '/icons/arcticons_pokemon-masters-ex-alt-2.svg' },
     // { label: 'Trade', route: '/trade', imagen: '/trade.png' },
   ];
 
