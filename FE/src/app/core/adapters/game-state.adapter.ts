@@ -79,6 +79,7 @@ function adaptPokemon(raw: any): PokemonInPlay {
     isMega:            raw.mega ?? raw.isMega ?? false,
     stage:             raw.stage ?? 'BASIC',
     attacks:           (raw.attacks ?? []).map(adaptAttack),
+    retreatCost:       raw.retreatCost ?? 0,
   };
 }
 

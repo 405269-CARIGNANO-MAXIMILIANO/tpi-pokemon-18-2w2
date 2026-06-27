@@ -1,0 +1,22 @@
+:host {
+  scrollbar-width: thin;
+  scrollbar-color: #232323 #b2ffe3;
+}
+
+:host::-webkit-scrollbar {
+  width: 8px;
+}
+
+:host::-webkit-scrollbar-track {
+  background: #b2ffe3;
+  border-left: 2px solid #232323;
+}
+
+:host::-webkit-scrollbar-thumb {
+  background: #232323;
+  border: 2px solid #232323;
+}
+
+:host::-webkit-scrollbar-thumb:hover {
+  background: #52AFF2;
+}

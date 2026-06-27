@@ -61,8 +61,11 @@ public class EngineCardFactory {
         boolean ex = hasSubtype(dto.subtypes(), "EX")
                 || (dto.name() != null && dto.name().toUpperCase().contains("-EX"));
         PokemonStage stage = parseStage(dto.subtypes(), mega);
-        return new PokemonCard(dto.id(), dto.name(), type, List.<Ability>of(), false,
+        PokemonCard pokemon = new PokemonCard(dto.id(), dto.name(), type, List.<Ability>of(), false,
                 hp, attacks, weakness, resistance, stage, ex, mega);
+        // retreatCost is a list of energy symbols in the pokemontcg.io DTO; its size is the cost.
+        pokemon.setRetreatCost(dto.retreatCost() == null ? 0 : dto.retreatCost().size());
+        return pokemon;
     }
 
     private Attack toAttack(PokemonTcgCardDto.AttackData a) {

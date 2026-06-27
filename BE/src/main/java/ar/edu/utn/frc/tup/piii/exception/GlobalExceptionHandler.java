@@ -101,24 +101,14 @@ public class GlobalExceptionHandler {
     }
 
     /**
-     * Handles InsufficientCreditsException as a 422 Unprocessable Entity response.
+     * Handles NotYourTurnException as a 409 Conflict response.
      *
      * @param ex the exception
-     * @return a 422 error response
+     * @return a 409 error response
      */
-    @ExceptionHandler(InsufficientCreditsException.class)
-    public ResponseEntity<ErrorApi> handleInsufficientCredits(InsufficientCreditsException ex) {
-        return buildResponse(HttpStatus.UNPROCESSABLE_ENTITY, ex.getMessage());
-    }
-
-    @ExceptionHandler(FreePackNotAvailableException.class)
-    public ResponseEntity<ErrorApi> handleFreePackNotAvailable(FreePackNotAvailableException ex) {
-        return buildResponse(HttpStatus.UNPROCESSABLE_ENTITY, ex.getMessage());
-    }
-
-    @ExceptionHandler(PackNotFoundException.class)
-    public ResponseEntity<ErrorApi> handlePackNotFound(PackNotFoundException ex) {
-        return buildResponse(HttpStatus.NOT_FOUND, ex.getMessage());
+    @ExceptionHandler(NotYourTurnException.class)
+    public ResponseEntity<ErrorApi> handleNotYourTurn(NotYourTurnException ex) {
+        return buildResponse(HttpStatus.CONFLICT, ex.getMessage());
     }
 
     /**

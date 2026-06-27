@@ -1,13 +1,24 @@
 package ar.edu.utn.frc.tup.piii.engine.state.turn;
 
 import ar.edu.utn.frc.tup.piii.engine.RuleValidator;
+import ar.edu.utn.frc.tup.piii.engine.model.PlayerGameState;
 import ar.edu.utn.frc.tup.piii.engine.model.ValidationResult;
+import ar.edu.utn.frc.tup.piii.engine.model.card.Card;
+import ar.edu.utn.frc.tup.piii.engine.model.card.EnergyCard;
+import ar.edu.utn.frc.tup.piii.engine.model.card.PokemonCard;
+import ar.edu.utn.frc.tup.piii.engine.model.card.PokemonStage;
+import ar.edu.utn.frc.tup.piii.engine.model.card.TrainerCard;
+import ar.edu.utn.frc.tup.piii.engine.state.ActiveState;
 import ar.edu.utn.frc.tup.piii.engine.state.GameState;
 import ar.edu.utn.frc.tup.piii.enums.ActionTypeEnum;
+import ar.edu.utn.frc.tup.piii.enums.EventTypeEnum;
+import ar.edu.utn.frc.tup.piii.enums.SuperTypeEnum;
 import ar.edu.utn.frc.tup.piii.enums.TurnPhaseTypeEnum;
+import ar.edu.utn.frc.tup.piii.services.EventStoreService;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
+import java.util.UUID;
 import java.util.Set;
 
 /**
@@ -21,19 +32,27 @@ import java.util.Set;
  * Items and Abilities have no per-turn limit.
  * Flags are reset via resetTurnFlags() on each onEnter call.
  * END_TURN transitions to ATTACK phase where the player may attack or skip.
+ *
+ * <p>Each handler mutates the acting player's {@link PlayerGameState} (resolved from
+ * {@link ActiveState#getCurrentTurnPlayerId()}) using the card/target ids carried by the
+ * {@link PlayerAction}, and appends an audit event. Trainer card <em>effects</em> are not yet
+ * resolved (the effect strategies are pending, PTCG-57); playing a Trainer currently just moves
+ * it from hand to the discard pile and enforces the per-turn limits.
  */
 public class MainPhase extends BaseTurnPhase {
 
     private static final Logger log = LoggerFactory.getLogger(MainPhase.class);
 
     private final RuleValidator ruleValidator;
+    private final EventStoreService eventStore;
 
     private boolean energyAttachedThisTurn;
     private boolean retreatedThisTurn;
     private boolean supporterPlayedThisTurn;
 
-    public MainPhase(RuleValidator ruleValidator) {
+    public MainPhase(RuleValidator ruleValidator, EventStoreService eventStore) {
         this.ruleValidator = ruleValidator;
+        this.eventStore = eventStore;
     }
 
     @Override
@@ -58,15 +77,15 @@ public class MainPhase extends BaseTurnPhase {
 
         ActionTypeEnum type = action.getActionType();
 
-        if (type == ActionTypeEnum.PLAY_BASIC_POKEMON)    return handlePlayBasicPokemon(state);
-        if (type == ActionTypeEnum.EVOLVE_POKEMON)        return handleEvolvePokemon(state);
-        if (type == ActionTypeEnum.ATTACH_ENERGY)         return handleAttachEnergy(state);
-        if (type == ActionTypeEnum.PLAY_ITEM_TRAINER)     return handlePlayItemTrainer(state);
-        if (type == ActionTypeEnum.PLAY_SUPPORTER_TRAINER) return handlePlaySupporterTrainer(state);
-        if (type == ActionTypeEnum.PLAY_STADIUM_TRAINER)  return handlePlayStadiumTrainer(state);
-        if (type == ActionTypeEnum.PLAY_TOOL_TRAINER)     return handlePlayToolTrainer(state);
-        if (type == ActionTypeEnum.USE_ABILITY)           return handleUseAbility(state);
-        if (type == ActionTypeEnum.RETREAT_POKEMON)       return handleRetreatPokemon(state);
+        if (type == ActionTypeEnum.PLAY_BASIC_POKEMON)     return handlePlayBasicPokemon(state, action);
+        if (type == ActionTypeEnum.EVOLVE_POKEMON)         return handleEvolvePokemon(state, action);
+        if (type == ActionTypeEnum.ATTACH_ENERGY)          return handleAttachEnergy(state, action);
+        if (type == ActionTypeEnum.PLAY_ITEM_TRAINER)      return handlePlayTrainer(state, action, false);
+        if (type == ActionTypeEnum.PLAY_SUPPORTER_TRAINER) return handlePlaySupporterTrainer(state, action);
+        if (type == ActionTypeEnum.PLAY_STADIUM_TRAINER)   return handlePlayTrainer(state, action, false);
+        if (type == ActionTypeEnum.PLAY_TOOL_TRAINER)      return handlePlayTrainer(state, action, false);
+        if (type == ActionTypeEnum.USE_ABILITY)            return handleUseAbility(state);
+        if (type == ActionTypeEnum.RETREAT_POKEMON)        return handleRetreatPokemon(state, action);
         if (type == ActionTypeEnum.END_TURN) {
             log.info("Jugador termina Main phase — transicionando a ATTACK");
             return PhaseResult.successWithTransition(TurnPhaseTypeEnum.ATTACK);
@@ -96,93 +115,204 @@ public class MainPhase extends BaseTurnPhase {
         return TurnPhaseTypeEnum.MAIN;
     }
 
-    private PhaseResult handlePlayBasicPokemon(GameState state) {
-        // TODO: retrieve chosen Basic Pokemon from PlayerAction.cardId once payload is available
-        // TODO: validate card is SuperType=POKEMON / subtype=BASIC
-        // TODO: call GameState.addToBench(playerId, pokemon) and pokemon.setEntryTurn(currentTurn)
-        log.info("Pokémon Básico colocado en Banca");
+    // ─── Action handlers ──────────────────────────────────────────────────────
+
+    private PhaseResult handlePlayBasicPokemon(GameState state, PlayerAction action) {
+        ActiveState active = requireActiveState(state);
+        UUID playerId = active.getCurrentTurnPlayerId();
+        PlayerGameState ps = active.getPlayerState(playerId);
+
+        Card card = ps.findInHandById(action.getCardId()).orElse(null);
+        if (card == null) {
+            return PhaseResult.failure("Carta no encontrada en la mano: " + action.getCardId());
+        }
+        if (!(card instanceof PokemonCard pokemon) || pokemon.getSubtype() != PokemonStage.BASIC) {
+            return PhaseResult.failure("Solo se pueden colocar Pokémon Básicos en la Banca");
+        }
+
+        if (!ps.addToBench(pokemon)) {
+            return PhaseResult.failure("La Banca está llena (máximo 5 Pokémon)");
+        }
+        pokemon.setEntryTurn(active.getTurnNumber());
+
+        eventStore.appendEvent(active.getGameId(), EventTypeEnum.POKEMON_PLAYED,
+                new CardActionPayload(playerId, pokemon.getId(), pokemon.getName(), null));
+        log.info("Jugador {} — {} colocado en la Banca", playerId, pokemon.getName());
         return PhaseResult.success();
     }
 
-    private PhaseResult handleEvolvePokemon(GameState state) {
-        // TODO: retrieve target PokemonCard from PlayerAction.cardId once available
-        // TODO: call ruleValidator.validateEvolve(target, currentTurn) once GameState exposes currentTurn
-        // ValidationResult result = ruleValidator.validateEvolve(target, currentTurn);
-        // if (result.isInvalid()) return PhaseResult.failure(result.getErrorMessage());
-        // TODO: replace target card on bench/active with evolution card
-        log.info("Pokémon evolucionado");
-        return PhaseResult.success();
-    }
+    private PhaseResult handleEvolvePokemon(GameState state, PlayerAction action) {
+        ActiveState active = requireActiveState(state);
+        UUID playerId = active.getCurrentTurnPlayerId();
+        PlayerGameState ps = active.getPlayerState(playerId);
 
-    private PhaseResult handleAttachEnergy(GameState state) {
-        ValidationResult result = ruleValidator.validateAttachEnergy(energyAttachedThisTurn);
+        Card card = ps.findInHandById(action.getCardId()).orElse(null);
+        if (!(card instanceof PokemonCard evolution) || evolution.getSubtype() == PokemonStage.BASIC) {
+            return PhaseResult.failure("La carta a evolucionar debe ser un Pokémon de Fase 1 o 2");
+        }
+        PokemonCard target = ps.findInPlayById(action.getTargetId()).orElse(null);
+        if (target == null) {
+            return PhaseResult.failure("Pokémon a evolucionar no encontrado en juego: " + action.getTargetId());
+        }
+        if (!isNextStage(target.getSubtype(), evolution.getSubtype())) {
+            return PhaseResult.failure(
+                    evolution.getName() + " no evoluciona directamente desde " + target.getName());
+        }
+
+        ValidationResult result = ruleValidator.validateEvolve(target, active.getTurnNumber());
         if (result.isInvalid()) {
-            log.warn("Attach energy rechazado: {}", result.getErrorMessage());
             return PhaseResult.failure(result.getErrorMessage());
         }
-        // TODO: retrieve energy card and target Pokemon from PlayerAction once payload is available
-        // TODO: call target.attachEnergy(energyCard) via GameState
+
+        if (!ps.evolve(target, evolution)) {
+            return PhaseResult.failure("No se pudo evolucionar " + target.getName());
+        }
+        evolution.setEntryTurn(active.getTurnNumber());
+
+        eventStore.appendEvent(active.getGameId(), EventTypeEnum.POKEMON_EVOLVED,
+                new CardActionPayload(playerId, evolution.getId(), evolution.getName(), target.getName()));
+        log.info("Jugador {} — {} evolucionó a {}", playerId, target.getName(), evolution.getName());
+        return PhaseResult.success();
+    }
+
+    private PhaseResult handleAttachEnergy(GameState state, PlayerAction action) {
+        ActiveState active = requireActiveState(state);
+        UUID playerId = active.getCurrentTurnPlayerId();
+        PlayerGameState ps = active.getPlayerState(playerId);
+
+        ValidationResult limit = ruleValidator.validateAttachEnergy(energyAttachedThisTurn);
+        if (limit.isInvalid()) {
+            return PhaseResult.failure(limit.getErrorMessage());
+        }
+
+        Card card = ps.findInHandById(action.getCardId()).orElse(null);
+        if (!(card instanceof EnergyCard energy)) {
+            return PhaseResult.failure("La carta seleccionada no es una Energía: " + action.getCardId());
+        }
+
+        PokemonCard target = resolveTargetOrActive(ps, action.getTargetId());
+        if (target == null) {
+            return PhaseResult.failure("No hay Pokémon al que unir la Energía");
+        }
+
+        target.attachEnergy(energy);
+        ps.removeFromHand(energy);
         energyAttachedThisTurn = true;
-        log.info("Energía unida — energyAttachedThisTurn = true");
+
+        eventStore.appendEvent(active.getGameId(), EventTypeEnum.ENERGY_ATTACHED,
+                new CardActionPayload(playerId, energy.getId(), energy.getName(), target.getName()));
+        log.info("Jugador {} — {} unida a {}", playerId, energy.getName(), target.getName());
         return PhaseResult.success();
     }
 
-    private PhaseResult handlePlayItemTrainer(GameState state) {
-        // Items have no per-turn limit.
-        // TODO: retrieve TrainerCard from PlayerAction.cardId and dispatch to ItemEffectStrategy.execute()
-        // once the strategy interface defines its execute(context) method (PTCG-57)
-        log.info("Item Trainer jugado");
-        return PhaseResult.success();
-    }
-
-    private PhaseResult handlePlaySupporterTrainer(GameState state) {
-        ValidationResult result = ruleValidator.validateSupporter(supporterPlayedThisTurn);
-        if (result.isInvalid()) {
-            log.warn("Supporter rechazado: {}", result.getErrorMessage());
-            return PhaseResult.failure(result.getErrorMessage());
+    private PhaseResult handlePlaySupporterTrainer(GameState state, PlayerAction action) {
+        ValidationResult limit = ruleValidator.validateSupporter(supporterPlayedThisTurn);
+        if (limit.isInvalid()) {
+            return PhaseResult.failure(limit.getErrorMessage());
         }
-        // TODO: dispatch to SupporterEffectStrategy.execute() once method is defined (PTCG-57)
-        supporterPlayedThisTurn = true;
-        log.info("Partidario jugado — supporterPlayedThisTurn = true");
-        return PhaseResult.success();
+        PhaseResult result = handlePlayTrainer(state, action, true);
+        if (result.isSuccess()) {
+            supporterPlayedThisTurn = true;
+        }
+        return result;
     }
 
-    private PhaseResult handlePlayStadiumTrainer(GameState state) {
-        // Only 1 Stadium active at a time; the new one replaces the existing.
-        // No per-turn limit — a player may play a Stadium to replace the current one.
-        // TODO: dispatch to StadiumEffectStrategy.execute() and replace existing stadium (PTCG-57)
-        log.info("Estadio jugado");
-        return PhaseResult.success();
-    }
+    /**
+     * Plays a Trainer card: moves it from hand to the discard pile.
+     * The card's <em>effect</em> is not resolved yet (PTCG-57 effect strategies pending).
+     */
+    private PhaseResult handlePlayTrainer(GameState state, PlayerAction action, boolean supporter) {
+        ActiveState active = requireActiveState(state);
+        UUID playerId = active.getCurrentTurnPlayerId();
+        PlayerGameState ps = active.getPlayerState(playerId);
 
-    private PhaseResult handlePlayToolTrainer(GameState state) {
-        // Max 1 Tool per Pokemon. Tool stays attached until the Pokemon is discarded.
-        // TODO: validate target Pokemon has no Tool already attached via GameState
-        // TODO: dispatch to ToolEffectStrategy.onAttach() once method is defined (PTCG-57)
-        log.info("Herramienta jugada");
+        Card card = ps.findInHandById(action.getCardId()).orElse(null);
+        if (!(card instanceof TrainerCard) && (card == null || card.getSuperType() != SuperTypeEnum.TRAINER)) {
+            return PhaseResult.failure("La carta seleccionada no es un Entrenador: " + action.getCardId());
+        }
+
+        ps.removeFromHand(card);
+        ps.addToDiscard(card);
+
+        eventStore.appendEvent(active.getGameId(), EventTypeEnum.TRAINER_PLAYED,
+                new CardActionPayload(playerId, card.getId(), card.getName(), null));
+        log.info("Jugador {} — Entrenador {} jugado (efecto aún no resuelto)", playerId, card.getName());
         return PhaseResult.success();
     }
 
     private PhaseResult handleUseAbility(GameState state) {
-        // Abilities have no per-turn limit (unless the ability itself says otherwise).
-        // TODO: retrieve ability from PlayerAction.abilityId and validate ownership
-        // TODO: execute ability effect
-        log.info("Habilidad de Pokémon usada");
+        // Abilities have no per-turn limit. Ability effects are not modelled yet — no-op.
+        log.info("Habilidad de Pokémon usada (efecto aún no resuelto)");
         return PhaseResult.success();
     }
 
-    private PhaseResult handleRetreatPokemon(GameState state) {
-        ValidationResult limitResult = ruleValidator.validateRetreatAction(retreatedThisTurn);
-        if (limitResult.isInvalid()) {
-            log.warn("Retiro rechazado (límite de turno): {}", limitResult.getErrorMessage());
-            return PhaseResult.failure(limitResult.getErrorMessage());
+    private PhaseResult handleRetreatPokemon(GameState state, PlayerAction action) {
+        ActiveState active = requireActiveState(state);
+        UUID playerId = active.getCurrentTurnPlayerId();
+        PlayerGameState ps = active.getPlayerState(playerId);
+
+        ValidationResult limit = ruleValidator.validateRetreatAction(retreatedThisTurn);
+        if (limit.isInvalid()) {
+            return PhaseResult.failure(limit.getErrorMessage());
         }
-        // TODO: retrieve active Pokemon from GameState.getActivePokemon(playerId) once available
-        // ValidationResult statusResult = ruleValidator.validateRetreat(activePokemon);
-        // if (statusResult.isInvalid()) return PhaseResult.failure(statusResult.getErrorMessage());
-        // TODO: pay retreat cost (discard energy) and switch active with bench Pokemon
+
+        PokemonCard activePokemon = ps.getActivePokemon();
+        if (activePokemon == null) {
+            return PhaseResult.failure("No hay Pokémon Activo para retirar");
+        }
+        ValidationResult status = ruleValidator.validateRetreat(activePokemon);
+        if (status.isInvalid()) {
+            return PhaseResult.failure(status.getErrorMessage());
+        }
+
+        PokemonCard replacement = action.hasTargetId()
+                ? ps.findInPlayById(action.getTargetId()).filter(p -> ps.getBench().contains(p)).orElse(null)
+                : (ps.getBench().isEmpty() ? null : ps.getBench().get(0));
+        if (replacement == null) {
+            return PhaseResult.failure("Elegí un Pokémon de la Banca para reemplazar al Activo");
+        }
+
+        // Retreat cost: discard 1 energy from the Active per retreat-cost point.
+        int retreatCost = activePokemon.getRetreatCost();
+        if (activePokemon.getAttachedEnergies().size() < retreatCost) {
+            return PhaseResult.failure("Energía insuficiente para retirar " + activePokemon.getName()
+                    + " (costo de retiro: " + retreatCost + ")");
+        }
+
+        if (!ps.retreatActive(replacement, retreatCost)) {
+            return PhaseResult.failure("No se pudo retirar el Pokémon Activo");
+        }
         retreatedThisTurn = true;
-        log.info("Pokémon Activo retirado — retreatedThisTurn = true");
+
+        eventStore.appendEvent(active.getGameId(), EventTypeEnum.RETREAT_EXECUTED,
+                new CardActionPayload(playerId, replacement.getId(), replacement.getName(), activePokemon.getName()));
+        log.info("Jugador {} — {} se retiró, {} pasa a Activo",
+                playerId, activePokemon.getName(), replacement.getName());
         return PhaseResult.success();
     }
+
+    // ─── Helpers ──────────────────────────────────────────────────────────────
+
+    private PokemonCard resolveTargetOrActive(PlayerGameState ps, String targetId) {
+        if (targetId != null && !targetId.isBlank()) {
+            PokemonCard target = ps.findInPlayById(targetId).orElse(null);
+            if (target != null) return target;
+        }
+        return ps.getActivePokemon();
+    }
+
+    private boolean isNextStage(PokemonStage current, PokemonStage evolution) {
+        return (current == PokemonStage.BASIC && evolution == PokemonStage.STAGE_1)
+                || (current == PokemonStage.STAGE_1 && evolution == PokemonStage.STAGE_2);
+    }
+
+    private ActiveState requireActiveState(GameState state) {
+        if (!(state instanceof ActiveState active)) {
+            throw new IllegalStateException(
+                    "MainPhase requiere ActiveState, recibió: " + state.getClass().getSimpleName());
+        }
+        return active;
+    }
+
+    private record CardActionPayload(UUID playerId, String cardId, String cardName, String targetName) {}
 }

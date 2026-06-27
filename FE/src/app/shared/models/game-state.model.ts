@@ -36,6 +36,8 @@ export interface PokemonInPlay {
   isMega: boolean;
   stage: string;
   attacks: AttackInfo[];
+  /** Number of energy cards that must be discarded to retreat this Pokémon. */
+  retreatCost: number;
 }
 
 /** The viewing player's own state (full hand visible). */

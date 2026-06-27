@@ -9,12 +9,12 @@ import { Footer } from '../shared/components/footer/footer';
   standalone: true,
   imports: [RouterOutlet, SideBarComponent, Footer],
   template: `
-    <div class="flex flex-col h-full bg-gradient-to-b from-[#F5EBA8] to-[#60DCFC]">
-      <div class="flex-1 flex flex-col md:flex-row p-6">
+    <div class="h-screen flex flex-col bg-gradient-to-b from-[#F5EBA8] to-[#60DCFC] overflow-hidden">
+      <div class="flex-1 flex flex-row gap-6 p-6 min-h-0">
         <aside class="flex-none flex flex-col">
-          <app-side-bar class="flex-1" (logout)="onLogout()" />
+          <app-side-bar (logout)="onLogout()" />
         </aside>
-        <main class="flex-1 overflow-auto">
+        <main class="flex-1 overflow-hidden min-w-0 flex flex-col">
           <router-outlet />
         </main>
       </div>

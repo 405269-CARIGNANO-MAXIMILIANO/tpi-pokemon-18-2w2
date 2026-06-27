@@ -7,8 +7,7 @@ import {
   inject
 } from '@angular/core';
 import { ActivatedRoute, Router } from '@angular/router';
-import { Subject, Subscription, forkJoin } from 'rxjs';
-import { debounceTime, map } from 'rxjs/operators';
+import { Subscription } from 'rxjs';
 import { DeckService } from '../../core/services/deck.service';
 import { PlayerService } from '../../core/services/player.service';
 import type { Card } from '../../shared/models/card.model';
@@ -16,7 +15,8 @@ import type { EnergyType } from '../../shared/models/energy-type.model';
 import {
   ButtonComponent,
   CardDisplayComponent,
-  ModalComponent
+  ModalComponent,
+  ScrollAreaComponent
 } from '../../shared/components';
 
 const ENERGY_TYPES: EnergyType[] = [
@@ -24,15 +24,23 @@ const ENERGY_TYPES: EnergyType[] = [
   'FIGHTING', 'DARKNESS', 'METAL', 'COLORLESS'
 ];
 
+const SUPERTYPES = ['Pokémon', 'Trainer', 'Energy'] as const;
+type Supertype = typeof SUPERTYPES[number];
+
+const ENERGY_TYPE_TO_API: Partial<Record<EnergyType, string>> = {
+  ELECTRIC: 'Lightning',
+};
+
 interface DeckSlot { card: Card; count: number; }
 interface TypeBar { type: string; count: number; pct: number; }
 
 @Component({
   selector: 'app-deck-editor-page',
   standalone: true,
-  imports: [ButtonComponent, CardDisplayComponent, ModalComponent],
+  imports: [ButtonComponent, CardDisplayComponent, ModalComponent, ScrollAreaComponent],
   templateUrl: './deck-editor.page.html',
   styleUrl: './deck-editor.page.css',
+  host: { class: 'flex flex-col h-full' },
   changeDetection: ChangeDetectionStrategy.OnPush
 })
 export class DeckEditorPage implements OnInit, OnDestroy {
@@ -43,46 +51,57 @@ export class DeckEditorPage implements OnInit, OnDestroy {
   private readonly cdr = inject(ChangeDetectorRef);
 
   readonly energyTypes = ENERGY_TYPES;
+  readonly supertypes = SUPERTYPES;
 
   deckId: string | null = null;
   deckName = '';
   deckCards = new Map<string, DeckSlot>();
   catalogCards: Card[] = [];
   selectedEnergyType: EnergyType | null = null;
+  selectedSupertype: Supertype | null = null;
   loadingCatalog = true;
   saving = false;
   nameTouched = false;
   validationErrors: string[] = [];
   showValidationModal = false;
+  catalogPage = 0;
+  readonly catalogPageSize = 18;
 
-  private allCollectionCards: Card[] = [];
-  private readonly search$ = new Subject<string>();
+  private collectionCards: Card[] = [];
+  private searchTerm = '';
   private readonly subs = new Subscription();
 
   ngOnInit(): void {
-    this.deckId = this.route.snapshot.params['id'] ?? null;
+  this.deckId = this.route.snapshot.params['id'] ?? null;
 
+  this.subs.add(
+    this.playerService.getMyCards().subscribe({
+      next: cards => {
+        this.collectionCards = cards
+          .filter(pc => pc.card !== null)
+          .map(pc => pc.card as Card);
+        this.applyFilters();
+        this.loadingCatalog = false;
+        if (this.deckId) this.loadExistingDeck();
+        this.cdr.markForCheck();
+      },
+      error: () => {
+        this.loadingCatalog = false;
+        this.cdr.markForCheck();
+      }
+    })
+  );
+}
+
+  ngOnDestroy(): void { this.subs.unsubscribe(); }
+
+  private loadExistingDeck(): void {
     this.subs.add(
-      this.search$.pipe(debounceTime(300)).subscribe(term => {
-        this.applyFilter(term);
-      })
-    );
-
-    if (this.deckId) {
-      forkJoin({
-        collection: this.playerService.getMyCards(),
-        deck: this.deckService.getDeck(this.deckId)
-      }).subscribe({
-        next: ({ collection, deck }) => {
-          this.allCollectionCards = collection
-            .filter(pc => pc.card !== null)
-            .map(pc => pc.card as Card);
-          this.catalogCards = [...this.allCollectionCards];
-          this.loadingCatalog = false;
-
+      this.deckService.getDeck(this.deckId!).subscribe({
+        next: deck => {
           this.deckName = deck.name;
-          const cardMap = new Map<string, Card>(this.allCollectionCards.map(c => [c.id, c]));
-          const ids: string[] = deck.cardIds ?? [];
+          const cardMap = new Map(this.collectionCards.map(c => [c.id, c]));
+          const ids: string[] = (deck as any).cardIds ?? [];
           const counts = new Map<string, number>();
           for (const id of ids) counts.set(id, (counts.get(id) ?? 0) + 1);
           counts.forEach((count, id) => {
@@ -91,39 +110,61 @@ export class DeckEditorPage implements OnInit, OnDestroy {
           });
           this.cdr.markForCheck();
         }
-      });
-    } else {
-      this.playerService.getMyCards().pipe(
-        map(cards => cards.filter(pc => pc.card !== null).map(pc => pc.card as Card))
-      ).subscribe({
-        next: cards => {
-          this.allCollectionCards = cards;
-          this.catalogCards = [...cards];
-          this.loadingCatalog = false;
-          this.cdr.markForCheck();
-        }
-      });
-    }
-
+      })
+    );
   }
 
-  ngOnDestroy(): void { this.subs.unsubscribe(); }
+  private applyFilters(): void {
+    let filtered = this.collectionCards;
+    if (this.searchTerm) {
+      const term = this.searchTerm.toLowerCase();
+      filtered = filtered.filter(c => c.name.toLowerCase().includes(term));
+    }
+    if (this.selectedSupertype) {
+      filtered = filtered.filter(c => c.supertype === this.selectedSupertype);
+    }
+    if (this.selectedEnergyType) {
+      const apiType = (ENERGY_TYPE_TO_API[this.selectedEnergyType] ?? this.selectedEnergyType).toLowerCase();
+      filtered = filtered.filter(c => c.types?.some(t => t.toLowerCase() === apiType));
+    }
+    this.catalogCards = filtered;
+    this.catalogPage = 0;
+  }
 
-  onSearch(term: string): void { this.search$.next(term); }
+  get paginatedCatalog(): Card[] {
+    const start = this.catalogPage * this.catalogPageSize;
+    return this.catalogCards.slice(start, start + this.catalogPageSize);
+  }
+
+  get catalogTotalPages(): number {
+    return Math.ceil(this.catalogCards.length / this.catalogPageSize);
+  }
+
+  get catalogPages(): number[] {
+    return Array.from({ length: this.catalogTotalPages }, (_, i) => i);
+  }
+
+  goToCatalogPage(page: number): void {
+    this.catalogPage = page;
+    this.cdr.markForCheck();
+  }
+
+  onSearch(term: string): void {
+    this.searchTerm = term;
+    this.applyFilters();
+    this.cdr.markForCheck();
+  }
+
+  selectSupertype(type: Supertype): void {
+    this.selectedSupertype = this.selectedSupertype === type ? null : type;
+    if (this.selectedSupertype !== 'Pokémon') this.selectedEnergyType = null;
+    this.applyFilters();
+    this.cdr.markForCheck();
+  }
 
   selectEnergyType(type: EnergyType): void {
     this.selectedEnergyType = this.selectedEnergyType === type ? null : type;
-    this.search$.next('');
-  }
-
-  private applyFilter(term: string): void {
-    const lowerTerm = term.toLowerCase();
-    this.catalogCards = this.allCollectionCards.filter(card => {
-      const matchesName = !term || card.name?.toLowerCase().includes(lowerTerm);
-      const matchesType = !this.selectedEnergyType ||
-        card.types?.some(t => t.toUpperCase() === this.selectedEnergyType);
-      return matchesName && matchesType;
-    });
+    this.applyFilters();
     this.cdr.markForCheck();
   }
 

@@ -12,6 +12,7 @@ interface NavItem {
   standalone: true,
   imports: [RouterLink, RouterLinkActive],
   templateUrl: './side-bar.component.html',
+  host: { class: 'flex flex-col h-full' },
   changeDetection: ChangeDetectionStrategy.OnPush
 })
 export class SideBarComponent {
@@ -24,8 +25,8 @@ export class SideBarComponent {
     { label: 'Home', route: '/lobby', imagen: '/icons/Group.svg' },
     { label: 'Cards', route: '/pokedex', imagen: '/icons/arcticons_pokemon-tcgp.svg' },
     { label: 'Decks', route: '/decks', imagen: '/icons/Vector.svg' },
-    { label: 'Trades', route: '/trades', imagen: '/icons/Trade.svg' },
-    { label: 'Battle', route: '/game', imagen: '/icons/arcticons_pokemon-masters-ex-alt-2.svg' },
+    { label: 'Trades', route: '/trades', imagen: '/Trade.png' },
+    { label: 'Battle', route: '/battle-mode', imagen: '/icons/arcticons_pokemon-masters-ex-alt-2.svg' },
     { label: 'Profile', route: `/player`, imagen: '/icons/arcticons_pokemon-sleep.svg' },
     { label: 'Packs',   route: '/packs',    imagen: '/icons/arcticons_pokemon-tcgp.svg' },
     // { label: 'Trade', route: '/trade', imagen: '/trade.png' },

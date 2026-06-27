@@ -7,6 +7,7 @@ export { SkeletonComponent } from './skeleton/skeleton.component';
 export type { SkeletonVariant } from './skeleton/skeleton.component';
 export { CardDisplayComponent } from './card-display/card-display.component';
 export { ModalComponent } from './modal/modal.component';
+export { ScrollAreaComponent } from './scroll-area/scroll-area.component';
 export { SideBarComponent } from './side-bar/side-bar.component';
 export { CardComboComponent } from './card-combo/card-combo.component';
 export type { CardOption } from './card-combo/card-combo.component';

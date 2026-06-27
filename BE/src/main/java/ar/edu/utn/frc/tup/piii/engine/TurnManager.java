@@ -215,7 +215,7 @@ public class TurnManager {
         Map<TurnPhaseTypeEnum, TurnPhase> map = new EnumMap<>(TurnPhaseTypeEnum.class);
         map.put(TurnPhaseTypeEnum.SETUP, new SetupPhase(mulliganChecker, coinTossService, fieldSetupService));
         map.put(TurnPhaseTypeEnum.DRAW, new DrawPhase(mulliganChecker));
-        map.put(TurnPhaseTypeEnum.MAIN, new MainPhase(ruleValidator));
+        map.put(TurnPhaseTypeEnum.MAIN, new MainPhase(ruleValidator, eventStore));
         map.put(TurnPhaseTypeEnum.ATTACK, new AttackPhase(
                 attackPipeline, knockoutProcessor, victoryConditionChecker,
                 ruleValidator, eventStore, eventPublisher));

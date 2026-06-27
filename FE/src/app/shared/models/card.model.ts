@@ -9,6 +9,7 @@ export interface Card {
   imageUrl: string | null;
   largeImageUrl: string | null;
   evolvesFrom: string | null;
+  quantity?: number;
 }
 
 export const MOCK_CARDS: Card[] = [
