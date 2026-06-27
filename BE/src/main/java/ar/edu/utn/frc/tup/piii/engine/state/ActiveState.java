@@ -43,6 +43,27 @@ public class ActiveState implements GameState {
 
     public void setTurnNumber(int turnNumber) { this.turnNumber = turnNumber; }
 
+    // ─── Per-turn action flags ────────────────────────────────────────────────
+    // Kept on the state (not on MainPhase) so they are captured by state snapshots (RF-05).
+
+    private boolean energyAttachedThisTurn;
+    private boolean retreatedThisTurn;
+    private boolean supporterPlayedThisTurn;
+
+    public boolean isEnergyAttachedThisTurn() { return energyAttachedThisTurn; }
+    public void setEnergyAttachedThisTurn(boolean v) { this.energyAttachedThisTurn = v; }
+    public boolean isRetreatedThisTurn() { return retreatedThisTurn; }
+    public void setRetreatedThisTurn(boolean v) { this.retreatedThisTurn = v; }
+    public boolean isSupporterPlayedThisTurn() { return supporterPlayedThisTurn; }
+    public void setSupporterPlayedThisTurn(boolean v) { this.supporterPlayedThisTurn = v; }
+
+    /** Clears the per-turn action flags at the start of each Main phase. */
+    public void resetTurnFlags() {
+        energyAttachedThisTurn = false;
+        retreatedThisTurn = false;
+        supporterPlayedThisTurn = false;
+    }
+
     @Override
     public UUID getGameId() { return gameId; }
 

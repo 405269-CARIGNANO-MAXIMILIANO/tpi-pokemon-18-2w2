@@ -3,10 +3,10 @@
     class="fixed inset-0 z-40 bg-black/60 flex items-center justify-center p-4"
     (click)="onClose()">
     <div
-      class="relative z-50 w-full max-w-lg border-2 border-[#232323] shadow-[5px_3px_0px_#000000a3] bg-white"
+      class="relative z-50 w-full max-w-lg border-2 border-[#232323] shadow-[5px_3px_0px_#000000a3] bg-white flex flex-col max-h-[90vh]"
       (click)="$event.stopPropagation()">
 
-      <div class="bg-[#b2ffe3] border-b-4 border-[#232323] px-4 py-3 flex items-center justify-between">
+      <div class="bg-[#b2ffe3] border-b-4 border-[#232323] px-4 py-3 flex items-center justify-between flex-shrink-0">
         <span class="font-press-start text-[10px] text-[#232323]">{{ title }}</span>
         <button
           class="font-press-start text-[#232323] hover:text-red-600 text-lg leading-none cursor-pointer bg-transparent border-none"
@@ -15,7 +15,7 @@
         </button>
       </div>
 
-      <div class="p-4">
+      <div class="p-4 overflow-y-auto">
         <ng-content />
       </div>
     </div>

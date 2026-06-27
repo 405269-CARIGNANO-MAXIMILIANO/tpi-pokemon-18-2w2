@@ -10,12 +10,14 @@ export const API_ROUTES = {
   players: {
     me:         `${BASE}/api/players/me`,
     myCards:    `${BASE}/api/players/me/cards`,
+    byId:       (id: string) => `${BASE}/api/players/${id}`,
     collection: (id: string) => `${BASE}/api/v1/players/${id}/cards`,
     stats:      (id: string) => `${BASE}/api/v1/players/${id}/stats`,
     history:    (id: string) => `${BASE}/api/v1/players/${id}/history`,
     decks:      (id: string) => `${BASE}/api/v1/players/${id}/decks`,
   },
   cards:       `${BASE}/api/cards`,
+  card:        (id: string) => `${BASE}/api/cards/${id}`,
   decks:       `${BASE}/api/decks`,
   packs: {
     pending:          `${BASE}/api/packs/pending`,
@@ -34,6 +36,11 @@ export const API_ROUTES = {
     create:  `${BASE}/api/trades`,
     accept:  (id: string) => `${BASE}/api/trades/${id}/accept`,
     cancel:  (id: string) => `${BASE}/api/trades/${id}`,
+  },
+  missions: {
+    me:         `${BASE}/api/missions/me`,
+    claim:      (id: string) => `${BASE}/api/missions/${id}/claim`,
+    claimBonus: (category: string) => `${BASE}/api/missions/bonus/${category}/claim`,
   },
   matchmaking: `${BASE}/api/matchmaking`,
   games:       `${BASE}/api/games`,

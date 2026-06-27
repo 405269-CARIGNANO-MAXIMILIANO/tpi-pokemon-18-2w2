@@ -17,7 +17,7 @@
 <!-- Filtros fijos -->
 <div class="flex-shrink-0 px-6 pb-3 flex items-center gap-2 flex-wrap">
   <button
-    class="px-3 py-1 font-press-start text-[8px] border-2 border-[#232323] cursor-pointer transition-colors rounded-xs"
+    class="inline-flex items-center px-3 py-1 font-press-start text-[8px] border-2 border-[#232323] cursor-pointer transition-colors rounded-xs"
     [style.background]="!selectedType ? '#232323' : '#ffffff'"
     [style.color]="!selectedType ? '#ffffff' : '#232323'"
     (click)="selectType(null)">
@@ -25,10 +25,13 @@
   </button>
   @for (type of availableTypes; track type) {
     <button
-      class="px-3 py-1 font-press-start text-[8px] border-2 border-[#232323] cursor-pointer transition-colors rounded-xs"
+      class="inline-flex items-center gap-1.5 px-3 py-1 font-press-start text-[8px] border-2 border-[#232323] cursor-pointer transition-colors rounded-xs"
       [style.background]="selectedType === type ? typeColor(type) : '#ffffff'"
       [style.color]="selectedType === type ? '#ffffff' : '#232323'"
       (click)="selectType(type)">
+      @if (typeIcon(type)) {
+        <img [src]="typeIcon(type)!" [alt]="type" class="w-4 h-4 flex-shrink-0" />
+      }
       {{ type }}
     </button>
   }

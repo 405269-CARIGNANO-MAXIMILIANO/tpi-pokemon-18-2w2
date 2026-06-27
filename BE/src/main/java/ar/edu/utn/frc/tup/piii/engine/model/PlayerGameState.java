@@ -63,6 +63,24 @@ public class PlayerGameState {
         hand.clear();
     }
 
+    /**
+     * Moves up to {@code count} Energy cards from the deck into the hand. Used to seed the
+     * human's opening hand so energy is available to attach interactively.
+     *
+     * @return the number of energy cards moved
+     */
+    public int moveEnergyToHand(int count) {
+        if (count <= 0) return 0;
+        List<Card> picked = new ArrayList<>();
+        for (Card c : deck) {
+            if (picked.size() >= count) break;
+            if (c instanceof EnergyCard) picked.add(c);
+        }
+        deck.removeAll(picked);
+        hand.addAll(picked);
+        return picked.size();
+    }
+
     public void setupPrizeCards(int count) {
         int actual = Math.min(count, deck.size());
         prizeCards.addAll(deck.subList(0, actual));
@@ -80,6 +98,11 @@ public class PlayerGameState {
 
     public void addToDiscard(Card card) {
         discardPile.add(Objects.requireNonNull(card));
+    }
+
+    /** Adds a card directly to the hand (used to seed starting energy). */
+    public void addToHand(Card card) {
+        hand.add(Objects.requireNonNull(card));
     }
 
     public void removeFromHand(Card card) {
@@ -114,6 +137,29 @@ public class PlayerGameState {
             activePokemon = bench.remove(0);
         }
         return activePokemon;
+    }
+
+    /**
+     * Discards the knocked-out Active Pokémon without promoting a replacement, leaving the
+     * Active slot empty so the owner can choose which Bench Pokémon to promote.
+     */
+    public void knockOutActive() {
+        if (activePokemon != null) {
+            discardPile.add(activePokemon);
+            activePokemon = null;
+        }
+    }
+
+    /**
+     * Promotes a Bench Pokémon to the empty Active slot.
+     *
+     * @return {@code false} if there is already an Active Pokémon or the card is not on the Bench
+     */
+    public boolean promoteFromBench(PokemonCard benchPokemon) {
+        if (activePokemon != null || benchPokemon == null) return false;
+        if (!bench.remove(benchPokemon)) return false;
+        activePokemon = benchPokemon;
+        return true;
     }
 
     /** Finds a card currently in this player's hand by its id. */

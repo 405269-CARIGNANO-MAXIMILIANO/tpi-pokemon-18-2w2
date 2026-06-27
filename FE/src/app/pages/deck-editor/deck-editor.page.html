@@ -51,12 +51,21 @@
         </div>
         @if (selectedSupertype === 'Pokémon' || selectedSupertype === null) {
           <div class="flex gap-1 flex-wrap">
+            <button
+              class="inline-flex items-center gap-1 px-2 py-1 border-2 rounded-xs transition-colors cursor-pointer border-[#232323]"
+              [style.background]="selectedEnergyType === null ? '#232323' : '#ffffff'"
+              [style.color]="selectedEnergyType === null ? '#ffffff' : '#232323'"
+              (click)="selectEnergyType(null)">
+              <span class="font-press-start text-[7px]">ALL</span>
+            </button>
             @for (type of energyTypes; track type) {
               <button
-                class="px-2 py-1 font-press-start text-[7px] border-2 rounded-xs transition-colors cursor-pointer text-[#232323] border-[#232323]"
+                class="inline-flex items-center gap-1 px-2 py-1 border-2 rounded-xs transition-colors cursor-pointer border-[#232323]"
                 [style.background]="selectedEnergyType === type ? typeColor(type) : '#ffffff'"
+                [style.color]="selectedEnergyType === type ? '#ffffff' : '#232323'"
                 (click)="selectEnergyType(type)">
-                {{ type }}
+                <img [src]="typeIcon(type)" [alt]="type" class="w-4 h-4 flex-shrink-0" />
+                <span class="font-press-start text-[7px]">{{ type }}</span>
               </button>
             }
           </div>

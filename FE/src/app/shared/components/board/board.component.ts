@@ -55,6 +55,7 @@ export class BoardComponent {
   readonly opponent$ = this.gs.getOpponent();
   readonly isMyTurn$ = this.gs.isMyTurn();
   readonly needsReplacement$ = this.gs.needsReplacement();
+  readonly needsActiveSetup$ = this.gs.needsActiveSetup();
   readonly events$ = this.gs.getEvents();
   readonly isGameOver$ = this.gs.isGameOver();
   readonly winner$ = this.gs.getWinner();
@@ -74,6 +75,8 @@ export class BoardComponent {
   energyToAttach: CardInfo | null = null;
   /** True while the player is choosing the Bench Pokémon to switch in via retreat. */
   retreatMode = false;
+  /** Hand card shown enlarged in the detail modal (null = closed). */
+  detailCard: CardInfo | null = null;
   /** Attacks of my active Pokémon, populated when the attack selector opens. */
   availableAttacks: AttackInfo[] = [];
 
@@ -104,6 +107,17 @@ export class BoardComponent {
   /** Builds a fixed-length array so the template can render N card backs. */
   range(n: number): number[] {
     return Array.from({ length: Math.max(0, n) }, (_, i) => i);
+  }
+
+  /** Basic Pokémon in hand — the valid choices for the initial Active during SETUP. */
+  get setupBasics(): CardInfo[] {
+    return this.myHand.filter(c =>
+      c.type?.toUpperCase() === 'POKEMON' && (c.subtype ?? '').toUpperCase() === 'BASIC');
+  }
+
+  /** Confirms the chosen Basic as the initial Active (starts the match). */
+  onChooseSetupActive(cardId: string): void {
+    this.actions.chooseReplacement(cardId);
   }
 
   /** Opens the attack selector for the active Pokémon (turn action "Attack"). */
@@ -180,14 +194,34 @@ export class BoardComponent {
     this.actions.chooseReplacement(pokemonId);
   }
 
-  /**
-   * A card was clicked in hand. Pokémon need an Active/Bench placement decision
-   * (handled by the card-target selector); energy enters "attach mode" so the player
-   * picks which Pokémon receives it; anything else is played straight away.
-   */
+  /** A card was clicked in hand: open the detail modal so the player can read it and choose to play it. */
   onCardPlayed(event: { cardId: string; targetId?: string }): void {
     const card = this.myHand.find(c => c.id === event.cardId);
     if (!card) return;
+    this.detailCard = card;
+  }
+
+  closeDetail(): void {
+    this.detailCard = null;
+  }
+
+  /** Label for the detail modal's primary action, based on the card type. */
+  get detailActionLabel(): string {
+    switch (this.detailCard?.type?.toUpperCase()) {
+      case 'ENERGY':  return '⚡ Attach';
+      case 'POKEMON': return '▶ Play';
+      default:        return '▶ Play';
+    }
+  }
+
+  /**
+   * Plays the card shown in the detail modal. Pokémon open the Active/Bench selector, energy
+   * enters "attach mode" (choose the target Pokémon), anything else is played straight away.
+   */
+  playDetailCard(): void {
+    const card = this.detailCard;
+    if (!card || !this.myTurn) return;
+    this.closeDetail();
 
     switch (card.type?.toUpperCase()) {
       case 'POKEMON':
@@ -195,13 +229,12 @@ export class BoardComponent {
         this.showCardTargetSelector = true;
         break;
       case 'ENERGY':
-        // Don't auto-attach: let the player choose the target Pokémon (Active or Bench).
         this.cancelRetreat();
         this.energyToAttach = card;
         this.attachMode = true;
         break;
       default:
-        this.actions.playCard(card.id, event.targetId);
+        this.actions.playCard(card.id);
     }
   }
 
@@ -222,6 +255,13 @@ export class BoardComponent {
   onEndTurn(): void {
     if (this.myTurn) {
       this.actions.endTurn();
+    }
+  }
+
+  /** Surrender: confirms, then hands the win to the opponent and ends the match. */
+  onAbandon(): void {
+    if (confirm('¿Seguro que querés abandonar la partida? El oponente ganará.')) {
+      this.actions.abandon();
     }
   }
 

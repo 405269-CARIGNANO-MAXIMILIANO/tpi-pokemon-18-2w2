@@ -128,6 +128,16 @@ export class GameStateService {
     );
   }
 
+  /** True during SETUP when the player still has to choose their initial Active Pokémon. */
+  needsActiveSetup(): Observable<boolean> {
+    return this.gameState$.pipe(
+      map(state =>
+        state?.gameStatus === 'SETUP'
+        && (state?.myPlayer?.activePokemon ?? null) === null
+      )
+    );
+  }
+
   needsReplacement(): Observable<boolean> {
     return this.gameState$.pipe(
       map(state =>
@@ -139,7 +149,7 @@ export class GameStateService {
 
   isGameOver(): Observable<boolean> {
     return this.gameState$.pipe(
-      map(state => state?.gameStatus === 'FINISHED')
+      map(state => state?.gameStatus === 'FINISHED' || state?.gameStatus === 'ABANDONED')
     );
   }
 

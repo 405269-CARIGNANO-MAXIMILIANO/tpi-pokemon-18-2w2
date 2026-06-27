@@ -7,13 +7,13 @@ import {
   inject
 } from '@angular/core';
 import { forkJoin, of, Subject } from 'rxjs';
-import { catchError, debounceTime, distinctUntilChanged, switchMap, takeUntil } from 'rxjs/operators';
+import { catchError, debounceTime, distinctUntilChanged, map, switchMap, tap, takeUntil } from 'rxjs/operators';
 import { TradeService } from '../../core/services/trade.service';
 import { PlayerService } from '../../core/services/player.service';
 import { CardService } from '../../core/services/card.service';
 import { ButtonComponent, ModalComponent, CardComboComponent } from '../../shared/components';
 import type { CardOption } from '../../shared/components';
-import type { Trade, CreateTradeRequest } from '../../shared/models/trade.model';
+import type { Trade, TradeCard, CreateTradeRequest } from '../../shared/models/trade.model';
 import type { PlayerCard } from '../../shared/models/player.model';
 
 type Tab = 'market' | 'mine' | 'history';
@@ -23,6 +23,7 @@ type Tab = 'market' | 'mine' | 'history';
   standalone: true,
   imports: [ButtonComponent, ModalComponent, CardComboComponent],
   templateUrl: './trades.page.html',
+  styleUrl: './trades.page.css',
   changeDetection: ChangeDetectionStrategy.OnPush
 })
 export class TradesPage implements OnInit, OnDestroy {
@@ -38,6 +39,7 @@ export class TradesPage implements OnInit, OnDestroy {
   myOpenTrades: Trade[] = [];
   historyTrades: Trade[] = [];
   myId = '';
+  myUsername = '';
   myLevel = 0;
   loading = true;
 
@@ -50,7 +52,7 @@ export class TradesPage implements OnInit, OnDestroy {
   creating = false;
 
   private myCards: PlayerCard[] = [];
-  private cardMap = new Map<string, string>();
+  private playerMap = new Map<string, string>();
   offeredOptions: CardOption[] = [];
   requestedOptions: CardOption[] = [];
   requestedLoading = false;
@@ -62,16 +64,20 @@ export class TradesPage implements OnInit, OnDestroy {
   actionError = '';
   acceptResultIncomplete = false;
 
+  showTradeSuccess = false;
+  tradeSuccessGive: TradeCard | null = null;
+  tradeSuccessGet: TradeCard | null = null;
+
   ngOnInit(): void {
     forkJoin({
       player:   this.playerService.getMe(),
-      progress: this.playerService.getProgress().pipe(catchError(() => of({ level: 0, experience: 0, experienceToNext: 0 }))),
-      allCards: this.cardService.getCards({ size: 500 }).pipe(catchError(() => of([])))
+      progress: this.playerService.getProgress().pipe(catchError(() => of({ level: 0, experience: 0, experienceToNext: 0 })))
     }).pipe(takeUntil(this.destroy$)).subscribe({
-      next: ({ player, progress, allCards }) => {
+      next: ({ player, progress }) => {
         this.myId = player.id;
+        this.myUsername = player.username;
         this.myLevel = progress.level;
-        this.cardMap = new Map(allCards.map(c => [c.id, c.name]));
+        this.playerMap.set(player.id, player.username);
         this.loadData();
       },
       error: () => { this.loading = false; this.cdr.markForCheck(); }
@@ -117,27 +123,36 @@ export class TradesPage implements OnInit, OnDestroy {
       myOpen:  this.tradeService.getMyOpenTrades().pipe(catchError(() => of([] as Trade[]))),
       history: this.tradeService.getTradeHistory().pipe(catchError(() => of([] as Trade[]))),
       myCards: this.playerService.getMyCards().pipe(catchError(() => of([] as PlayerCard[])))
-    }).pipe(takeUntil(this.destroy$)).subscribe({
-      next: ({ open, myOpen, history, myCards }) => {
+    }).pipe(
+      switchMap(({ open, myOpen, history, myCards }) => {
         this.openTrades = open.filter(t => t.offererId !== this.myId);
         this.myOpenTrades = myOpen;
         this.historyTrades = history;
         this.myCards = myCards;
-        // Enriquecer cardMap con nombres de la colección propia
-        myCards.filter(pc => pc.card).forEach(pc => {
-          if (!this.cardMap.has(pc.card!.id)) {
-            this.cardMap.set(pc.card!.id, pc.card!.name);
-          }
-        });
-        this.loading = false;
-        this.cdr.markForCheck();
-      },
+
+        const allTrades = [...open, ...myOpen, ...history];
+        const missingPlayerIds = [...new Set(
+          allTrades.flatMap(t => [t.offererId, t.receiverId].filter(Boolean) as string[])
+        )].filter(id => !this.playerMap.has(id));
+
+        if (missingPlayerIds.length === 0) return of(null);
+        return forkJoin(missingPlayerIds.map(id =>
+          this.playerService.getPlayerById(id).pipe(catchError(() => of(null)))
+        )).pipe(
+          tap(players => players.forEach((p, i) => { if (p) this.playerMap.set(missingPlayerIds[i], p.username); })),
+          map(() => null)
+        );
+      }),
+      takeUntil(this.destroy$)
+    ).subscribe({
+      next: () => { this.loading = false; this.cdr.markForCheck(); },
       error: () => { this.loading = false; this.cdr.markForCheck(); }
     });
   }
 
-  cardName(id: string): string {
-    return this.cardMap.get(id) ?? id;
+  playerName(id: string | null): string {
+    if (!id) return '';
+    return this.playerMap.get(id) ?? 'Player';
   }
 
   get currentTrades(): Trade[] {
@@ -210,7 +225,7 @@ export class TradesPage implements OnInit, OnDestroy {
 
   submitCreate(): void {
     if (!this.createOfferedCardId || !this.createRequestedCardId) {
-      this.createError = 'Seleccioná ambas cartas.';
+      this.createError = 'Please select both cards.';
       this.cdr.markForCheck();
       return;
     }
@@ -230,18 +245,18 @@ export class TradesPage implements OnInit, OnDestroy {
       },
       error: (err) => {
         this.creating = false;
-        this.createError = this.mapCreateError(err.status);
+        this.createError = this.mapCreateError(err);
         this.cdr.markForCheck();
       }
     });
   }
 
-  private mapCreateError(status: number): string {
-    switch (status) {
-      case 400: return 'Carta inválida: verificá que poseés la carta que ofrecés.';
-      case 409: return 'Ya tenés 3 trades abiertos. Cancelá uno para crear otro.';
-      default:  return 'Ocurrió un error. Intentá de nuevo.';
-    }
+  private mapCreateError(err: any): string {
+    const msg = (err?.error?.message ?? '') as string;
+    if (msg.includes('Maximum') || msg.includes('3 open trades')) return 'You already have 3 open trades. Cancel one to create another.';
+    if (msg.includes('do not own')) return 'You do not own the offered card.';
+    if (msg) return msg;
+    return 'An error occurred. Please try again.';
   }
 
   confirmAccept(trade: Trade): void {
@@ -280,11 +295,19 @@ export class TradesPage implements OnInit, OnDestroy {
           this.loadData();
           this.cdr.markForCheck();
         } else {
+          this.tradeSuccessGive = updated.requestedCard;
+          this.tradeSuccessGet = updated.offeredCard;
           this.tradeToAccept = null;
-          this.loadData();
+          this.showTradeSuccess = true;
+          this.cdr.markForCheck();
+          setTimeout(() => {
+            this.showTradeSuccess = false;
+            this.cdr.markForCheck();
+            this.loadData();
+          }, 5200);
         }
       },
-      error: (err) => this.handleActionError(err.status)
+      error: (err) => this.handleActionError(err)
     });
   }
 
@@ -299,28 +322,29 @@ export class TradesPage implements OnInit, OnDestroy {
         this.tradeToCancel = null;
         this.loadData();
       },
-      error: (err) => this.handleActionError(err.status)
+      error: (err) => this.handleActionError(err)
     });
   }
 
-  private handleActionError(status: number): void {
+  private handleActionError(err: any): void {
     this.actionLoading = false;
-    switch (status) {
-      case 400: this.actionError = 'No tenés la carta requerida para aceptar este trade.'; break;
-      case 403: this.actionError = 'No tenés permiso para realizar esta acción.'; break;
-      case 404: this.actionError = 'Trade no encontrado.'; break;
-      case 409: this.actionError = 'El trade ya no está disponible.'; break;
-      default:  this.actionError = 'Ocurrió un error. Intentá de nuevo.'; break;
-    }
+    const msg = (err?.error?.message ?? '') as string;
+    if (msg.includes('not the creator'))          this.actionError = 'You are not the creator of this trade.';
+    else if (msg.includes('own trade'))           this.actionError = 'You cannot accept your own trade.';
+    else if (msg.includes('do not own'))          this.actionError = "You don't have the required card to accept this trade.";
+    else if (msg.includes('not found'))           this.actionError = 'Trade not found.';
+    else if (msg.includes('not OPEN'))            this.actionError = 'This trade is no longer available.';
+    else if (msg)                                 this.actionError = msg;
+    else                                          this.actionError = 'An error occurred. Please try again.';
     this.cdr.markForCheck();
   }
 
   statusLabel(trade: Trade): string {
     const labels: Record<string, string> = {
-      OPEN:       'ABIERTO',
-      COMPLETED:  'COMPLETADO',
-      INCOMPLETE: 'INCOMPLETO',
-      CANCELLED:  'CANCELADO'
+      OPEN:       'OPEN',
+      COMPLETED:  'COMPLETED',
+      INCOMPLETE: 'INCOMPLETE',
+      CANCELLED:  'CANCELLED'
     };
     return labels[trade.status] ?? trade.status;
   }
@@ -336,13 +360,9 @@ export class TradesPage implements OnInit, OnDestroy {
   }
 
   formatDate(dateStr: string): string {
-    return new Date(dateStr).toLocaleDateString('es-AR', {
+    return new Date(dateStr).toLocaleDateString('en-US', {
       day: '2-digit', month: '2-digit', year: 'numeric',
       hour: '2-digit', minute: '2-digit'
     });
-  }
-
-  shortId(id: string): string {
-    return id.slice(0, 8) + '...';
   }
 }

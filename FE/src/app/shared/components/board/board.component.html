@@ -1,141 +1,141 @@
 <div class="flex gap-4 p-4 min-h-screen">
 
-  <!-- CONSOLE -->
-  <div class="flex-1 min-w-0 flex flex-col items-center gap-2">
+  <!-- BOARD -->
+  <div class="flex-1 min-w-0 flex flex-col items-center gap-3 h-full">
 
-      <!-- TOP SCREEN — opponent -->
-      <div top-screen class="w-full max-w-[760px] h-[42vh] flex flex-col items-center justify-center gap-2 rounded-t-xl overflow-hidden"
-           style="background-image: url('/consolaTop.png'); background-size:cover;">
+    <!-- OPPONENT PANEL (order: hand → bench → active) -->
+    <div class="w-full max-w-[900px] bg-[#f6e7c1] border-2 border-black/40 rounded-xl p-3 flex flex-col items-center gap-2">
 
-        <!-- Opponent hand (card backs) -->
-        <div class="flex justify-center items-center gap-0.5">
-          <div *ngFor="let i of range((opponent$ | async)?.handSize || 0); let idx = index"
-               class="w-5 h-7 bg-gradient-to-br from-red-600 to-blue-900 rounded-sm shadow"
-               [class.hidden]="idx >= 6">
-          </div>
-          <span class="font-['Press_Start_2P'] text-[6px] text-[#2e2e33] ml-1">
-            x{{ (opponent$ | async)?.handSize }}
+      <div class="w-full flex items-center justify-between">
+        <span class="font-['Press_Start_2P'] text-[8px] text-[#2e2e33]">OPPONENT</span>
+        <span class="font-['Press_Start_2P'] text-[7px] text-[#2e2e33]">
+          🏆 {{ (opponent$ | async)?.prizeCardsRemaining }} &nbsp; 🂠 {{ (opponent$ | async)?.deckSize }}
+        </span>
+      </div>
+
+      <!-- Opponent hand (card backs) -->
+      <div class="flex justify-center items-center gap-0.5">
+        <div *ngFor="let i of range((opponent$ | async)?.handSize || 0); let idx = index"
+             class="w-4 h-6 bg-gradient-to-br from-red-600 to-blue-900 rounded-sm shadow"
+             [class.hidden]="idx >= 8">
+        </div>
+        <span class="font-['Press_Start_2P'] text-[7px] text-[#2e2e33] ml-1">
+          x{{ (opponent$ | async)?.handSize }}
+        </span>
+      </div>
+
+      <!-- Opponent bench -->
+      <app-bench
+        [pokemons]="(opponent$ | async)?.bench || []"
+        [isOpponent]="true"
+        [selectable]="false">
+      </app-bench>
+
+      <!-- Opponent active -->
+      <app-pokemon-card-in-play
+        *ngIf="(opponent$ | async)?.activePokemon"
+        [pokemon]="(opponent$ | async)!.activePokemon!"
+        [isOpponent]="true">
+      </app-pokemon-card-in-play>
+      <div *ngIf="!(opponent$ | async)?.activePokemon"
+           class="w-16 h-24 border-2 border-dashed border-black/30 rounded-lg flex items-center justify-center">
+        <span class="font-['Press_Start_2P'] text-[6px] text-black/40">ACTIVE</span>
+      </div>
+    </div>
+
+    <!-- TURN / ACTION PROMPT -->
+    <div *ngIf="!attachMode && !retreatMode"
+         class="font-['Press_Start_2P'] text-[9px] px-4 py-1.5 rounded-full border-2 border-black"
+         [ngClass]="(isMyTurn$ | async) ? 'bg-[#26a640] text-white' : 'bg-[#2e2e33]/70 text-white'">
+      {{ (isMyTurn$ | async) ? '★ YOUR TURN' : 'OPPONENT TURN…' }}
+    </div>
+    <div *ngIf="attachMode"
+         class="flex items-center gap-2 font-['Press_Start_2P'] text-[9px] px-4 py-1.5 rounded-full border-2 border-black bg-[#52aff1] text-white animate-pulse">
+      <span>⚡ Choose a Pokémon for {{ energyToAttach?.name }}</span>
+      <button class="px-2 py-0.5 rounded border border-black bg-white text-[#2e2e33]"
+              (click)="cancelAttach()">✕</button>
+    </div>
+    <div *ngIf="retreatMode"
+         class="flex items-center gap-2 font-['Press_Start_2P'] text-[9px] px-4 py-1.5 rounded-full border-2 border-black bg-[#f8c52c] text-black animate-pulse">
+      <span>⏏ Choose a Bench Pokémon to switch in</span>
+      <button class="px-2 py-0.5 rounded border border-black bg-white text-[#2e2e33]"
+              (click)="cancelRetreat()">✕</button>
+    </div>
+
+    <!-- PLAYER PANEL (order: active → bench → hand → actions) -->
+    <div class="w-full max-w-[900px] bg-[#f6e7c1] border-2 border-black/40 rounded-xl p-3 flex flex-col items-center gap-2">
+
+      <div class="w-full flex items-center justify-between">
+        <span class="font-['Press_Start_2P'] text-[8px] text-[#2e2e33]">YOU</span>
+        <span class="font-['Press_Start_2P'] text-[7px] text-[#2e2e33]">
+          🏆 {{ (myPlayer$ | async)?.prizeCardsRemaining }} &nbsp; 🂠 {{ (myPlayer$ | async)?.deckSize }}
+        </span>
+      </div>
+
+      <!-- Player Active (first) -->
+      <div class="cursor-pointer transition-all"
+           [ngClass]="attachMode ? 'ring-2 ring-[#52aff1] rounded-lg hover:scale-105' : ''"
+           (click)="onActivePokemonClick()">
+        <app-pokemon-card-in-play
+          *ngIf="(myPlayer$ | async)?.activePokemon"
+          [pokemon]="(myPlayer$ | async)!.activePokemon!"
+          [isOpponent]="false"
+          [isMyTurn]="(isMyTurn$ | async) || false">
+        </app-pokemon-card-in-play>
+        <div *ngIf="!(myPlayer$ | async)?.activePokemon"
+             class="w-16 h-24 border-2 border-dashed border-black/30 rounded-lg flex items-center justify-center">
+          <span class="font-['Press_Start_2P'] text-[6px] text-black/40">ACTIVE</span>
+        </div>
+      </div>
+
+      <!-- Player Bench -->
+      <app-bench
+        [pokemons]="(myPlayer$ | async)?.bench || []"
+        [isOpponent]="false"
+        [selectable]="((needsReplacement$ | async) || attachMode || retreatMode) || false"
+        (pokemonSelected)="onBenchPokemonSelected($event)">
+      </app-bench>
+
+      <!-- Player Hand -->
+      <div class="w-full border-t border-black/10 pt-2">
+        <app-hand
+          [cards]="(myPlayer$ | async)?.hand || []"
+          [canPlay]="(isMyTurn$ | async) || false"
+          (cardPlayed)="onCardPlayed($event)">
+        </app-hand>
+      </div>
+
+      <!-- Turn actions: attack, retreat or pass (below the hand) -->
+      <div class="flex gap-3 items-center flex-wrap justify-center pt-3 mt-1 border-t border-black/10 w-full"
+           *ngIf="myPlayer$ | async as me">
+        <button class="px-4 py-2 bg-[#e63946] text-white font-['Press_Start_2P'] text-[9px] rounded border-2 border-black hover:brightness-110 transition-all disabled:opacity-50 disabled:cursor-not-allowed"
+                [disabled]="!(isMyTurn$ | async) || !me.activePokemon"
+                (click)="onAttackClick()">
+          ⚔ ATTACK
+        </button>
+        <button class="px-4 py-2 bg-[#52aff1] text-white font-['Press_Start_2P'] text-[9px] rounded border-2 border-black hover:brightness-110 transition-all disabled:opacity-50 disabled:cursor-not-allowed"
+                [disabled]="!(isMyTurn$ | async) || !me.activePokemon || me.bench.length === 0
+                            || (me.activePokemon && me.activePokemon.attachedEnergies.length < me.activePokemon.retreatCost)"
+                (click)="startRetreat()">
+          ⏏ RETREAT
+          <span *ngIf="me.activePokemon && me.activePokemon.retreatCost > 0">
+            ({{ me.activePokemon.retreatCost }}⚡)
           </span>
-        </div>
-
-        <!-- Opponent field -->
-        <div class="flex items-center justify-center gap-3">
-          <div class="flex flex-col items-center gap-0.5 font-['Press_Start_2P'] text-[6px] text-[#2e2e33]">
-            <span>🏆 {{ (opponent$ | async)?.prizeCardsRemaining }}</span>
-            <span>🂠 {{ (opponent$ | async)?.deckSize }}</span>
-          </div>
-
-          <app-pokemon-card-in-play
-            *ngIf="(opponent$ | async)?.activePokemon"
-            [pokemon]="(opponent$ | async)!.activePokemon!"
-            [isOpponent]="true">
-          </app-pokemon-card-in-play>
-          <div *ngIf="!(opponent$ | async)?.activePokemon"
-               class="w-16 h-24 border-2 border-dashed border-black/30 rounded-lg flex items-center justify-center">
-            <span class="font-['Press_Start_2P'] text-[6px] text-black/40">ACTIVE</span>
-          </div>
-
-          <app-bench
-            [pokemons]="(opponent$ | async)?.bench || []"
-            [isOpponent]="true"
-            [selectable]="false">
-          </app-bench>
-        </div>
+        </button>
+        <button class="px-4 py-2 bg-[#f8c52c] text-black font-['Press_Start_2P'] text-[9px] rounded border-2 border-black hover:brightness-110 transition-all disabled:opacity-50 disabled:cursor-not-allowed"
+                [disabled]="!(isMyTurn$ | async)"
+                (click)="onEndTurn()">
+          ⏭ PASS TURN
+        </button>
+        <button class="px-4 py-2 bg-[#6b7280] text-white font-['Press_Start_2P'] text-[9px] rounded border-2 border-black hover:brightness-110 transition-all"
+                (click)="onAbandon()">
+          🏳 ABANDON
+        </button>
       </div>
-
-      <!-- 3DS hinge -->
-      <div class="w-full max-w-[760px] h-3 bg-[#2e2e33] rounded-sm"></div>
-
-      <!-- BOTTOM SCREEN — player -->
-      <div bottom-screen class="w-full max-w-[760px] h-[46vh] flex flex-col items-center justify-between py-2 rounded-b-xl overflow-hidden"
-           style="background-image: url('/consolaBottom.png'); background-size:cover;">
-
-        <!-- Turn indicator / energy attach / retreat prompt -->
-        <div *ngIf="!attachMode && !retreatMode"
-             class="font-['Press_Start_2P'] text-[8px] px-3 py-1 rounded-full border-2 border-black"
-             [ngClass]="(isMyTurn$ | async) ? 'bg-[#26a640] text-white' : 'bg-[#2e2e33]/70 text-white'">
-          {{ (isMyTurn$ | async) ? '★ YOUR TURN' : 'OPPONENT TURN…' }}
-        </div>
-        <div *ngIf="attachMode"
-             class="flex items-center gap-2 font-['Press_Start_2P'] text-[8px] px-3 py-1 rounded-full border-2 border-black bg-[#52aff1] text-white animate-pulse">
-          <span>⚡ Choose a Pokémon for {{ energyToAttach?.name }}</span>
-          <button class="px-2 py-0.5 rounded border border-black bg-white text-[#2e2e33]"
-                  (click)="cancelAttach()">✕</button>
-        </div>
-        <div *ngIf="retreatMode"
-             class="flex items-center gap-2 font-['Press_Start_2P'] text-[8px] px-3 py-1 rounded-full border-2 border-black bg-[#f8c52c] text-black animate-pulse">
-          <span>⏏ Choose a Bench Pokémon to switch in</span>
-          <button class="px-2 py-0.5 rounded border border-black bg-white text-[#2e2e33]"
-                  (click)="cancelRetreat()">✕</button>
-        </div>
-
-        <!-- Player field -->
-        <div class="flex items-center justify-center gap-3">
-          <div class="flex flex-col items-center gap-0.5 font-['Press_Start_2P'] text-[6px] text-[#2e2e33]">
-            <span>🏆 {{ (myPlayer$ | async)?.prizeCardsRemaining }}</span>
-            <span>🂠 {{ (myPlayer$ | async)?.deckSize }}</span>
-          </div>
-
-          <div class="cursor-pointer transition-all"
-               [ngClass]="attachMode ? 'ring-2 ring-[#52aff1] rounded-lg hover:scale-105' : ''"
-               (click)="onActivePokemonClick()">
-            <app-pokemon-card-in-play
-              *ngIf="(myPlayer$ | async)?.activePokemon"
-              [pokemon]="(myPlayer$ | async)!.activePokemon!"
-              [isOpponent]="false"
-              [isMyTurn]="(isMyTurn$ | async) || false">
-            </app-pokemon-card-in-play>
-            <div *ngIf="!(myPlayer$ | async)?.activePokemon"
-                 class="w-16 h-24 border-2 border-dashed border-black/30 rounded-lg flex items-center justify-center">
-              <span class="font-['Press_Start_2P'] text-[6px] text-black/40">ACTIVE</span>
-            </div>
-          </div>
-
-          <app-bench
-            [pokemons]="(myPlayer$ | async)?.bench || []"
-            [isOpponent]="false"
-            [selectable]="((needsReplacement$ | async) || attachMode || retreatMode) || false"
-            (pokemonSelected)="onBenchPokemonSelected($event)">
-          </app-bench>
-        </div>
-
-        <!-- Hand + turn actions -->
-        <div class="flex flex-col items-center gap-1 w-full">
-
-          <!-- Player hand -->
-          <app-hand
-            [cards]="(myPlayer$ | async)?.hand || []"
-            [canPlay]="(isMyTurn$ | async) || false"
-            (cardPlayed)="onCardPlayed($event)">
-          </app-hand>
-
-          <!-- Turn actions: attack, retreat or pass -->
-          <div class="flex gap-3 items-center" *ngIf="myPlayer$ | async as me">
-            <button class="px-4 py-1 bg-[#e63946] text-white font-['Press_Start_2P'] text-[8px] rounded border-2 border-black hover:brightness-110 transition-all disabled:opacity-50 disabled:cursor-not-allowed"
-                    [disabled]="!(isMyTurn$ | async) || !me.activePokemon"
-                    (click)="onAttackClick()">
-              ⚔ ATTACK
-            </button>
-            <button class="px-4 py-1 bg-[#52aff1] text-white font-['Press_Start_2P'] text-[8px] rounded border-2 border-black hover:brightness-110 transition-all disabled:opacity-50 disabled:cursor-not-allowed"
-                    [disabled]="!(isMyTurn$ | async) || !me.activePokemon || me.bench.length === 0
-                                || (me.activePokemon && me.activePokemon.attachedEnergies.length < me.activePokemon.retreatCost)"
-                    (click)="startRetreat()">
-              ⏏ RETREAT
-              <span *ngIf="me.activePokemon && me.activePokemon.retreatCost > 0">
-                ({{ me.activePokemon.retreatCost }}⚡)
-              </span>
-            </button>
-            <button class="px-4 py-1 bg-[#f8c52c] text-black font-['Press_Start_2P'] text-[8px] rounded border-2 border-black hover:brightness-110 transition-all disabled:opacity-50 disabled:cursor-not-allowed"
-                    [disabled]="!(isMyTurn$ | async)"
-                    (click)="onEndTurn()">
-              ⏭ PASS TURN
-            </button>
-          </div>
-        </div>
-      </div>
+    </div>
   </div>
 
-  <!-- SIDE chat -->
+  <!-- SIDE chat / logs -->
   <div class="w-[260px] flex-shrink-0 flex flex-col bg-white border border-black/50 rounded-[5px] overflow-hidden self-start max-h-[90vh]">
     <div class="bg-[#52aff1] text-white font-['Press_Start_2P'] text-xl py-3 text-center">
       Logs
@@ -176,6 +176,60 @@
     (targetSelected)="onCardTargetSelected($event)"
     (cancelled)="closeCardTargetSelector()">
   </app-card-target-selector>
+
+  <!-- Initial setup: choose your Active Pokémon from hand (basics only) -->
+  <div *ngIf="needsActiveSetup$ | async"
+       class="fixed inset-0 z-50 bg-black/70 flex items-center justify-center p-4">
+    <div class="bg-[#fef0be] border-2 border-black rounded-[8px] p-5 flex flex-col items-center gap-4 max-w-2xl w-full">
+      <h3 class="font-['Press_Start_2P'] text-[11px] text-[#2e2e33] text-center">
+        Choose your Active Pokémon
+      </h3>
+      <p class="font-['Press_Start_2P'] text-[7px] text-[#2e2e33]/70 text-center">
+        Pick a Basic Pokémon from your hand to start the battle.
+      </p>
+      <div class="flex flex-wrap gap-3 justify-center">
+        <div *ngFor="let card of setupBasics"
+             class="cursor-pointer transition-all hover:scale-105 hover:-translate-y-1"
+             (click)="onChooseSetupActive(card.id)">
+          <img class="w-24 rounded-lg border-2 border-black/30 shadow-md object-contain
+                      hover:border-[#26a640] hover:shadow-[0_0_10px_rgba(38,166,64,0.6)]"
+               [src]="card.imageUrl" [alt]="card.name">
+          <p class="font-['Press_Start_2P'] text-[6px] text-center text-[#2e2e33] mt-1 truncate w-24">
+            {{ card.name }}
+          </p>
+        </div>
+      </div>
+      <p *ngIf="setupBasics.length === 0"
+         class="font-['Press_Start_2P'] text-[8px] text-red-600 text-center">
+        No Basic Pokémon in hand!
+      </p>
+    </div>
+  </div>
+
+  <!-- Card detail modal (click a hand card to read it, then play it) -->
+  <div *ngIf="detailCard"
+       class="fixed inset-0 z-50 bg-black/60 flex items-center justify-center p-4"
+       (click)="closeDetail()">
+    <div class="relative bg-[#fef0be] border-2 border-black rounded-[8px] p-4 flex flex-col items-center gap-3 max-w-xs w-full"
+         (click)="$event.stopPropagation()">
+      <button class="absolute top-2 right-2 font-['Press_Start_2P'] text-[10px] text-[#2e2e33] hover:text-red-600"
+              (click)="closeDetail()">✕</button>
+
+      <img class="w-56 max-w-full rounded-lg border border-black/20 shadow-md object-contain"
+           [src]="detailCard.imageUrl"
+           [alt]="detailCard.name">
+
+      <span class="font-['Press_Start_2P'] text-[9px] text-[#2e2e33] text-center">
+        {{ detailCard.name }}
+      </span>
+
+      <button class="w-full py-2 bg-[#26a640] text-white font-['Press_Start_2P'] text-[9px] rounded border-2 border-black hover:brightness-110 transition-all disabled:opacity-50 disabled:cursor-not-allowed"
+              [disabled]="!(isMyTurn$ | async)"
+              (click)="playDetailCard()">
+        {{ detailActionLabel }}
+      </button>
+    </div>
+  </div>
 
   <app-victory-screen
     *ngIf="(isGameOver$ | async)"

@@ -1,8 +1,91 @@
-<main class="pokedex-page">
-  <h1>Feature de ejemplo</h1>
-  <p>
-    La carpeta <code>features/pokedex</code> fue creada exclusivamente como referencia de
-    estructura feature-driven. Debe eliminarse y reemplazarse por las features reales del
-    proyecto.
-  </p>
-</main>
+<section class="flex flex-col flex-1 min-h-0">
+
+  <!-- Search + result count -->
+  <div class="px-4 pt-4 pb-2 border-b-4 border-[#232323] flex-shrink-0">
+    <div class="flex items-center gap-3">
+      <div class="flex-1">
+        <app-input
+          type="search"
+          placeholder="Buscar carta..."
+          (valueChange)="onSearch($event)"
+        />
+      </div>
+      <span class="whitespace-nowrap border-4 border-[#232323] px-3 py-1.5 text-sm font-bold font-inter bg-[#232323] text-white">
+        {{ filtered.length }} cards
+      </span>
+    </div>
+  </div>
+
+  <!-- Supertype chips -->
+  <div class="flex gap-2 px-4 py-2 border-b-2 border-[#232323] flex-shrink-0">
+    @for (type of supertypes; track type) {
+      <button (click)="selectSupertype(type)" [class]="supertypeClass(type)">
+        {{ type }}
+      </button>
+    }
+  </div>
+
+  <!-- Energy type tabs (solo visible cuando el supertype es Pokémon o no hay filtro) -->
+  @if (selectedSupertype === 'Pokémon' || selectedSupertype === null) {
+  <div class="flex overflow-x-auto border-b-4 border-[#232323] flex-shrink-0 scrollbar-none">
+    @for (tab of energyTabs; track tab.value) {
+      <button
+        (click)="selectEnergy(tab.value)"
+        [class]="tabClass(tab.value)"
+      >
+        @if (tab.icon) {
+          <img [src]="tab.icon" [alt]="tab.label" class="w-6 h-6 mr-1.5 flex-shrink-0" />
+        } @else {
+          <span class="inline-flex items-center justify-center w-6 h-6 rounded-full mr-1.5 bg-gray-400 text-white text-[10px] font-bold flex-shrink-0">★</span>
+        }
+        {{ tab.label }}
+      </button>
+    }
+  </div>
+  }
+
+  <!-- Card grid -->
+  <div class="flex-1 overflow-y-auto p-4 min-h-0">
+    @if (loading) {
+      <div class="grid grid-cols-3 md:grid-cols-7 gap-3">
+        @for (i of [1,2,3,4,5,6,7,8,9,10,11,12,13,14,15,16,17,18,19,20,21]; track i) {
+          <app-skeleton variant="card" />
+        }
+      </div>
+    } @else if (filtered.length === 0) {
+      <div class="flex flex-col items-center justify-center h-64 text-[#232323]">
+        <span class="text-4xl mb-3">🔍</span>
+        <p class="font-bold font-inter text-lg">No se encontraron cartas</p>
+        <p class="text-sm text-gray-500 mt-1">Probá con otro nombre o tipo</p>
+      </div>
+    } @else {
+      <div class="grid grid-cols-3 md:grid-cols-7 gap-3">
+        @for (card of pageCards; track card.id) {
+          <app-card-display [card]="card" />
+        }
+      </div>
+    }
+  </div>
+
+  <!-- Pagination -->
+  @if (totalPages > 1) {
+    <div class="flex items-center justify-center gap-2 py-3 border-t-4 border-[#232323] flex-shrink-0">
+      <button
+        (click)="prevPage()"
+        [disabled]="page === 0"
+        class="px-3 py-1 font-press-start text-[8px] border-2 border-[#232323] bg-white cursor-pointer hover:brightness-90 disabled:opacity-40 disabled:cursor-not-allowed rounded-xs shadow-[2px_2px_0px_#232323]"
+      >◀</button>
+
+      <span class="px-3 py-1 font-press-start text-[8px] border-2 border-[#232323] rounded-xs shadow-[2px_2px_0px_#232323] bg-[#232323] text-white">
+        {{ page + 1 }} / {{ totalPages }}
+      </span>
+
+      <button
+        (click)="nextPage()"
+        [disabled]="page >= totalPages - 1"
+        class="px-3 py-1 font-press-start text-[8px] border-2 border-[#232323] bg-white cursor-pointer hover:brightness-90 disabled:opacity-40 disabled:cursor-not-allowed rounded-xs shadow-[2px_2px_0px_#232323]"
+      >▶</button>
+    </div>
+  }
+
+</section>

@@ -25,6 +25,10 @@ public interface GameRepository extends JpaRepository<GameEntity, UUID> {
     @Query("SELECT g FROM GameEntity g WHERE (g.player1Id = :playerId OR g.player2Id = :playerId) AND g.gameState = 'ACTIVE'")
     List<GameEntity> findActiveGamesByPlayer(@Param("playerId") UUID playerId);
 
+    @Query("SELECT g FROM GameEntity g WHERE (g.player1Id = :playerId OR g.player2Id = :playerId) "
+            + "AND g.gameState IN ('WAITING', 'SETUP', 'ACTIVE') ORDER BY g.createdAt DESC")
+    List<GameEntity> findOngoingGamesByPlayer(@Param("playerId") UUID playerId);
+
     @Query("SELECT g FROM GameEntity g WHERE (g.player1Id = :playerId OR g.player2Id = :playerId) AND g.gameState = 'FINISHED' ORDER BY g.finishedAt DESC")
     Page<GameEntity> findFinishedGamesByPlayer(@Param("playerId") UUID playerId, Pageable pageable);
 

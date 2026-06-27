@@ -67,6 +67,10 @@ public class GameEngineService {
     private final EventStoreService eventStore;
     private final StateSnapshotService snapshotService;
     private final GameRepository gameRepository;
+    private final LevelService levelService;
+
+    /** Experience awarded to the human winner when a battle finishes. */
+    private static final int WIN_BATTLE_XP = 150;
 
     /** In-memory registry of active game states (keyed by gameId). */
     private final Map<UUID, GameState> activeGames = new ConcurrentHashMap<>();
@@ -257,6 +261,90 @@ public class GameEngineService {
                 : ActionResult.failure(result.getErrorMessage());
     }
 
+    /**
+     * Promotes a Bench Pokémon into the empty Active slot after a knockout. Allowed only while the
+     * player has no Active Pokémon. When {@code benchPokemonId} is null the first Bench Pokémon is
+     * promoted (used by the AI). The player whose Pokémon was KO'd resolves this interactively.
+     */
+    public ActionResult promoteActive(UUID gameId, UUID playerId, String benchPokemonId) {
+        GameState state = requireGame(gameId);
+        if (!(state instanceof ActiveState active)) {
+            return ActionResult.failure("El juego no está activo");
+        }
+        PlayerGameState ps = active.getPlayerState(playerId);
+        if (ps == null) {
+            return ActionResult.failure("Jugador no encontrado en la partida");
+        }
+        if (ps.getActivePokemon() != null) {
+            return ActionResult.failure("Ya tenés un Pokémon Activo");
+        }
+        if (ps.getBench().isEmpty()) {
+            return ActionResult.failure("No tenés Pokémon en la Banca para promover");
+        }
+        PokemonCard chosen = (benchPokemonId != null && !benchPokemonId.isBlank())
+                ? ps.findInPlayById(benchPokemonId).filter(p -> ps.getBench().contains(p)).orElse(null)
+                : ps.getBench().get(0);
+        if (chosen == null) {
+            return ActionResult.failure("Elegí un Pokémon de la Banca para promover");
+        }
+        if (!ps.promoteFromBench(chosen)) {
+            return ActionResult.failure("No se pudo promover el Pokémon");
+        }
+        chosen.setEntryTurn(active.getTurnNumber());
+
+        eventStore.appendEvent(gameId, EventTypeEnum.POKEMON_PLAYED,
+                Map.of("playerId", playerId, "pokemonId", chosen.getId(),
+                        "promotedToActive", true));
+        log.info("Juego {} — jugador {} promovió a {} como nuevo Activo",
+                gameId, playerId, chosen.getName());
+        return ActionResult.success();
+    }
+
+    /**
+     * SETUP: the player chooses a Basic Pokémon from their hand as their Active. Once every player
+     * has an Active confirmed (the AI is auto-placed), the match is activated and the first turn
+     * (decided by the coin toss stored on the game) begins.
+     */
+    public ActionResult chooseActiveAndStart(UUID gameId, UUID playerId, String cardId) {
+        GameState state = requireGame(gameId);
+        if (!(state instanceof SetupState setup)) {
+            return ActionResult.failure("El juego no está en preparación");
+        }
+        PlayerGameState ps = setup.getPlayerState(playerId);
+        if (ps == null) {
+            return ActionResult.failure("Jugador no encontrado en la partida");
+        }
+        if (ps.getActivePokemon() != null) {
+            return ActionResult.failure("Ya elegiste tu Pokémon Activo");
+        }
+        Card card = ps.findInHandById(cardId).orElse(null);
+        if (!(card instanceof PokemonCard pokemon) || pokemon.getSubtype() != PokemonStage.BASIC) {
+            return ActionResult.failure("Tenés que elegir un Pokémon Básico de tu mano");
+        }
+
+        ps.setActivePokemon(pokemon);
+
+        // Confirm every player that already has an Active in play (the AI was auto-placed).
+        setup.getAllPlayerStates().forEach((id, st) -> {
+            if (st.getActivePokemon() != null) {
+                setup.confirmActivePokemon(id);
+            }
+        });
+
+        eventStore.appendEvent(gameId, EventTypeEnum.POKEMON_PLAYED,
+                Map.of("playerId", playerId, "pokemonId", pokemon.getId(), "setupActive", true));
+        log.info("Juego {} — jugador {} eligió {} como Activo inicial",
+                gameId, playerId, pokemon.getName());
+
+        if (setup.bothPlayersConfirmed()) {
+            UUID firstPlayer = gameRepository.findById(gameId)
+                    .map(GameEntity::getCurrentTurnPlayerId)
+                    .orElse(playerId);
+            activateGame(gameId, firstPlayer);
+        }
+        return ActionResult.success();
+    }
+
     /** Maps a hand card to the Main-phase action that plays it. */
     private ActionTypeEnum resolvePlayAction(Card card, String zone) {
         if ("ENERGY".equalsIgnoreCase(zone) || card instanceof EnergyCard) {
@@ -300,11 +388,33 @@ public class GameEngineService {
     private void persistGameOver(UUID gameId) {
         UUID winner = resolveWinner(gameId);
         gameRepository.findById(gameId).ifPresent(g -> {
+            boolean alreadyFinished = g.getGameState() == GameStatusEnum.FINISHED;
             g.setWinnerId(winner);
             g.setGameState(GameStatusEnum.FINISHED);
             gameRepository.save(g);
+            if (!alreadyFinished) {
+                awardVictoryExperience(winner);
+            }
         });
         log.info("Juego {} finalizado por GAME_OVER — ganador: {}", gameId, winner);
+    }
+
+    /**
+     * Grants experience to the human winner of a finished battle. No-op for a null winner or the
+     * fixed AI opponent (which has no progress row); failures to award are logged, never thrown,
+     * so a progress glitch can't break the game-over flow.
+     */
+    private void awardVictoryExperience(UUID winnerId) {
+        if (winnerId == null || GameBootstrapService.AI_OPPONENT_ID.equals(winnerId)) {
+            return;
+        }
+        try {
+            boolean leveledUp = levelService.addExperience(winnerId, WIN_BATTLE_XP);
+            log.info("Otorgados {} XP al ganador {}{}", WIN_BATTLE_XP, winnerId,
+                    leveledUp ? " (¡subió de nivel!)" : "");
+        } catch (RuntimeException ex) {
+            log.warn("No se pudo otorgar XP al ganador {}: {}", winnerId, ex.getMessage());
+        }
     }
 
     private UUID resolveWinner(UUID gameId) {
@@ -326,10 +436,65 @@ public class GameEngineService {
     }
 
     /**
+     * Surrender: the acting player abandons the match, handing the win to their opponent. Marks the
+     * game ABANDONED, records the opponent as winner (awarding their victory XP), and tears down the
+     * in-memory session. Idempotent — a no-op if the game is already over.
+     */
+    @Transactional
+    public void abandonGame(UUID gameId, UUID playerId) {
+        GameEntity entity = gameRepository.findById(gameId)
+                .orElseThrow(() -> new IllegalArgumentException("Juego no encontrado: " + gameId));
+
+        if (entity.getGameState() == GameStatusEnum.FINISHED
+                || entity.getGameState() == GameStatusEnum.ABANDONED) {
+            return; // already over
+        }
+        if (!playerId.equals(entity.getPlayer1Id()) && !playerId.equals(entity.getPlayer2Id())) {
+            throw new IllegalStateException("El jugador no pertenece a esta partida");
+        }
+
+        UUID winner = playerId.equals(entity.getPlayer1Id())
+                ? entity.getPlayer2Id()
+                : entity.getPlayer1Id();
+
+        entity.setWinnerId(winner);
+        entity.setGameState(GameStatusEnum.ABANDONED);
+        gameRepository.save(entity);
+
+        // Tear down the live session so the game stops accepting actions and frees the registry.
+        try {
+            if (activeGames.containsKey(gameId)) {
+                turnManager.transitionTo(gameId, TurnPhaseTypeEnum.GAME_OVER);
+            }
+        } catch (RuntimeException ex) {
+            log.debug("No se pudo transicionar a GAME_OVER al abandonar {}: {}", gameId, ex.getMessage());
+        }
+        turnManager.removeSession(gameId);
+        activeGames.remove(gameId);
+        currentTurnPlayer.remove(gameId);
+
+        awardVictoryExperience(winner);
+
+        eventStore.appendEvent(gameId, EventTypeEnum.VICTORY_DECLARED,
+                Map.of("winnerId", winner, "reason", "ABANDONED", "abandonedBy", playerId));
+        log.info("Juego {} abandonado por {} — ganador: {}", gameId, playerId, winner);
+    }
+
+    /**
      * Returns the live in-memory GameState for the given game.
      */
     public GameState getGameState(UUID gameId) {
         return requireGame(gameId);
+    }
+
+    /**
+     * True when the second player is the fixed AI opponent (solo vs IA); false for a PvP match.
+     * Used to decide whether a human action should be followed by the AI driver.
+     */
+    public boolean isSoloGame(UUID gameId) {
+        return gameRepository.findById(gameId)
+                .map(g -> GameBootstrapService.AI_OPPONENT_ID.equals(g.getPlayer2Id()))
+                .orElse(false);
     }
 
     /**
@@ -389,11 +554,17 @@ public class GameEngineService {
 
         result.ifPresent(victory -> {
             turnManager.transitionTo(gameId, TurnPhaseTypeEnum.GAME_OVER);
+            boolean alreadyFinished = gameRepository.findById(gameId)
+                    .map(g -> g.getGameState() == GameStatusEnum.FINISHED)
+                    .orElse(false);
             updatePersistedState(gameId, GameStatusEnum.FINISHED);
             gameRepository.findById(gameId).ifPresent(g -> {
                 g.setWinnerId(victory.getWinnerId());
                 gameRepository.save(g);
             });
+            if (!alreadyFinished) {
+                awardVictoryExperience(victory.getWinnerId());
+            }
             turnManager.removeSession(gameId);
             activeGames.remove(gameId);
             currentTurnPlayer.remove(gameId);
