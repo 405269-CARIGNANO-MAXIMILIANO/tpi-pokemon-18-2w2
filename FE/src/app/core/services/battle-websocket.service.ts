@@ -110,6 +110,10 @@ export class BattleWebSocketService {
     this.publish(`/app/battle/${gameId}/endTurn`, {});
   }
 
+  sendAbandon(gameId: string): void {
+    this.publish(`/app/battle/${gameId}/abandon`, {});
+  }
+
   sendChooseReplacement(gameId: string, pokemonId: string): void {
     this.publish(`/app/battle/${gameId}/setup`, { replacementId: pokemonId });
   }

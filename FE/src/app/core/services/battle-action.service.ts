@@ -46,6 +46,11 @@ export class BattleActionService {
     this.wsService.sendEndTurn(this.gameId);
   }
 
+  abandon(): void {
+    if (!this.gameId) return;
+    this.wsService.sendAbandon(this.gameId);
+  }
+
   handleIncomingState(state: GameState, myPlayerId: string): void {
     this.gameStateService.updateState(state);
     this.handleNotifications(state, myPlayerId);

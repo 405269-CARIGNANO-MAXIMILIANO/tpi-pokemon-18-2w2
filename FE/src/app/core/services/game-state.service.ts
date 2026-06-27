@@ -149,7 +149,7 @@ export class GameStateService {
 
   isGameOver(): Observable<boolean> {
     return this.gameState$.pipe(
-      map(state => state?.gameStatus === 'FINISHED')
+      map(state => state?.gameStatus === 'FINISHED' || state?.gameStatus === 'ABANDONED')
     );
   }
 
