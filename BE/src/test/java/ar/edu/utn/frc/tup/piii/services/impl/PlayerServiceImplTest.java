@@ -2,10 +2,15 @@ package ar.edu.utn.frc.tup.piii.services.impl;
 
 import ar.edu.utn.frc.tup.piii.dtos.auth.AuthResponseDto;
 import ar.edu.utn.frc.tup.piii.dtos.request.UpdatePlayerRequestDto;
+import ar.edu.utn.frc.tup.piii.dtos.response.CardResponseDto;
+import ar.edu.utn.frc.tup.piii.dtos.response.PlayerCollectionCardDto;
+import ar.edu.utn.frc.tup.piii.entities.PlayerCollectionEntity;
 import ar.edu.utn.frc.tup.piii.entities.PlayerEntity;
 import ar.edu.utn.frc.tup.piii.exception.InsufficientCreditsException;
+import ar.edu.utn.frc.tup.piii.repositories.PlayerCollectionRepository;
 import ar.edu.utn.frc.tup.piii.repositories.PlayerProgressRepository;
 import ar.edu.utn.frc.tup.piii.repositories.PlayerRepository;
+import ar.edu.utn.frc.tup.piii.services.CardCacheService;
 import ar.edu.utn.frc.tup.piii.utils.JwtUtil;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.DisplayName;
@@ -19,6 +24,8 @@ import org.springframework.http.HttpStatus;
 import org.springframework.security.core.userdetails.UsernameNotFoundException;
 import org.springframework.web.server.ResponseStatusException;
 
+import java.util.Collections;
+import java.util.List;
 import java.util.Optional;
 import java.util.UUID;
 
@@ -35,6 +42,8 @@ class PlayerServiceImplTest {
 
     @Mock PlayerRepository playerRepository;
     @Mock PlayerProgressRepository playerProgressRepository;
+    @Mock PlayerCollectionRepository playerCollectionRepository;
+    @Mock CardCacheService cardCacheService;
     @Mock JwtUtil jwtUtil;
 
     @InjectMocks PlayerServiceImpl playerService;
@@ -223,6 +232,88 @@ class PlayerServiceImplTest {
                     .isInstanceOf(UsernameNotFoundException.class);
 
             verify(playerRepository, never()).save(any());
+        }
+    }
+
+    // ── getPlayerCollection ───────────────────────────────────────────────────
+
+    @Nested
+    @DisplayName("getPlayerCollection")
+    class GetPlayerCollection {
+
+        private CardResponseDto buildCard(String id, String name) {
+            return new CardResponseDto(id, name, "Pokémon", List.of("Basic"),
+                    "60", List.of("Fire"), null, null, null, null, null, null, "Common", null);
+        }
+
+        private PlayerCollectionEntity buildEntry(String cardId, int quantity) {
+            return PlayerCollectionEntity.builder()
+                    .id(UUID.randomUUID())
+                    .playerId(player.getId())
+                    .cardId(cardId)
+                    .quantity(quantity)
+                    .build();
+        }
+
+        @Test
+        @DisplayName("should return all owned cards with their quantities")
+        void shouldReturnCollectionWithQuantities() {
+            // Arrange
+            CardResponseDto card1 = buildCard("xy1-1", "Charmander");
+            CardResponseDto card2 = buildCard("xy1-2", "Charmeleon");
+            PlayerCollectionEntity entry1 = buildEntry("xy1-1", 3);
+            PlayerCollectionEntity entry2 = buildEntry("xy1-2", 1);
+
+            when(playerCollectionRepository.findByPlayerId(player.getId()))
+                    .thenReturn(List.of(entry1, entry2));
+            when(cardCacheService.findCardById("xy1-1")).thenReturn(Optional.of(card1));
+            when(cardCacheService.findCardById("xy1-2")).thenReturn(Optional.of(card2));
+
+            // Act
+            List<PlayerCollectionCardDto> result = playerService.getPlayerCollection(player.getId());
+
+            // Assert
+            assertThat(result).hasSize(2);
+            assertThat(result.get(0).card().id()).isEqualTo("xy1-1");
+            assertThat(result.get(0).quantity()).isEqualTo(3);
+            assertThat(result.get(1).card().id()).isEqualTo("xy1-2");
+            assertThat(result.get(1).quantity()).isEqualTo(1);
+        }
+
+        @Test
+        @DisplayName("should return empty list when player has no cards")
+        void shouldReturnEmptyListWhenCollectionIsEmpty() {
+            // Arrange
+            when(playerCollectionRepository.findByPlayerId(player.getId()))
+                    .thenReturn(Collections.emptyList());
+
+            // Act
+            List<PlayerCollectionCardDto> result = playerService.getPlayerCollection(player.getId());
+
+            // Assert
+            assertThat(result).isEmpty();
+        }
+
+        @Test
+        @DisplayName("should skip cards whose id is not found in the cache")
+        void shouldSkipCardsMissingFromCache() {
+            // Arrange
+            PlayerCollectionEntity validEntry   = buildEntry("xy1-1", 2);
+            PlayerCollectionEntity missingEntry = buildEntry("ghost-99", 1);
+
+            when(playerCollectionRepository.findByPlayerId(player.getId()))
+                    .thenReturn(List.of(validEntry, missingEntry));
+            when(cardCacheService.findCardById("xy1-1"))
+                    .thenReturn(Optional.of(buildCard("xy1-1", "Charmander")));
+            when(cardCacheService.findCardById("ghost-99"))
+                    .thenReturn(Optional.empty());
+
+            // Act
+            List<PlayerCollectionCardDto> result = playerService.getPlayerCollection(player.getId());
+
+            // Assert
+            assertThat(result).hasSize(1);
+            assertThat(result.get(0).card().id()).isEqualTo("xy1-1");
         }
     }
 
