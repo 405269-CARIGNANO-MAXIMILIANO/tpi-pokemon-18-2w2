@@ -38,15 +38,19 @@ export class DeckListPage implements OnInit {
   private cardMap = new Map<string, Card>();
 
   ngOnInit(): void {
-    forkJoin({
-      decks: this.deckService.getDecks(),
-      cards: this.cardService.getCards({ size: 250 })
-    }).subscribe({
-      next: ({ decks, cards }) => {
-        cards.forEach(c => this.cardMap.set(c.id, c));
+    this.deckService.getDecks().subscribe({
+      next: decks => {
         this.decks = decks.map(deck => this.enrichDeck(deck));
         this.loading = false;
         this.cdr.markForCheck();
+
+        this.cardService.getCards({ size: 250 }).subscribe({
+          next: cards => {
+            cards.forEach(c => this.cardMap.set(c.id, c));
+            this.decks = this.decks.map(deck => this.enrichDeck(deck));
+            this.cdr.markForCheck();
+          }
+        });
       },
       error: () => { this.loading = false; this.cdr.markForCheck(); }
     });

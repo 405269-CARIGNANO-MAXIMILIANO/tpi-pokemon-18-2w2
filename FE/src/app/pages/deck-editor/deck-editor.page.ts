@@ -51,6 +51,7 @@ export class DeckEditorPage implements OnInit, OnDestroy {
   selectedEnergyType: EnergyType | null = null;
   loadingCatalog = true;
   saving = false;
+  nameTouched = false;
   validationErrors: string[] = [];
   showValidationModal = false;
 
@@ -80,7 +81,7 @@ export class DeckEditorPage implements OnInit, OnDestroy {
           this.loadingCatalog = false;
 
           this.deckName = deck.name;
-          const cardMap = new Map(this.allCollectionCards.map(c => [c.id, c]));
+          const cardMap = new Map<string, Card>(this.allCollectionCards.map(c => [c.id, c]));
           const ids: string[] = deck.cardIds ?? [];
           const counts = new Map<string, number>();
           for (const id of ids) counts.set(id, (counts.get(id) ?? 0) + 1);
@@ -230,10 +231,16 @@ export class DeckEditorPage implements OnInit, OnDestroy {
     return colors[type] ?? '#9CA3AF';
   }
 
+  onNameInput(value: string): void {
+    this.deckName = value;
+    this.nameTouched = true;
+    this.cdr.markForCheck();
+  }
+
   save(): void {
     if (!this.deckName.trim()) {
-      this.validationErrors = ['The deck must have a name.'];
-      this.showValidationModal = true;
+      this.nameTouched = true;
+      this.cdr.markForCheck();
       return;
     }
 

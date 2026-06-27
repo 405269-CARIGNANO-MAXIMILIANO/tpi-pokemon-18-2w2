@@ -1,11 +1,19 @@
 <div class="h-16 bg-[#52AFF2] rounded-xs font-press-start flex items-center px-4 m-4 shadow-[5px_3px_0px_#000000a3]">BUILD NEW DECK</div>
-<div class="px-6 py-3 flex gap-3 items-center flex-shrink-0">
-    <input
-      class="flex-1 bg-white border-2 border-[#232323] px-3 py-2 font-press-start text-[9px] text-[#232323] outline-none focus:border-[#00e3b4] rounded-xs"
-      type="text"
-      placeholder="Deck name..."
-      [value]="deckName"
-      (input)="deckName = $any($event.target).value">
+<div class="px-6 pt-3 pb-1 flex gap-3 items-start flex-shrink-0">
+    <div class="flex-1 flex flex-col gap-1">
+      @if (nameTouched && !deckName.trim()) {
+        <p class="font-press-start text-[7px] text-red-600">⚠ Deck name is required</p>
+      }
+      <input
+        class="w-full bg-white px-3 py-2 font-press-start text-[9px] text-[#232323] outline-none rounded-xs border-2"
+        [class.border-red-500]="nameTouched && !deckName.trim()"
+        [class.border-[#232323]]="!(nameTouched && !deckName.trim())"
+        [class.focus:border-[#00e3b4]]="!(nameTouched && !deckName.trim())"
+        type="text"
+        placeholder="Deck name..."
+        [value]="deckName"
+        (input)="onNameInput($any($event.target).value)">
+    </div>
     <app-button variant="primary" [loading]="saving" (clicked)="save()" size="sm">SAVE</app-button>
     <span class="px-4 py-2 bg-[#f5c518] border-2 border-[#232323] font-press-start text-[8px] text-[#232323] whitespace-nowrap rounded-xs">
       {{ cardCount }} / 60 CARDS
