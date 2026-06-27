@@ -36,6 +36,7 @@ import java.util.UUID;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.ArgumentMatchers.anyInt;
 import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.times;
@@ -207,7 +208,7 @@ class MissionServiceImplTest {
                     .build();
 
             when(playerMissionRepository.findById(missionId)).thenReturn(Optional.of(mission));
-            when(levelService.addExperience(any(), any())).thenReturn(false);
+            when(levelService.addExperience(any(), anyInt())).thenReturn(false);
             when(playerMissionRepository.countByPlayerCategoryAndStatus(
                     eq(playerId), eq(MissionCategoryEnum.DAILY), any(), eq(MissionStatusEnum.CLAIMED)))
                     .thenReturn(5L);
