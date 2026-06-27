@@ -36,12 +36,16 @@ public class KnockoutProcessor {
                         .prizeCardsRemaining(state.getPrizeCards(opponentId).size())
                         .build());
 
-        // Auto-promote: discard the KO'd Active and bring up the first Bench Pokémon.
-        PokemonCard promoted = null;
+        // Discard the KO'd Active and leave the slot empty: the owner chooses the replacement
+        // interactively (the AI promotes automatically via AiPlayerService). If the Bench is
+        // empty the owner has no Pokémon left and loses.
+        boolean replacementRequired = false;
+        boolean ownerHasNoPokemon = false;
         if (state instanceof ActiveState active) {
-            promoted = active.getPlayerState(ownerId).knockOutActiveAndPromote();
+            active.getPlayerState(ownerId).knockOutActive();
+            replacementRequired = !state.getBench(ownerId).isEmpty();
+            ownerHasNoPokemon = !replacementRequired;
         }
-        boolean ownerHasNoPokemon = promoted == null && state.getBench(ownerId).isEmpty();
 
         Optional<VictoryResult> victory = victoryChecker.check(
                 0, 0,
@@ -59,16 +63,16 @@ public class KnockoutProcessor {
                         .prizeCardsTaken(prizeCardsGranted)
                         .build());
 
-        log.info("KO procesado — Pokémon: {}, dueño: {}, premios: {}, promovido: {}, fin: {}",
+        log.info("KO procesado — Pokémon: {}, dueño: {}, premios: {}, requiere reemplazo: {}, fin: {}",
                 defeated.getName(), ownerId, prizeCardsGranted,
-                promoted == null ? "ninguno" : promoted.getName(), victory.isPresent());
+                replacementRequired, victory.isPresent());
 
         return KnockoutResult.builder()
                 .defeatedPokemon(defeated)
                 .ownerId(ownerId)
                 .opponentId(opponentId)
                 .prizeCardsGranted(prizeCardsGranted)
-                .replacementRequired(false)
+                .replacementRequired(replacementRequired)
                 .gameEnded(victory.isPresent())
                 .victoryResult(victory.orElse(null))
                 .build();

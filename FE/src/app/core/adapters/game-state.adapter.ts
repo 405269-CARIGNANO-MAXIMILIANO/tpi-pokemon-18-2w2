@@ -99,5 +99,6 @@ function adaptCard(raw: any): CardInfo {
     name:     raw.name,
     imageUrl: raw.imageUrl ?? raw.cardData?.images?.small ?? PLACEHOLDER,
     type:     raw.supertype ?? raw.superType ?? raw.type ?? 'UNKNOWN',
+    subtype:  raw.subtype ?? null,
   };
 }

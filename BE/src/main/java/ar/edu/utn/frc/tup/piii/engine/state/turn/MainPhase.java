@@ -46,10 +46,6 @@ public class MainPhase extends BaseTurnPhase {
     private final RuleValidator ruleValidator;
     private final EventStoreService eventStore;
 
-    private boolean energyAttachedThisTurn;
-    private boolean retreatedThisTurn;
-    private boolean supporterPlayedThisTurn;
-
     public MainPhase(RuleValidator ruleValidator, EventStoreService eventStore) {
         this.ruleValidator = ruleValidator;
         this.eventStore = eventStore;
@@ -58,17 +54,11 @@ public class MainPhase extends BaseTurnPhase {
     @Override
     public void onEnter(GameState state) {
         super.onEnter(state);
-        resetTurnFlags();
+        // Per-turn flags live on ActiveState (so they're captured by snapshots) — reset them here.
+        if (state instanceof ActiveState active) {
+            active.resetTurnFlags();
+        }
         log.info("Main phase iniciado — todas las acciones habilitadas");
-    }
-
-    /** Resets per-turn flags. Called automatically on onEnter for each new turn. */
-    public void resetTurnFlags() {
-        energyAttachedThisTurn = false;
-        retreatedThisTurn = false;
-        supporterPlayedThisTurn = false;
-        log.debug("Flags de turno reseteados (energy={}, retreat={}, supporter={})",
-                energyAttachedThisTurn, retreatedThisTurn, supporterPlayedThisTurn);
     }
 
     @Override
@@ -180,7 +170,7 @@ public class MainPhase extends BaseTurnPhase {
         UUID playerId = active.getCurrentTurnPlayerId();
         PlayerGameState ps = active.getPlayerState(playerId);
 
-        ValidationResult limit = ruleValidator.validateAttachEnergy(energyAttachedThisTurn);
+        ValidationResult limit = ruleValidator.validateAttachEnergy(active.isEnergyAttachedThisTurn());
         if (limit.isInvalid()) {
             return PhaseResult.failure(limit.getErrorMessage());
         }
@@ -197,7 +187,7 @@ public class MainPhase extends BaseTurnPhase {
 
         target.attachEnergy(energy);
         ps.removeFromHand(energy);
-        energyAttachedThisTurn = true;
+        active.setEnergyAttachedThisTurn(true);
 
         eventStore.appendEvent(active.getGameId(), EventTypeEnum.ENERGY_ATTACHED,
                 new CardActionPayload(playerId, energy.getId(), energy.getName(), target.getName()));
@@ -206,13 +196,14 @@ public class MainPhase extends BaseTurnPhase {
     }
 
     private PhaseResult handlePlaySupporterTrainer(GameState state, PlayerAction action) {
-        ValidationResult limit = ruleValidator.validateSupporter(supporterPlayedThisTurn);
+        ActiveState active = requireActiveState(state);
+        ValidationResult limit = ruleValidator.validateSupporter(active.isSupporterPlayedThisTurn());
         if (limit.isInvalid()) {
             return PhaseResult.failure(limit.getErrorMessage());
         }
         PhaseResult result = handlePlayTrainer(state, action, true);
         if (result.isSuccess()) {
-            supporterPlayedThisTurn = true;
+            active.setSupporterPlayedThisTurn(true);
         }
         return result;
     }
@@ -251,7 +242,7 @@ public class MainPhase extends BaseTurnPhase {
         UUID playerId = active.getCurrentTurnPlayerId();
         PlayerGameState ps = active.getPlayerState(playerId);
 
-        ValidationResult limit = ruleValidator.validateRetreatAction(retreatedThisTurn);
+        ValidationResult limit = ruleValidator.validateRetreatAction(active.isRetreatedThisTurn());
         if (limit.isInvalid()) {
             return PhaseResult.failure(limit.getErrorMessage());
         }
@@ -282,7 +273,7 @@ public class MainPhase extends BaseTurnPhase {
         if (!ps.retreatActive(replacement, retreatCost)) {
             return PhaseResult.failure("No se pudo retirar el Pokémon Activo");
         }
-        retreatedThisTurn = true;
+        active.setRetreatedThisTurn(true);
 
         eventStore.appendEvent(active.getGameId(), EventTypeEnum.RETREAT_EXECUTED,
                 new CardActionPayload(playerId, replacement.getId(), replacement.getName(), activePokemon.getName()));
