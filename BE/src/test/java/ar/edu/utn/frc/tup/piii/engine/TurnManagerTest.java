@@ -18,6 +18,7 @@ import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
+import org.springframework.context.ApplicationEventPublisher;
 
 import java.util.List;
 import java.util.Set;
@@ -51,6 +52,7 @@ class TurnManagerTest {
     @Mock StatusEffectManagerService statusEffectManager;
     @Mock EventStoreService eventStore;
     @Mock GameEventPublisherInterface eventPublisher;
+    @Mock ApplicationEventPublisher missionEventPublisher;
     @Mock GameState mockState;
 
     TurnManager turnManager;
@@ -62,7 +64,7 @@ class TurnManagerTest {
                 mulliganChecker, coinTossService, fieldSetupService,
                 ruleValidator, attackPipeline, knockoutProcessor,
                 victoryConditionChecker, statusEffectManager,
-                eventStore, eventPublisher);
+                eventStore, eventPublisher, missionEventPublisher);
         gameId = UUID.randomUUID();
     }
 
