@@ -90,7 +90,7 @@ public class PackServiceImpl implements PackService {
         PendingPackDto pending = createPendingPack(playerId, PackType.FREE);
         // cooldown is registered after the pack is persisted to avoid consuming it on failure
         freePackCooldownService.registerClaim(playerId);
-        log.info("Sobre gratis reclamado — player={} packId={}", playerId, pending.id());
+        log.info("Sobre gratis reclamado — player={} packId={}", playerId, pending.packId());
         return pending;
     }
 
