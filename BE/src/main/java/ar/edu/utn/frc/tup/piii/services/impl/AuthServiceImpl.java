@@ -12,6 +12,7 @@ import ar.edu.utn.frc.tup.piii.enums.PackType;
 
 import ar.edu.utn.frc.tup.piii.repositories.PlayerRepository;
 import ar.edu.utn.frc.tup.piii.services.AuthService;
+import ar.edu.utn.frc.tup.piii.services.InitialDeckService;
 import ar.edu.utn.frc.tup.piii.services.PackService;
 import ar.edu.utn.frc.tup.piii.utils.JwtUtil;
 import lombok.RequiredArgsConstructor;
@@ -36,6 +37,7 @@ public class AuthServiceImpl implements AuthService {
     private final AuthenticationManager authenticationManager;
     private final JwtUtil jwtUtil;
     private final PackService packService;
+    private final InitialDeckService initialDeckService;
 
     @Override
     @Transactional
@@ -74,6 +76,7 @@ public class AuthServiceImpl implements AuthService {
 
         log.info("Registered new player: {}", request.getUsername());
 
+        initialDeckService.assignInitialDeck(saved.getId());
         packService.createPendingPack(saved.getId(), PackType.WELCOME);
 
         String token = jwtUtil.generateToken(request.getUsername());

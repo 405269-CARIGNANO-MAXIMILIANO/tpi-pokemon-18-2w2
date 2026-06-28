@@ -12,6 +12,7 @@ import ar.edu.utn.frc.tup.piii.repositories.PlayerProgressRepository;
 import ar.edu.utn.frc.tup.piii.enums.PackType;
 
 import ar.edu.utn.frc.tup.piii.repositories.PlayerRepository;
+import ar.edu.utn.frc.tup.piii.services.InitialDeckService;
 import ar.edu.utn.frc.tup.piii.services.PackService;
 import ar.edu.utn.frc.tup.piii.utils.JwtUtil;
 import org.junit.jupiter.api.BeforeEach;
@@ -43,6 +44,7 @@ class AuthServiceImplTest {
     @Mock AuthenticationManager authenticationManager;
     @Mock JwtUtil jwtUtil;
     @Mock PackService packService;
+    @Mock InitialDeckService initialDeckService;
 
     @InjectMocks AuthServiceImpl authService;
 
