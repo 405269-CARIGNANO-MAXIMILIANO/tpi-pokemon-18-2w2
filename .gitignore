@@ -37,3 +37,6 @@ build/
 ### Claude Code ###
 .claude/worktrees/
 CONTEXT_MAP.md
+
+### Local env ###
+.env

@@ -31,6 +31,7 @@ public class GlobalExceptionHandler {
      */
     @ExceptionHandler(UsernameNotFoundException.class)
     public ResponseEntity<ErrorApi> handleUsernameNotFound(UsernameNotFoundException ex) {
+        log.warn("Usuario no encontrado: {}", ex.getMessage());
         return buildResponse(HttpStatus.NOT_FOUND, ex.getMessage());
     }
 
@@ -42,6 +43,7 @@ public class GlobalExceptionHandler {
      */
     @ExceptionHandler(BadCredentialsException.class)
     public ResponseEntity<ErrorApi> handleBadCredentials(BadCredentialsException ex) {
+        log.warn("Intento de login con credenciales inválidas");
         return buildResponse(HttpStatus.UNAUTHORIZED, "Invalid credentials");
     }
 
@@ -108,6 +110,7 @@ public class GlobalExceptionHandler {
      */
     @ExceptionHandler(NotYourTurnException.class)
     public ResponseEntity<ErrorApi> handleNotYourTurn(NotYourTurnException ex) {
+        log.warn("Acción fuera de turno detectada: {}", ex.getMessage());
         return buildResponse(HttpStatus.CONFLICT, ex.getMessage());
     }
 
