@@ -225,9 +225,11 @@ public class DeckValidator {
      * @return {@code true} if the card is a Basic Energy
      */
     private boolean isBasicEnergy(CardResponseDto card) {
-        return card.subtypes() != null
-               && card.subtypes().stream()
-                      .anyMatch(s -> SUBTYPE_BASIC_ENERGY.equalsIgnoreCase(s));
+        if (!SUPERTYPE_ENERGY.equalsIgnoreCase(card.supertype())) return false;
+        if (card.subtypes() == null) return false;
+        return card.subtypes().stream()
+                   .anyMatch(s -> SUBTYPE_BASIC_ENERGY.equalsIgnoreCase(s)
+                               || SUBTYPE_BASIC.equalsIgnoreCase(s));
     }
 
     /**

@@ -39,20 +39,20 @@ public class InitialDeckServiceImpl implements InitialDeckService {
         new CardEntry("Delphox",           "Pokémon", "Fire",  1),
         new CardEntry("Froakie",           "Pokémon", "Water", 3),
         new CardEntry("Frogadier",         "Pokémon", "Water", 2),
-        new CardEntry("Blastoise",         "Pokémon", "Water", 1),
+        new CardEntry("Blastoise-EX",       "Pokémon", "Water", 1),
         new CardEntry("Lapras",            "Pokémon", "Water", 2),
         new CardEntry("Slugma",            "Pokémon", "Fire",  2),
         new CardEntry("Magcargo",          "Pokémon", "Fire",  2),
         // Trainers - 16
-        new CardEntry("Tierno",            "Trainer", null,    3),
+        new CardEntry("Shauna",            "Trainer", null,    3),
         new CardEntry("Professor Sycamore","Trainer", null,    2),
-        new CardEntry("Pokémon Fan Club",  "Trainer", null,    2),
+        new CardEntry("Cassius",           "Trainer", null,    2),
         new CardEntry("Roller Skates",     "Trainer", null,    4),
-        new CardEntry("Potion",            "Trainer", null,    3),
+        new CardEntry("Super Potion",      "Trainer", null,    3),
         new CardEntry("Professor's Letter","Trainer", null,    2),
         // Energy - 26
-        new CardEntry("Water Energy",      "Energy",  "Water", 14),
-        new CardEntry("Fire Energy",       "Energy",  "Fire",  12)
+        new CardEntry("Water Energy",      "Energy",  null, 14),
+        new CardEntry("Fire Energy",       "Energy",  null, 12)
     );
 
     @Override

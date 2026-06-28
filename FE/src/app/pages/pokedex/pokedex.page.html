@@ -66,6 +66,9 @@
             @if (newCardIds.has(card.id)) {
               <span class="absolute top-0 right-1 bg-[#e53e3e] text-white font-press-start text-[9px] px-1 py-0.5 border border-[#232323] pointer-events-none leading-none">NEW</span>
             }
+            @if ((card.quantity ?? 0) > 1) {
+              <span class="absolute bottom-1 right-1 bg-[#232323] text-white font-press-start text-[9px] px-1 py-0.5 border border-[#232323] pointer-events-none leading-none">×{{ card.quantity }}</span>
+            }
           </div>
         }
       </div>
