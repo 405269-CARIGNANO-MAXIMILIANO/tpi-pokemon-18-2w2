@@ -15,6 +15,7 @@ import ar.edu.utn.frc.tup.piii.engine.state.turn.SetupPhase;
 import ar.edu.utn.frc.tup.piii.engine.state.turn.TurnPhase;
 import ar.edu.utn.frc.tup.piii.enums.ActionTypeEnum;
 import ar.edu.utn.frc.tup.piii.enums.TurnPhaseTypeEnum;
+import ar.edu.utn.frc.tup.piii.engine.strategy.trainer.TrainerEffectRegistry;
 import ar.edu.utn.frc.tup.piii.services.CoinTossService;
 import ar.edu.utn.frc.tup.piii.services.EventStoreService;
 import ar.edu.utn.frc.tup.piii.services.FieldSetupService;
@@ -63,6 +64,7 @@ public class TurnManager {
     private final EventStoreService eventStore;
     private final GameEventPublisherInterface eventPublisher;
     private final ApplicationEventPublisher missionEventPublisher;
+    private final TrainerEffectRegistry trainerEffectRegistry;
 
     private final Map<UUID, GameTurnSession> sessions = new ConcurrentHashMap<>();
 
@@ -76,7 +78,8 @@ public class TurnManager {
                        StatusEffectManagerService statusEffectManager,
                        EventStoreService eventStore,
                        GameEventPublisherInterface eventPublisher,
-                       ApplicationEventPublisher missionEventPublisher) {
+                       ApplicationEventPublisher missionEventPublisher,
+                       TrainerEffectRegistry trainerEffectRegistry) {
         this.mulliganChecker = mulliganChecker;
         this.coinTossService = coinTossService;
         this.fieldSetupService = fieldSetupService;
@@ -88,6 +91,7 @@ public class TurnManager {
         this.eventStore = eventStore;
         this.eventPublisher = eventPublisher;
         this.missionEventPublisher = missionEventPublisher;
+        this.trainerEffectRegistry = trainerEffectRegistry;
     }
 
     /**
@@ -220,7 +224,7 @@ public class TurnManager {
         Map<TurnPhaseTypeEnum, TurnPhase> map = new EnumMap<>(TurnPhaseTypeEnum.class);
         map.put(TurnPhaseTypeEnum.SETUP, new SetupPhase(mulliganChecker, coinTossService, fieldSetupService));
         map.put(TurnPhaseTypeEnum.DRAW, new DrawPhase(mulliganChecker));
-        map.put(TurnPhaseTypeEnum.MAIN, new MainPhase(ruleValidator, eventStore, missionEventPublisher));
+        map.put(TurnPhaseTypeEnum.MAIN, new MainPhase(ruleValidator, eventStore, missionEventPublisher, trainerEffectRegistry));
         map.put(TurnPhaseTypeEnum.ATTACK, new AttackPhase(
                 attackPipeline, knockoutProcessor, victoryConditionChecker,
                 ruleValidator, eventStore, eventPublisher, missionEventPublisher));

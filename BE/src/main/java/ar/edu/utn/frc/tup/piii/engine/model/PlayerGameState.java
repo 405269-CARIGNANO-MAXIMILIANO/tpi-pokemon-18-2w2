@@ -81,6 +81,19 @@ public class PlayerGameState {
         return picked.size();
     }
 
+    /** Moves up to {@code count} Basic Energy cards from the deck to the hand. */
+    public int moveBasicEnergyToHand(int count) {
+        if (count <= 0) return 0;
+        List<Card> picked = new ArrayList<>();
+        for (Card c : deck) {
+            if (picked.size() >= count) break;
+            if (c instanceof EnergyCard ec && ec.isBasic()) picked.add(c);
+        }
+        deck.removeAll(picked);
+        hand.addAll(picked);
+        return picked.size();
+    }
+
     public void setupPrizeCards(int count) {
         int actual = Math.min(count, deck.size());
         prizeCards.addAll(deck.subList(0, actual));
@@ -130,6 +143,7 @@ public class PlayerGameState {
      */
     public PokemonCard knockOutActiveAndPromote() {
         if (activePokemon != null) {
+            discardToolIfPresent(activePokemon);
             discardPile.add(activePokemon);
             activePokemon = null;
         }
@@ -145,6 +159,7 @@ public class PlayerGameState {
      */
     public void knockOutActive() {
         if (activePokemon != null) {
+            discardToolIfPresent(activePokemon);
             discardPile.add(activePokemon);
             activePokemon = null;
         }
@@ -236,6 +251,28 @@ public class PlayerGameState {
         if (activePokemon != null) all.add(activePokemon);
         all.addAll(bench);
         return Collections.unmodifiableList(all);
+    }
+
+    private void discardToolIfPresent(PokemonCard pokemon) {
+        var tool = pokemon.detachTool();
+        if (tool != null) discardPile.add(tool);
+    }
+
+    /** Removes the active Pokémon from its slot without discarding it. Returns the card, or null. */
+    public PokemonCard removeActivePokemon() {
+        PokemonCard p = activePokemon;
+        activePokemon = null;
+        return p;
+    }
+
+    /** Removes a Pokémon from the bench without discarding it. Returns false if not found. */
+    public boolean removeFromBench(PokemonCard pokemon) {
+        return bench.remove(pokemon);
+    }
+
+    /** Adds a card directly to the deck (bottom). */
+    public void returnCardToDeck(Card card) {
+        if (card != null) deck.add(card);
     }
 
     public UUID getPlayerId() { return playerId; }

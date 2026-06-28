@@ -5,7 +5,4 @@ package ar.edu.utn.frc.tup.piii.engine.strategy.trainer;
  * Only 1 Stadium per turn. Stays in the shared zone until replaced.
  * Each concrete implementation handles one specific Stadium card's effect.
  */
-public interface StadiumEffectStrategy {
-
-    // TODO: define execute(context) and onReplaced(context) methods
-}
+public interface StadiumEffectStrategy extends TrainerCardEffect {}

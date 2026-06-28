@@ -3,6 +3,9 @@ package ar.edu.utn.frc.tup.piii.engine;
 import ar.edu.utn.frc.tup.piii.engine.model.ValidationResult;
 import ar.edu.utn.frc.tup.piii.engine.model.card.Attack;
 import ar.edu.utn.frc.tup.piii.engine.model.card.PokemonCard;
+import ar.edu.utn.frc.tup.piii.engine.model.card.TrainerCard;
+import ar.edu.utn.frc.tup.piii.engine.state.ActiveState;
+import ar.edu.utn.frc.tup.piii.enums.TrainerTypeEnum;
 import ar.edu.utn.frc.tup.piii.services.StatusEffectManagerService;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Component;
@@ -62,6 +65,29 @@ public class RuleValidator {
     public ValidationResult validateRetreatAction(boolean retreatedThisTurn) {
         if (retreatedThisTurn) {
             return ValidationResult.error("Ya retiraste tu Pokémon Activo este turno.");
+        }
+        return ValidationResult.ok();
+    }
+
+    /**
+     * Validates subtype-level rules before playing a Trainer card.
+     * Checks Supporter once-per-turn limit.
+     */
+    public ValidationResult validateTrainerPlay(TrainerCard card, ActiveState state) {
+        if (card.getTrainerType() == TrainerTypeEnum.SUPPORTER
+                && state.isSupporterPlayedThisTurn()) {
+            return ValidationResult.error("Ya jugaste un Partidario este turno.");
+        }
+        return ValidationResult.ok();
+    }
+
+    /**
+     * Validates that the target Pokémon does not already have a Tool equipped.
+     */
+    public ValidationResult validateTool(PokemonCard target) {
+        if (target.getEquippedTool() != null) {
+            return ValidationResult.error(
+                    target.getName() + " ya tiene una Herramienta equipada.");
         }
         return ValidationResult.ok();
     }

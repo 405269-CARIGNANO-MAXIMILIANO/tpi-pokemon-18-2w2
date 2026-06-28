@@ -75,10 +75,6 @@ public class FieldSetupService {
         PlayerProgressEntity progress = progressRepository.findByPlayerId(playerId)
                 .orElseThrow(() -> new IllegalStateException("Progreso no encontrado: " + playerId));
 
-        if (soloMode && !progress.isSoloModeUnlocked()) {
-            throw new IllegalArgumentException(
-                    "El modo solo no está desbloqueado. Alcanzá el nivel 3 para jugarlo.");
-        }
         if (!soloMode && !progress.isVersusModeUnlocked()) {
             throw new IllegalArgumentException(
                     "El modo versus no está desbloqueado. Alcanzá el nivel 10 para jugarlo.");

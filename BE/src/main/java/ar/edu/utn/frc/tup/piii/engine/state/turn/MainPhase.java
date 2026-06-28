@@ -10,11 +10,14 @@ import ar.edu.utn.frc.tup.piii.engine.model.card.PokemonStage;
 import ar.edu.utn.frc.tup.piii.engine.model.card.TrainerCard;
 import ar.edu.utn.frc.tup.piii.engine.state.ActiveState;
 import ar.edu.utn.frc.tup.piii.engine.state.GameState;
+import ar.edu.utn.frc.tup.piii.engine.strategy.trainer.EffectResult;
+import ar.edu.utn.frc.tup.piii.engine.strategy.trainer.TrainerCardEffect;
+import ar.edu.utn.frc.tup.piii.engine.strategy.trainer.TrainerEffectContext;
+import ar.edu.utn.frc.tup.piii.engine.strategy.trainer.TrainerEffectRegistry;
 import ar.edu.utn.frc.tup.piii.enums.ActionTypeEnum;
 import ar.edu.utn.frc.tup.piii.enums.CardTypeEnum;
 import ar.edu.utn.frc.tup.piii.enums.EventTypeEnum;
 import ar.edu.utn.frc.tup.piii.enums.MissionActionTypeEnum;
-import ar.edu.utn.frc.tup.piii.enums.SuperTypeEnum;
 import ar.edu.utn.frc.tup.piii.enums.TurnPhaseTypeEnum;
 import ar.edu.utn.frc.tup.piii.events.MissionActionEvent;
 import ar.edu.utn.frc.tup.piii.services.EventStoreService;
@@ -39,9 +42,9 @@ import java.util.Set;
  *
  * <p>Each handler mutates the acting player's {@link PlayerGameState} (resolved from
  * {@link ActiveState#getCurrentTurnPlayerId()}) using the card/target ids carried by the
- * {@link PlayerAction}, and appends an audit event. Trainer card <em>effects</em> are not yet
- * resolved (the effect strategies are pending, PTCG-57); playing a Trainer currently just moves
- * it from hand to the discard pile and enforces the per-turn limits.
+ * {@link PlayerAction}, and appends an audit event. Trainer card effects are resolved via
+ * {@link ar.edu.utn.frc.tup.piii.engine.strategy.trainer.TrainerEffectRegistry}; cards without
+ * a registered effect are played without effect (preserves backward compatibility).
  */
 public class MainPhase extends BaseTurnPhase {
 
@@ -50,12 +53,15 @@ public class MainPhase extends BaseTurnPhase {
     private final RuleValidator ruleValidator;
     private final EventStoreService eventStore;
     private final ApplicationEventPublisher missionEventPublisher;
+    private final TrainerEffectRegistry trainerEffectRegistry;
 
     public MainPhase(RuleValidator ruleValidator, EventStoreService eventStore,
-                     ApplicationEventPublisher missionEventPublisher) {
+                     ApplicationEventPublisher missionEventPublisher,
+                     TrainerEffectRegistry trainerEffectRegistry) {
         this.ruleValidator = ruleValidator;
         this.eventStore = eventStore;
         this.missionEventPublisher = missionEventPublisher;
+        this.trainerEffectRegistry = trainerEffectRegistry;
     }
 
     @Override
@@ -77,10 +83,10 @@ public class MainPhase extends BaseTurnPhase {
         if (type == ActionTypeEnum.PLAY_BASIC_POKEMON)     return handlePlayBasicPokemon(state, action);
         if (type == ActionTypeEnum.EVOLVE_POKEMON)         return handleEvolvePokemon(state, action);
         if (type == ActionTypeEnum.ATTACH_ENERGY)          return handleAttachEnergy(state, action);
-        if (type == ActionTypeEnum.PLAY_ITEM_TRAINER)      return handlePlayTrainer(state, action, false);
+        if (type == ActionTypeEnum.PLAY_ITEM_TRAINER)      return handlePlayTrainer(state, action);
         if (type == ActionTypeEnum.PLAY_SUPPORTER_TRAINER) return handlePlaySupporterTrainer(state, action);
-        if (type == ActionTypeEnum.PLAY_STADIUM_TRAINER)   return handlePlayTrainer(state, action, false);
-        if (type == ActionTypeEnum.PLAY_TOOL_TRAINER)      return handlePlayTrainer(state, action, false);
+        if (type == ActionTypeEnum.PLAY_STADIUM_TRAINER)   return handlePlayStadium(state, action);
+        if (type == ActionTypeEnum.PLAY_TOOL_TRAINER)      return handlePlayTool(state, action);
         if (type == ActionTypeEnum.USE_ABILITY)            return handleUseAbility(state);
         if (type == ActionTypeEnum.RETREAT_POKEMON)        return handleRetreatPokemon(state, action);
         if (type == ActionTypeEnum.END_TURN) {
@@ -220,7 +226,7 @@ public class MainPhase extends BaseTurnPhase {
         if (limit.isInvalid()) {
             return PhaseResult.failure(limit.getErrorMessage());
         }
-        PhaseResult result = handlePlayTrainer(state, action, true);
+        PhaseResult result = handlePlayTrainer(state, action);
         if (result.isSuccess()) {
             active.setSupporterPlayedThisTurn(true);
             missionEventPublisher.publishEvent(new MissionActionEvent(this,
@@ -229,36 +235,112 @@ public class MainPhase extends BaseTurnPhase {
         return result;
     }
 
-    /**
-     * Plays a Trainer card: moves it from hand to the discard pile.
-     * The card's <em>effect</em> is not resolved yet (PTCG-57 effect strategies pending).
-     */
-    private PhaseResult handlePlayTrainer(GameState state, PlayerAction action, boolean supporter) {
+    /** Item / ACE SPEC — discards the card and resolves its effect immediately. */
+    private PhaseResult handlePlayTrainer(GameState state, PlayerAction action) {
         ActiveState active = requireActiveState(state);
         UUID playerId = active.getCurrentTurnPlayerId();
         PlayerGameState ps = active.getPlayerState(playerId);
 
         Card card = ps.findInHandById(action.getCardId()).orElse(null);
-        if (!(card instanceof TrainerCard) && (card == null || card.getSuperType() != SuperTypeEnum.TRAINER)) {
+        if (!(card instanceof TrainerCard trainer)) {
             return PhaseResult.failure("La carta seleccionada no es un Entrenador: " + action.getCardId());
         }
 
-        ps.removeFromHand(card);
-        ps.addToDiscard(card);
+        ps.removeFromHand(trainer);
+        ps.addToDiscard(trainer);
 
         eventStore.appendEvent(active.getGameId(), EventTypeEnum.TRAINER_PLAYED,
-                new CardActionPayload(playerId, card.getId(), card.getName(), null));
-
+                new CardActionPayload(playerId, trainer.getId(), trainer.getName(), null));
         missionEventPublisher.publishEvent(new MissionActionEvent(this, playerId, MissionActionTypeEnum.PLAY_ANY_TRAINER, 1));
-        ActionTypeEnum actionType = action.getActionType();
-        if (actionType == ActionTypeEnum.PLAY_ITEM_TRAINER) {
-            missionEventPublisher.publishEvent(new MissionActionEvent(this, playerId, MissionActionTypeEnum.PLAY_ITEM_TRAINER, 1));
-        } else if (actionType == ActionTypeEnum.PLAY_STADIUM_TRAINER) {
-            missionEventPublisher.publishEvent(new MissionActionEvent(this, playerId, MissionActionTypeEnum.PLAY_STADIUM_IN_GAME, 1));
+        missionEventPublisher.publishEvent(new MissionActionEvent(this, playerId, MissionActionTypeEnum.PLAY_ITEM_TRAINER, 1));
+
+        EffectResult effect = resolveEffect(active, ps, action, trainer);
+        log.info("Jugador {} — Entrenador {} jugado: {}", playerId, trainer.getName(), effect.message());
+        return effect.isFailure() ? PhaseResult.failure(effect.message()) : PhaseResult.success();
+    }
+
+    /**
+     * Stadium — the card stays in the shared zone. Any previous Stadium goes to the discard pile.
+     * Only 1 Stadium card can be played per turn (enforced here).
+     */
+    private PhaseResult handlePlayStadium(GameState state, PlayerAction action) {
+        ActiveState active = requireActiveState(state);
+        UUID playerId = active.getCurrentTurnPlayerId();
+        PlayerGameState ps = active.getPlayerState(playerId);
+
+        Card card = ps.findInHandById(action.getCardId()).orElse(null);
+        if (!(card instanceof TrainerCard stadium)) {
+            return PhaseResult.failure("La carta seleccionada no es un Estadio: " + action.getCardId());
         }
 
-        log.info("Jugador {} — Entrenador {} jugado (efecto aún no resuelto)", playerId, card.getName());
+        ps.removeFromHand(stadium);
+
+        // Discard the previous Stadium if any
+        TrainerCard previous = active.getStadiumCard();
+        if (previous != null) {
+            ps.addToDiscard(previous);
+        }
+        active.setStadiumCard(stadium);
+
+        eventStore.appendEvent(active.getGameId(), EventTypeEnum.TRAINER_PLAYED,
+                new CardActionPayload(playerId, stadium.getId(), stadium.getName(), null));
+        missionEventPublisher.publishEvent(new MissionActionEvent(this, playerId, MissionActionTypeEnum.PLAY_ANY_TRAINER, 1));
+        missionEventPublisher.publishEvent(new MissionActionEvent(this, playerId, MissionActionTypeEnum.PLAY_STADIUM_IN_GAME, 1));
+
+        EffectResult effect = resolveEffect(active, ps, action, stadium);
+        log.info("Jugador {} — Estadio {} en juego: {}", playerId, stadium.getName(), effect.message());
+        return effect.isFailure() ? PhaseResult.failure(effect.message()) : PhaseResult.success();
+    }
+
+    /**
+     * Pokémon Tool — attaches to a target Pokémon. The card does NOT go to the discard pile;
+     * it persists on the Pokémon until the Pokémon is knocked out.
+     */
+    private PhaseResult handlePlayTool(GameState state, PlayerAction action) {
+        ActiveState active = requireActiveState(state);
+        UUID playerId = active.getCurrentTurnPlayerId();
+        PlayerGameState ps = active.getPlayerState(playerId);
+
+        Card card = ps.findInHandById(action.getCardId()).orElse(null);
+        if (!(card instanceof TrainerCard tool)) {
+            return PhaseResult.failure("La carta seleccionada no es una Herramienta: " + action.getCardId());
+        }
+
+        PokemonCard target = resolveTargetOrActive(ps, action.getTargetId());
+        if (target == null) {
+            return PhaseResult.failure("No hay Pokémon objetivo para equipar la Herramienta.");
+        }
+
+        ValidationResult toolCheck = ruleValidator.validateTool(target);
+        if (toolCheck.isInvalid()) {
+            return PhaseResult.failure(toolCheck.getErrorMessage());
+        }
+
+        ps.removeFromHand(tool);
+        target.equipTool(tool);
+
+        eventStore.appendEvent(active.getGameId(), EventTypeEnum.TRAINER_PLAYED,
+                new CardActionPayload(playerId, tool.getId(), tool.getName(), target.getName()));
+        missionEventPublisher.publishEvent(new MissionActionEvent(this, playerId, MissionActionTypeEnum.PLAY_ANY_TRAINER, 1));
+
+        EffectResult effect = resolveEffect(active, ps, action, tool);
+        log.info("Jugador {} — Herramienta {} equipada a {}: {}",
+                playerId, tool.getName(), target.getName(), effect.message());
         return PhaseResult.success();
+    }
+
+    private EffectResult resolveEffect(ActiveState active, PlayerGameState ps,
+                                       PlayerAction action, TrainerCard trainer) {
+        UUID opponentId = active.getOpponentPlayerId(ps.getPlayerId());
+        PlayerGameState opponent = active.getPlayerState(opponentId);
+        TrainerEffectContext ctx = new TrainerEffectContext(active, ps, opponent, action);
+
+        return trainerEffectRegistry.find(trainer.getName())
+                .map(effect -> effect.apply(ctx))
+                .orElseGet(() -> {
+                    log.debug("Sin efecto registrado para Entrenador: {}", trainer.getName());
+                    return EffectResult.ok("Efecto de " + trainer.getName() + " no implementado.");
+                });
     }
 
     private PhaseResult handleUseAbility(GameState state) {

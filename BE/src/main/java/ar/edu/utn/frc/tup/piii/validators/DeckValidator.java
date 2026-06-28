@@ -200,6 +200,58 @@ public class DeckValidator {
         return currentDeckCount < MAX_DECKS_PER_PLAYER;
     }
 
+    /**
+     * Validates that no Special Energy card appears more than {@value #MAX_CARD_COPIES} times
+     * in the deck (by name, case-insensitive).
+     *
+     * <p>A card is considered Special Energy when its {@code supertype} is {@code "Energy"}
+     * and its subtypes list does <em>not</em> contain {@code "Basic Energy"} or {@code "Basic"}.
+     *
+     * @param deck the list of cards to check; must not be {@code null}
+     * @return a list of {@link ValidationIssue} objects for each Special Energy that exceeds the limit
+     */
+    public List<ValidationIssue> validateSpecialEnergyLimit(List<CardResponseDto> deck) {
+        List<ValidationIssue> issues = new ArrayList<>();
+
+        Map<String, Long> specialEnergyCounts = deck.stream()
+                .filter(this::isSpecialEnergy)
+                .filter(c -> c.name() != null)
+                .collect(Collectors.groupingBy(
+                        c -> c.name().toLowerCase(),
+                        Collectors.counting()
+                ));
+
+        specialEnergyCounts.forEach((name, count) -> {
+            if (count > MAX_CARD_COPIES) {
+                issues.add(ValidationIssue.builder()
+                        .code("SPECIAL_ENERGY_LIMIT_EXCEEDED")
+                        .message("Cannot have more than " + MAX_CARD_COPIES
+                                 + " copies of Special Energy: " + name)
+                        .build());
+            }
+        });
+
+        return issues;
+    }
+
+    /**
+     * Validates that there is at most {@value #MAX_ACE_SPEC_COPIES} ACE SPEC card in the deck.
+     *
+     * @param deck the list of cards to check; must not be {@code null}
+     * @return a list with one {@link ValidationIssue} if the limit is exceeded, otherwise empty
+     */
+    public List<ValidationIssue> validateAceTacticoLimit(List<CardResponseDto> deck) {
+        long aceSpecCount = deck.stream().filter(this::isAceSpec).count();
+        if (aceSpecCount > MAX_ACE_SPEC_COPIES) {
+            return List.of(ValidationIssue.builder()
+                    .code("ACE_SPEC_LIMIT_EXCEEDED")
+                    .message("Cannot have more than " + MAX_ACE_SPEC_COPIES
+                             + " ACE SPEC card in the deck (current: " + aceSpecCount + ")")
+                    .build());
+        }
+        return List.of();
+    }
+
     // ── Private helpers ───────────────────────────────────────────────────────
 
     /**
@@ -254,5 +306,9 @@ public class DeckValidator {
      */
     private boolean isAceSpec(CardResponseDto card) {
         return RARITY_ACE_SPEC.equalsIgnoreCase(card.rarity());
+    }
+
+    private boolean isSpecialEnergy(CardResponseDto card) {
+        return SUPERTYPE_ENERGY.equalsIgnoreCase(card.supertype()) && !isBasicEnergy(card);
     }
 }

@@ -4,6 +4,7 @@ import ar.edu.utn.frc.tup.piii.engine.model.PlayerGameState;
 import ar.edu.utn.frc.tup.piii.engine.chain.DamageModifier;
 import ar.edu.utn.frc.tup.piii.engine.model.card.Card;
 import ar.edu.utn.frc.tup.piii.engine.model.card.PokemonCard;
+import ar.edu.utn.frc.tup.piii.engine.model.card.TrainerCard;
 import ar.edu.utn.frc.tup.piii.enums.TurnPhaseTypeEnum;
 
 import java.util.ArrayList;
@@ -50,12 +51,18 @@ public class ActiveState implements GameState {
     private boolean retreatedThisTurn;
     private boolean supporterPlayedThisTurn;
 
+    /** The Stadium card currently in the shared zone (null if none). */
+    private TrainerCard stadiumCard;
+
     public boolean isEnergyAttachedThisTurn() { return energyAttachedThisTurn; }
     public void setEnergyAttachedThisTurn(boolean v) { this.energyAttachedThisTurn = v; }
     public boolean isRetreatedThisTurn() { return retreatedThisTurn; }
     public void setRetreatedThisTurn(boolean v) { this.retreatedThisTurn = v; }
     public boolean isSupporterPlayedThisTurn() { return supporterPlayedThisTurn; }
     public void setSupporterPlayedThisTurn(boolean v) { this.supporterPlayedThisTurn = v; }
+
+    public TrainerCard getStadiumCard() { return stadiumCard; }
+    public void setStadiumCard(TrainerCard card) { this.stadiumCard = card; }
 
     /** Clears the per-turn action flags at the start of each Main phase. */
     public void resetTurnFlags() {

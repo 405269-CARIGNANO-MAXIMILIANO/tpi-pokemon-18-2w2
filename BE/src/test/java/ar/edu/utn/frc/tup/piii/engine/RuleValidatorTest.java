@@ -23,7 +23,12 @@ import java.util.EnumMap;
 import java.util.List;
 import java.util.Map;
 
+import ar.edu.utn.frc.tup.piii.engine.model.card.TrainerCard;
+import ar.edu.utn.frc.tup.piii.engine.state.ActiveState;
+import ar.edu.utn.frc.tup.piii.enums.TrainerTypeEnum;
+
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.when;
 
 @ExtendWith(MockitoExtension.class)
@@ -265,6 +270,83 @@ class RuleValidatorTest {
 
             assertThat(result.isValid()).isFalse();
             assertThat(result.getErrorMessage()).contains("Ya retiraste tu Pokémon Activo este turno");
+        }
+    }
+
+    // ── validateTrainerPlay ───────────────────────────────────────────────────
+
+    @Nested
+    @DisplayName("validateTrainerPlay")
+    class ValidateTrainerPlay {
+
+        @Test
+        @DisplayName("Supporter no jugado aún → válido")
+        void supporterNoJugado_ok() {
+            TrainerCard supporter = new TrainerCard(
+                    "s-1", "Shauna", List.of(), false,
+                    TrainerTypeEnum.SUPPORTER, "Draw 5", false);
+            ActiveState state = mock(ActiveState.class);
+            when(state.isSupporterPlayedThisTurn()).thenReturn(false);
+
+            ValidationResult result = ruleValidator.validateTrainerPlay(supporter, state);
+
+            assertThat(result.isValid()).isTrue();
+        }
+
+        @Test
+        @DisplayName("Supporter ya jugado este turno → error")
+        void supporterYaJugado_error() {
+            TrainerCard supporter = new TrainerCard(
+                    "s-1", "Shauna", List.of(), false,
+                    TrainerTypeEnum.SUPPORTER, "Draw 5", false);
+            ActiveState state = mock(ActiveState.class);
+            when(state.isSupporterPlayedThisTurn()).thenReturn(true);
+
+            ValidationResult result = ruleValidator.validateTrainerPlay(supporter, state);
+
+            assertThat(result.isValid()).isFalse();
+            assertThat(result.getErrorMessage()).contains("Partidario");
+        }
+
+        @Test
+        @DisplayName("Item nunca tiene restricción de turno → siempre válido")
+        void item_siempreValido() {
+            TrainerCard item = new TrainerCard(
+                    "i-1", "Roller Skates", List.of(), false,
+                    TrainerTypeEnum.ITEM, "Flip coin", false);
+            ActiveState state = mock(ActiveState.class);
+
+            ValidationResult result = ruleValidator.validateTrainerPlay(item, state);
+
+            assertThat(result.isValid()).isTrue();
+        }
+    }
+
+    // ── validateTool ─────────────────────────────────────────────────────────
+
+    @Nested
+    @DisplayName("validateTool")
+    class ValidateTool {
+
+        @Test
+        @DisplayName("Pokémon sin herramienta → válido")
+        void sinHerramienta_ok() {
+            ValidationResult result = ruleValidator.validateTool(charmander);
+            assertThat(result.isValid()).isTrue();
+        }
+
+        @Test
+        @DisplayName("Pokémon ya tiene herramienta equipada → error con nombre del Pokémon")
+        void conHerramienta_error() {
+            TrainerCard tool = new TrainerCard(
+                    "t-1", "Giant Cape", List.of(), false,
+                    TrainerTypeEnum.TOOL, "Adds 10 HP", false);
+            charmander.equipTool(tool);
+
+            ValidationResult result = ruleValidator.validateTool(charmander);
+
+            assertThat(result.isValid()).isFalse();
+            assertThat(result.getErrorMessage()).contains("Charmander");
         }
     }
 }

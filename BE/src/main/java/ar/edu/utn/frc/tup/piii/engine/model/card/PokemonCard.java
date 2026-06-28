@@ -27,6 +27,7 @@ public class PokemonCard extends Card {
     private int entryTurn = 0;
     private int retreatCost = 0;
     private final List<EnergyCard> attachedEnergies = new ArrayList<>();
+    private TrainerCard equippedTool;
 
     public PokemonCard(String id, String name, CardTypeEnum cardType, List<Ability> abilities,
                        boolean shiny, int hp, List<Attack> attacks,
@@ -71,6 +72,27 @@ public class PokemonCard extends Card {
     public void setRetreatCost(int retreatCost) { this.retreatCost = Math.max(0, retreatCost); }
     public List<EnergyCard> getAttachedEnergies() { return Collections.unmodifiableList(attachedEnergies); }
     public void attachEnergy(EnergyCard energy) { attachedEnergies.add(Objects.requireNonNull(energy)); }
+
+    public TrainerCard getEquippedTool() { return equippedTool; }
+
+    /** Attaches a Tool to this Pokémon. Returns {@code false} if a tool is already equipped. */
+    public boolean equipTool(TrainerCard tool) {
+        if (equippedTool != null) return false;
+        equippedTool = Objects.requireNonNull(tool);
+        return true;
+    }
+
+    /** Removes and returns the equipped Tool, or {@code null} if none. */
+    public TrainerCard detachTool() {
+        TrainerCard t = equippedTool;
+        equippedTool = null;
+        return t;
+    }
+
+    /** Removes up to {@code count} damage counters (floored at 0). */
+    public void removeDamageCounters(int count) {
+        damageCounters = Math.max(0, damageCounters - count);
+    }
 
     /**
      * Detaches up to {@code count} energy cards (from the oldest attached) and returns them,

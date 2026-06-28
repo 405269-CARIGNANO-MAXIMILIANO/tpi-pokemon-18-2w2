@@ -603,4 +603,102 @@ class DeckValidatorTest {
                 List.of(), "ACE SPEC", null
         );
     }
+
+    /** Creates a Special Energy card (max 4 copies per deck). */
+    private CardResponseDto specialEnergyCard(String id, String name) {
+        return new CardResponseDto(
+                id, name, "Energy", List.of("Special Energy"),
+                null, List.of("Colorless"), null,
+                List.of(), List.of(), List.of(), List.of(),
+                List.of(), "Uncommon", null
+        );
+    }
+
+    // ── validateSpecialEnergyLimit ────────────────────────────────────────────
+
+    @Nested
+    @DisplayName("validateSpecialEnergyLimit")
+    class ValidateSpecialEnergyLimit {
+
+        @Test
+        @DisplayName("4 copias de Energía Especial → sin problemas")
+        void cuatroCopias_sinProblemas() {
+            List<CardResponseDto> deck = new ArrayList<>();
+            for (int i = 0; i < 4; i++) deck.add(specialEnergyCard("se-" + i, "Double Colorless Energy"));
+
+            List<ValidationIssue> issues = validator.validateSpecialEnergyLimit(deck);
+
+            assertThat(issues).isEmpty();
+        }
+
+        @Test
+        @DisplayName("5 copias de Energía Especial → issue SPECIAL_ENERGY_LIMIT_EXCEEDED")
+        void cincoCopias_retornaIssue() {
+            List<CardResponseDto> deck = new ArrayList<>();
+            for (int i = 0; i < 5; i++) deck.add(specialEnergyCard("se-" + i, "Double Colorless Energy"));
+
+            List<ValidationIssue> issues = validator.validateSpecialEnergyLimit(deck);
+
+            assertThat(issues).hasSize(1);
+            assertThat(issues.get(0).getCode()).isEqualTo("SPECIAL_ENERGY_LIMIT_EXCEEDED");
+        }
+
+        @Test
+        @DisplayName("Energía Básica no se cuenta como Especial")
+        void energiaBasica_noAfecta() {
+            List<CardResponseDto> deck = new ArrayList<>();
+            for (int i = 0; i < 10; i++) deck.add(basicEnergyCard("be-" + i, "Fire Energy"));
+
+            List<ValidationIssue> issues = validator.validateSpecialEnergyLimit(deck);
+
+            assertThat(issues).isEmpty();
+        }
+
+        @Test
+        @DisplayName("Mazo sin energías → sin problemas")
+        void sinEnergias_sinProblemas() {
+            List<ValidationIssue> issues = validator.validateSpecialEnergyLimit(List.of());
+            assertThat(issues).isEmpty();
+        }
+    }
+
+    // ── validateAceTacticoLimit ───────────────────────────────────────────────
+
+    @Nested
+    @DisplayName("validateAceTacticoLimit")
+    class ValidateAceTacticoLimit {
+
+        @Test
+        @DisplayName("1 AS TÁCTICO → sin problemas")
+        void unoAceSpec_sinProblemas() {
+            List<CardResponseDto> deck = List.of(aceSpecCard("a-1", "Computer Search"));
+
+            List<ValidationIssue> issues = validator.validateAceTacticoLimit(deck);
+
+            assertThat(issues).isEmpty();
+        }
+
+        @Test
+        @DisplayName("2 AS TÁCTICO → issue ACE_SPEC_LIMIT_EXCEEDED")
+        void dosAceSpec_retornaIssue() {
+            List<CardResponseDto> deck = List.of(
+                    aceSpecCard("a-1", "Computer Search"),
+                    aceSpecCard("a-2", "Dowsing Machine"));
+
+            List<ValidationIssue> issues = validator.validateAceTacticoLimit(deck);
+
+            assertThat(issues).hasSize(1);
+            assertThat(issues.get(0).getCode()).isEqualTo("ACE_SPEC_LIMIT_EXCEEDED");
+        }
+
+        @Test
+        @DisplayName("Mazo sin AS TÁCTICO → sin problemas")
+        void sinAceSpec_sinProblemas() {
+            List<CardResponseDto> deck = List.of(trainerCard("t-1", "Shauna"));
+
+            List<ValidationIssue> issues = validator.validateAceTacticoLimit(deck);
+
+            assertThat(issues).isEmpty();
+        }
+    }
 }

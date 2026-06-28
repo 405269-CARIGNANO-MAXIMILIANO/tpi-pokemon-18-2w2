@@ -7,6 +7,7 @@ import ar.edu.utn.frc.tup.piii.engine.state.GameState;
 import ar.edu.utn.frc.tup.piii.engine.state.turn.PlayerAction;
 import ar.edu.utn.frc.tup.piii.enums.ActionTypeEnum;
 import ar.edu.utn.frc.tup.piii.enums.TurnPhaseTypeEnum;
+import ar.edu.utn.frc.tup.piii.engine.strategy.trainer.TrainerEffectRegistry;
 import ar.edu.utn.frc.tup.piii.services.CoinTossService;
 import ar.edu.utn.frc.tup.piii.services.EventStoreService;
 import ar.edu.utn.frc.tup.piii.services.FieldSetupService;
@@ -53,6 +54,7 @@ class TurnManagerTest {
     @Mock EventStoreService eventStore;
     @Mock GameEventPublisherInterface eventPublisher;
     @Mock ApplicationEventPublisher missionEventPublisher;
+    @Mock TrainerEffectRegistry trainerEffectRegistry;
     @Mock GameState mockState;
 
     TurnManager turnManager;
@@ -64,7 +66,8 @@ class TurnManagerTest {
                 mulliganChecker, coinTossService, fieldSetupService,
                 ruleValidator, attackPipeline, knockoutProcessor,
                 victoryConditionChecker, statusEffectManager,
-                eventStore, eventPublisher, missionEventPublisher);
+                eventStore, eventPublisher, missionEventPublisher,
+                trainerEffectRegistry);
         gameId = UUID.randomUUID();
     }
 

@@ -1,0 +1,63 @@
+package ar.edu.utn.frc.tup.piii.engine.strategy.trainer;
+
+import org.junit.jupiter.api.BeforeEach;
+import org.junit.jupiter.api.DisplayName;
+import org.junit.jupiter.api.Test;
+
+import java.util.Optional;
+
+import static org.assertj.core.api.Assertions.assertThat;
+
+@DisplayName("TrainerEffectRegistry")
+class TrainerEffectRegistryTest {
+
+    private TrainerEffectRegistry registry;
+
+    @BeforeEach
+    void setUp() {
+        registry = new TrainerEffectRegistry();
+    }
+
+    @Test
+    @DisplayName("Shauna → efecto registrado")
+    void shauna_presente() {
+        assertThat(registry.find("Shauna")).isPresent();
+    }
+
+    @Test
+    @DisplayName("Professor Sycamore → efecto registrado")
+    void sycamore_presente() {
+        assertThat(registry.find("Professor Sycamore")).isPresent();
+    }
+
+    @Test
+    @DisplayName("Cassius → efecto registrado")
+    void cassius_presente() {
+        assertThat(registry.find("Cassius")).isPresent();
+    }
+
+    @Test
+    @DisplayName("Roller Skates → efecto registrado")
+    void rollerSkates_presente() {
+        assertThat(registry.find("Roller Skates")).isPresent();
+    }
+
+    @Test
+    @DisplayName("Super Potion → efecto registrado")
+    void superPotion_presente() {
+        assertThat(registry.find("Super Potion")).isPresent();
+    }
+
+    @Test
+    @DisplayName("Professor's Letter → efecto registrado")
+    void professorsLetter_presente() {
+        assertThat(registry.find("Professor's Letter")).isPresent();
+    }
+
+    @Test
+    @DisplayName("Carta desconocida → Optional vacío")
+    void cartaDesconocida_vacio() {
+        Optional<TrainerCardEffect> result = registry.find("Unknown Card XYZ");
+        assertThat(result).isEmpty();
+    }
+}
