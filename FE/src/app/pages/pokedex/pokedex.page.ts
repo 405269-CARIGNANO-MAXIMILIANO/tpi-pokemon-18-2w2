@@ -9,6 +9,7 @@ import {
 import { Subject, takeUntil } from 'rxjs';
 import { debounceTime, distinctUntilChanged } from 'rxjs/operators';
 import { CardService } from '../../core/services/card.service';
+import { PackService } from '../../core/services/pack.service';
 import { Card } from '../../shared/models/card.model';
 import { EnergyType } from '../../shared/models/energy-type.model';
 import {
@@ -49,6 +50,7 @@ const ENERGY_TABS: { label: string; value: EnergyType | null; icon: string | nul
 })
 export class PokedexPage implements OnInit, OnDestroy {
   private readonly cardService = inject(CardService);
+  private readonly packService = inject(PackService);
   private readonly cdr = inject(ChangeDetectorRef);
   private readonly destroy$ = new Subject<void>();
   private readonly search$ = new Subject<string>();
@@ -60,6 +62,7 @@ export class PokedexPage implements OnInit, OnDestroy {
   filtered: Card[] = [];
   page = 0;
   loading = true;
+  newCardIds = new Set<string>();
   selectedEnergy: EnergyType | null = null;
   selectedSupertype: Supertype | null = null;
   private searchTerm = '';
@@ -82,6 +85,15 @@ export class PokedexPage implements OnInit, OnDestroy {
       this.searchTerm = term;
       this.page = 0;
       this.applyFilters();
+    });
+
+    this.packService.getHistory().pipe(takeUntil(this.destroy$)).subscribe({
+      next: history => {
+        const latest = history[0];
+        this.newCardIds = latest ? new Set(latest.cardsObtained.map(c => c.id)) : new Set();
+        this.cdr.markForCheck();
+      },
+      error: () => {}
     });
 
     this.cardService.getMyCollection().pipe(takeUntil(this.destroy$)).subscribe({
