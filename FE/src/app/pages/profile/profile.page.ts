@@ -11,6 +11,7 @@ import { Router } from '@angular/router';
 import { forkJoin, of, Subscription } from 'rxjs';
 import { catchError } from 'rxjs/operators';
 import { PlayerService } from '../../core/services/player.service';
+import { LogService } from '../../core/services/log.service';
 import type { Player, PlayerProgress } from '../../shared/models/player.model';
 import { AvatarComponent, ModalComponent } from '../../shared/components';
 
@@ -26,6 +27,7 @@ export class ProfilePage implements OnInit, OnDestroy {
   private readonly playerService = inject(PlayerService);
   private readonly router = inject(Router);
   private readonly cdr = inject(ChangeDetectorRef);
+  private readonly log = inject(LogService);
 
   player: Player | null = null;
   progress: PlayerProgress | null = null;
@@ -56,7 +58,7 @@ export class ProfilePage implements OnInit, OnDestroy {
       next: ({ player, progress }) => {
         this.player = player;
         this.progress = progress;
-        console.log('[ProfilePage] nivel del jugador:', progress?.level ?? 'no disponible');
+        this.log.debug('ProfilePage', 'Nivel del jugador:', progress?.level ?? 'no disponible');
         this.loading = false;
         this.cdr.markForCheck();
       },

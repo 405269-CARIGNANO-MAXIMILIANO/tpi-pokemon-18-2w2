@@ -293,6 +293,21 @@
                                         </limit>
                                     </limits>
                                 </rule>
+                                <rule>
+                                    <element>CLASS</element>
+                                    <includes>
+                                        <include>ar/edu/utn/frc/tup/piii/engine/RuleValidator.class</include>
+                                        <include>ar/edu/utn/frc/tup/piii/engine/DamageCalculator.class</include>
+                                        <include>ar/edu/utn/frc/tup/piii/services/impl/StatusEffectManagerServiceImpl.class</include>
+                                    </includes>
+                                    <limits>
+                                        <limit>
+                                            <counter>LINE</counter>
+                                            <value>COVEREDRATIO</value>
+                                            <minimum>0.90</minimum>
+                                        </limit>
+                                    </limits>
+                                </rule>
                             </rules>
                             <excludes>
                                 <exclude>**/dtos/**</exclude>

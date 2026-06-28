@@ -1,4 +1,5 @@
-import { Injectable } from '@angular/core';
+import { inject, Injectable } from '@angular/core';
+import { LogService } from './log.service';
 import type { Observable } from 'rxjs';
 import { BehaviorSubject } from 'rxjs';
 import { Client } from '@stomp/stompjs';
@@ -15,6 +16,7 @@ import type { GameState } from '../../shared/models/game-state.model';
  */
 @Injectable({ providedIn: 'root' })
 export class BattleWebSocketService {
+  private readonly log = inject(LogService);
   private stompClient: Client | null = null;
   private readonly gameState$ = new BehaviorSubject<GameState | null>(null);
   private readonly connected$ = new BehaviorSubject<boolean>(false);
@@ -54,7 +56,7 @@ export class BattleWebSocketService {
         this.connected$.next(false);
       },
       onStompError: (frame) => {
-        console.error('STOMP error', frame);
+        this.log.error('BattleWebSocket', `Error STOMP en partida ${gameId}:`, frame.headers?.['message'] ?? frame);
         this.connected$.next(false);
       }
     });

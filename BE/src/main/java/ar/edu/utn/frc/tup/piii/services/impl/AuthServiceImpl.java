@@ -41,9 +41,11 @@ public class AuthServiceImpl implements AuthService {
     @Transactional
     public AuthResponseDto registerPlayer(RegisterRequestDto request) {
         if (playerRepository.existsByUsername(request.getUsername())) {
+            log.warn("Intento de registro con username ya existente: {}", request.getUsername());
             throw new IllegalArgumentException("Username already taken: " + request.getUsername());
         }
         if (playerRepository.existsByEmail(request.getEmail())) {
+            log.warn("Intento de registro con email ya existente: {}", request.getEmail());
             throw new IllegalArgumentException("Email already in use: " + request.getEmail());
         }
 

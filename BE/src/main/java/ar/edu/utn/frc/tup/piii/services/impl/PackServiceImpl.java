@@ -21,6 +21,7 @@ import ar.edu.utn.frc.tup.piii.services.PlayerService;
 import com.fasterxml.jackson.core.JsonProcessingException;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import lombok.RequiredArgsConstructor;
+import lombok.extern.slf4j.Slf4j;
 import org.springframework.context.ApplicationEventPublisher;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -31,6 +32,7 @@ import java.util.List;
 import java.util.Map;
 import java.util.UUID;
 
+@Slf4j
 @Service
 @RequiredArgsConstructor
 public class PackServiceImpl implements PackService {
@@ -82,11 +84,13 @@ public class PackServiceImpl implements PackService {
     public PendingPackDto claimFreePack(UUID playerId) {
         if (!freePackCooldownService.canClaimFreePack(playerId)) {
             long minutes = freePackCooldownService.getStatus(playerId).minutesRemaining();
+            log.warn("Intento de reclamar sobre gratis denegado — player={} minutosRestantes={}", playerId, minutes);
             throw new FreePackNotAvailableException(minutes);
         }
         PendingPackDto pending = createPendingPack(playerId, PackType.FREE);
         // cooldown is registered after the pack is persisted to avoid consuming it on failure
         freePackCooldownService.registerClaim(playerId);
+        log.info("Sobre gratis reclamado — player={} packId={}", playerId, pending.packId());
         return pending;
     }
 
@@ -94,11 +98,13 @@ public class PackServiceImpl implements PackService {
     @Transactional
     public PendingPackDto purchasePack(UUID playerId, PackType packType) {
         if (packType != PackType.BASIC && packType != PackType.ADVANCED) {
+            log.warn("Intento de compra con tipo de sobre inválido — player={} type={}", playerId, packType);
             throw new IllegalArgumentException("Pack type " + packType + " is not available for purchase");
         }
 
         int price = PRICE_BY_TYPE.get(packType);
         playerService.deductCredits(playerId, price);
+        log.info("Sobre comprado — player={} type={} price={}", playerId, packType, price);
 
         return createPendingPack(playerId, packType);
     }
@@ -111,6 +117,7 @@ public class PackServiceImpl implements PackService {
                 .orElseThrow(() -> new PackNotFoundException(packId, playerId));
 
         if (pack.getStatus() == PackStatus.OPENED) {
+            log.warn("Intento de abrir sobre ya abierto — player={} packId={}", playerId, packId);
             throw new IllegalStateException("Pack with id=" + packId + " has already been opened");
         }
 
@@ -123,6 +130,8 @@ public class PackServiceImpl implements PackService {
         pack.setStatus(PackStatus.OPENED);
         pack.setCardsObtained(serializeCardIds(selected));
         packRepository.save(pack);
+
+        log.info("Sobre abierto — player={} packId={} type={} cartas={}", playerId, packId, pack.getPackType(), selected.size());
 
         eventPublisher.publishEvent(new MissionActionEvent(this, playerId, MissionActionTypeEnum.OPEN_PACK, 1));
         eventPublisher.publishEvent(new MissionActionEvent(this, playerId, MissionActionTypeEnum.COLLECT_CARDS_FROM_PACKS, selected.size()));
@@ -180,6 +189,7 @@ public class PackServiceImpl implements PackService {
             return objectMapper.writeValueAsString(
                     cards.stream().map(CardResponseDto::id).toList());
         } catch (JsonProcessingException e) {
+            log.error("Error serializando IDs de cartas — los datos del sobre pueden haberse perdido: {}", e.getMessage(), e);
             throw new IllegalStateException("Failed to serialize card IDs", e);
         }
     }

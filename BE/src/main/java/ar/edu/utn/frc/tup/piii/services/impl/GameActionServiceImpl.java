@@ -32,6 +32,10 @@ public class GameActionServiceImpl implements GameActionService {
 
         try {
             ActionResult result = gameEngineService.executeAction(gameId, playerId, request.type());
+            if (!result.isSuccess()) {
+                log.warn("Acción rechazada — game={} player={} type={} motivo={}",
+                        gameId, playerId, request.type(), result.getMessage());
+            }
             return new GameActionResponseDto(
                     UUID.randomUUID(),
                     gameId,
@@ -42,7 +46,8 @@ public class GameActionServiceImpl implements GameActionService {
                     Instant.now().toString()
             );
         } catch (IllegalStateException ex) {
-            // validateTurnOwnership throws IllegalStateException when it's not the player's turn
+            log.warn("Acción fuera de turno — game={} player={} type={} motivo={}",
+                    gameId, playerId, request.type(), ex.getMessage());
             throw new NotYourTurnException(ex.getMessage());
         }
     }
