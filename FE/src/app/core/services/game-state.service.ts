@@ -29,10 +29,14 @@ export class GameStateService {
   updateState(state: GameState): void {
     this.gameState$.next(state);
 
-    // Acumular eventos en el log
     if (state.lastEvent) {
+      const myId = this.myPlayerId$.getValue();
+      const isAi = !!myId && state.currentPlayerId !== myId;
+      const event = isAi
+        ? { ...state.lastEvent, payload: { ...(state.lastEvent.payload ?? {}), source: 'ai' } }
+        : state.lastEvent;
       const current = this.events$.getValue();
-      this.events$.next([...current, state.lastEvent]);
+      this.events$.next([...current, event]);
     }
   }
 

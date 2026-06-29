@@ -57,7 +57,12 @@ public class TurnDriver {
             if (actions.contains(ActionTypeEnum.DRAW_CARD.name())) {
                 run(gameId, playerId, ActionTypeEnum.DRAW_CARD);
             } else if (actions.contains(ActionTypeEnum.END_TURN.name())) {
-                if (autoAttachEnergy) tryAttachEnergy(gameId, playerId);
+                if (autoAttachEnergy) {
+                    tryEvolvePokemons(gameId, playerId);
+                    tryPlayBasicsToBench(gameId, playerId);
+                    tryAttachEnergy(gameId, playerId);
+                    sleep(400);
+                }
                 run(gameId, playerId, ActionTypeEnum.END_TURN);
             } else if (actions.contains(ActionTypeEnum.USE_ATTACK.name())) {
                 boolean attacked = tryAttack && attack(gameId, playerId, attackName);
@@ -73,14 +78,55 @@ public class TurnDriver {
         log.warn("advanceTurn for player {} in game {} hit the step limit", playerId, gameId);
     }
 
+    private void tryEvolvePokemons(UUID gameId, UUID playerId) {
+        try {
+            java.util.List<String[]> pairs = gameEngineService.findEvolutionPairs(gameId, playerId);
+            for (String[] pair : pairs) {
+                try {
+                    var result = gameEngineService.executeAction(gameId, playerId,
+                            ActionTypeEnum.EVOLVE_POKEMON, null, pair[0], pair[1]);
+                    if (result.isSuccess()) sleep(500);
+                } catch (RuntimeException ex) {
+                    log.debug("Auto-evolve skipped for card {}: {}", pair[0], ex.getMessage());
+                }
+            }
+        } catch (RuntimeException ex) {
+            log.debug("Auto-evolve skipped for {}: {}", playerId, ex.getMessage());
+        }
+    }
+
+    private void tryPlayBasicsToBench(UUID gameId, UUID playerId) {
+        try {
+            java.util.List<String> basics = gameEngineService.findBasicPokemonsInHand(gameId, playerId);
+            for (String cardId : basics) {
+                if (gameEngineService.getBenchSize(gameId, playerId) >= 5) break;
+                try {
+                    gameEngineService.executeAction(gameId, playerId,
+                            ActionTypeEnum.PLAY_BASIC_POKEMON, null, cardId, "BENCH");
+                    sleep(500);
+                } catch (RuntimeException ex) {
+                    log.debug("Auto-bench basic skipped for card {}: {}", cardId, ex.getMessage());
+                }
+            }
+        } catch (RuntimeException ex) {
+            log.debug("Auto-bench basics skipped for {}: {}", playerId, ex.getMessage());
+        }
+    }
+
     private void tryAttachEnergy(UUID gameId, UUID playerId) {
         try {
-            gameEngineService.findFirstEnergyInHand(gameId, playerId).ifPresent(energyId ->
-                    gameEngineService.executeAction(gameId, playerId,
-                            ActionTypeEnum.ATTACH_ENERGY, null, energyId, null));
+            gameEngineService.findFirstEnergyInHand(gameId, playerId).ifPresent(energyId -> {
+                gameEngineService.executeAction(gameId, playerId,
+                        ActionTypeEnum.ATTACH_ENERGY, null, energyId, null);
+                sleep(500);
+            });
         } catch (RuntimeException ex) {
             log.debug("Auto-attach energy skipped for {}: {}", playerId, ex.getMessage());
         }
+    }
+
+    private void sleep(long ms) {
+        try { Thread.sleep(ms); } catch (InterruptedException e) { Thread.currentThread().interrupt(); }
     }
 
     private boolean attack(UUID gameId, UUID playerId, String attackName) {

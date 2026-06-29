@@ -166,6 +166,50 @@ public class GameEngineService {
                 .findFirst();
     }
 
+    /** Returns IDs of all Basic Pokémon in the given player's hand (in order). */
+    public java.util.List<String> findBasicPokemonsInHand(UUID gameId, UUID playerId) {
+        GameState state = activeGames.get(gameId);
+        if (!(state instanceof ActiveState active)) return java.util.List.of();
+        return active.getPlayerState(playerId).getHand().stream()
+                .filter(c -> c instanceof PokemonCard p && p.getStage() == PokemonStage.BASIC)
+                .map(Card::getId)
+                .toList();
+    }
+
+    /** Returns the number of Pokémon currently on the given player's bench. */
+    public int getBenchSize(UUID gameId, UUID playerId) {
+        GameState state = activeGames.get(gameId);
+        if (!(state instanceof ActiveState active)) return 0;
+        return active.getPlayerState(playerId).getBench().size();
+    }
+
+    /**
+     * Returns pairs of (evolutionCardId, targetPokemonId) for every evolution card in hand
+     * that has a matching Pokémon in play (active or bench).
+     */
+    public java.util.List<String[]> findEvolutionPairs(UUID gameId, UUID playerId) {
+        GameState state = activeGames.get(gameId);
+        if (!(state instanceof ActiveState active)) return java.util.List.of();
+        PlayerGameState ps = active.getPlayerState(playerId);
+
+        java.util.List<PokemonCard> inPlay = new java.util.ArrayList<>();
+        if (ps.getActivePokemon() != null) inPlay.add(ps.getActivePokemon());
+        inPlay.addAll(ps.getBench());
+
+        java.util.List<String[]> pairs = new java.util.ArrayList<>();
+        for (Card c : ps.getHand()) {
+            if (!(c instanceof PokemonCard evo) || evo.getStage() == PokemonStage.BASIC) continue;
+            if (evo.getEvolvesFrom() == null) continue;
+            for (PokemonCard target : inPlay) {
+                if (evo.getEvolvesFrom().equalsIgnoreCase(target.getName())) {
+                    pairs.add(new String[]{evo.getId(), target.getId()});
+                    break;
+                }
+            }
+        }
+        return pairs;
+    }
+
     /**
      * Executes a player action, optionally naming the attack (for USE_ATTACK).
      */

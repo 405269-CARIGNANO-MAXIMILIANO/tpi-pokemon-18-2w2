@@ -10,9 +10,10 @@ import type { GameEvent } from '../../models/game-state.model';
   template: `
     <div class="flex flex-col gap-2">
       <div *ngFor="let event of events"
-           class="flex gap-2 items-start text-[9px] font-['Iosevka_Charon'] text-[#131313]
-                  border-b border-black/10 pb-1 last:border-0">
-        <span class="text-[#2e2e33]/40 flex-shrink-0 text-[7px]">
+           class="flex gap-2 items-start text-[9px] font-['Iosevka_Charon'] border-b border-black/10 pb-1 last:border-0"
+           [ngClass]="event.payload?.['source'] === 'ai' ? 'text-[#c05c00]' : 'text-[#131313]'">
+        <span class="flex-shrink-0 text-[7px] opacity-50">
+          {{ event.payload?.['source'] === 'ai' ? '🤖' : '👤' }}
           {{ event.timestamp | date:'HH:mm' }}
         </span>
         <span>{{ event.message }}</span>
