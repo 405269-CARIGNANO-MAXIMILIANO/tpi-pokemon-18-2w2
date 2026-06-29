@@ -6,7 +6,6 @@ import ar.edu.utn.frc.tup.piii.engine.model.card.EnergyCard;
 import ar.edu.utn.frc.tup.piii.engine.model.card.PokemonCard;
 import ar.edu.utn.frc.tup.piii.engine.model.card.PokemonStage;
 import ar.edu.utn.frc.tup.piii.engine.model.card.TrainerCard;
-import ar.edu.utn.frc.tup.piii.enums.TrainerTypeEnum;
 import ar.edu.utn.frc.tup.piii.engine.state.ActiveState;
 import ar.edu.utn.frc.tup.piii.engine.state.turn.PlayerAction;
 import ar.edu.utn.frc.tup.piii.engine.strategy.trainer.EffectResult;
@@ -26,6 +25,8 @@ import java.util.ArrayList;
 import java.util.List;
 import java.util.Random;
 import java.util.UUID;
+
+import static org.mockito.Mockito.lenient;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.mockito.Mockito.when;
@@ -294,6 +295,216 @@ class TrainerEffectsTest {
             when(action.getTargetId()).thenReturn("nonexistent");
 
             EffectResult result = new SuperPotionEffect().apply(ctx());
+
+            assertThat(result.success()).isFalse();
+        }
+    }
+
+    // ── TeamFlareGruntEffect ──────────────────────────────────────────────────
+
+    @Nested
+    @DisplayName("TeamFlareGruntEffect — descarta 1 energía del activo del rival")
+    class TeamFlareGruntEffectTest {
+
+        @Test
+        @DisplayName("Rival tiene energía → la descarta")
+        void rivalConEnergia_descarta() {
+            PokemonCard rivalsActive = basicPokemon("p-opp", "Mewtwo");
+            EnergyCard psychic = new EnergyCard("e-opp", "Psychic Energy", List.of(), false,
+                    EnergyTypeEnum.PSYCHIC, List.of(EnergyTypeEnum.PSYCHIC), true);
+            rivalsActive.attachEnergy(psychic);
+            opponentPlayer = new PlayerGameState(UUID.randomUUID(), buildDeck(3));
+            opponentPlayer.setActivePokemon(rivalsActive);
+
+            EffectResult result = new TeamFlareGruntEffect().apply(ctx());
+
+            assertThat(result.success()).isTrue();
+            assertThat(rivalsActive.getAttachedEnergies()).isEmpty();
+            assertThat(opponentPlayer.getDiscardPile()).hasSize(1);
+        }
+
+        @Test
+        @DisplayName("Rival sin activo → falla")
+        void sinActivo_falla() {
+            opponentPlayer = new PlayerGameState(UUID.randomUUID(), buildDeck(3));
+
+            EffectResult result = new TeamFlareGruntEffect().apply(ctx());
+
+            assertThat(result.success()).isFalse();
+        }
+
+        @Test
+        @DisplayName("Rival activo sin energía → falla")
+        void sinEnergia_falla() {
+            PokemonCard rivalsActive = basicPokemon("p-opp", "Mewtwo");
+            opponentPlayer = new PlayerGameState(UUID.randomUUID(), buildDeck(3));
+            opponentPlayer.setActivePokemon(rivalsActive);
+
+            EffectResult result = new TeamFlareGruntEffect().apply(ctx());
+
+            assertThat(result.success()).isFalse();
+        }
+    }
+
+    // ── RedCardEffect ─────────────────────────────────────────────────────────
+
+    @Nested
+    @DisplayName("RedCardEffect — rival baraja mano y roba 4")
+    class RedCardEffectTest {
+
+        @Test
+        @DisplayName("Rival con cartas en mano → baraja y roba 4")
+        void rivalConMano_baraja4() {
+            opponentPlayer = new PlayerGameState(UUID.randomUUID(), buildDeck(10));
+            opponentPlayer.drawCards(5); // mano con 5
+
+            EffectResult result = new RedCardEffect().apply(ctx());
+
+            assertThat(result.success()).isTrue();
+            assertThat(opponentPlayer.getHand()).hasSize(4);
+        }
+
+        @Test
+        @DisplayName("Rival sin cartas en mano → falla")
+        void sinMano_falla() {
+            opponentPlayer = new PlayerGameState(UUID.randomUUID(), buildDeck(5));
+            // no draw → hand empty
+
+            EffectResult result = new RedCardEffect().apply(ctx());
+
+            assertThat(result.success()).isFalse();
+        }
+    }
+
+    // ── MaxReviveEffect ───────────────────────────────────────────────────────
+
+    @Nested
+    @DisplayName("MaxReviveEffect — pone 1 Pokémon del descarte encima del mazo")
+    class MaxReviveEffectTest {
+
+        @Test
+        @DisplayName("Pokémon en descarte → pasa al tope del mazo")
+        void pokemonEnDescarte_alMazo() {
+            PokemonCard dead = basicPokemon("p-dead", "Charmander");
+            actingPlayer = new PlayerGameState(UUID.randomUUID(), buildDeck(3));
+            actingPlayer.addToDiscard(dead);
+            lenient().when(action.getTargetId()).thenReturn(dead.getId());
+
+            int deckBefore = actingPlayer.getDeckSize();
+            EffectResult result = new MaxReviveEffect().apply(ctx());
+
+            assertThat(result.success()).isTrue();
+            assertThat(actingPlayer.getDeckSize()).isEqualTo(deckBefore + 1);
+            assertThat(actingPlayer.getDiscardPile()).isEmpty();
+            assertThat(result.message()).contains("Charmander");
+        }
+
+        @Test
+        @DisplayName("Sin Pokémon en descarte → falla")
+        void sinPokemonEnDescarte_falla() {
+            actingPlayer = new PlayerGameState(UUID.randomUUID(), buildDeck(3));
+            lenient().when(action.getTargetId()).thenReturn(null);
+
+            EffectResult result = new MaxReviveEffect().apply(ctx());
+
+            assertThat(result.success()).isFalse();
+        }
+    }
+
+    // ── GreatBallEffect ───────────────────────────────────────────────────────
+
+    @Nested
+    @DisplayName("GreatBallEffect — mira 7 cartas, toma 1 Pokémon opcional")
+    class GreatBallEffectTest {
+
+        @Test
+        @DisplayName("Pokémon en las 7 cartas y targetId coincide → va a la mano")
+        void pokemonEncontrado_vaAMano() {
+            PokemonCard poke = basicPokemon("p-gb", "Squirtle");
+            List<Card> deck = new ArrayList<>();
+            deck.add(poke);
+            for (int i = 0; i < 9; i++) deck.add(buildDeck(1).get(0));
+            actingPlayer = new PlayerGameState(UUID.randomUUID(), deck);
+            when(action.getTargetId()).thenReturn(poke.getId());
+
+            EffectResult result = new GreatBallEffect().apply(ctx());
+
+            assertThat(result.success()).isTrue();
+            assertThat(actingPlayer.getHand()).containsExactly(poke);
+            assertThat(result.message()).contains("Squirtle");
+        }
+
+        @Test
+        @DisplayName("Sin Pokémon en las cartas → no toma nada, éxito")
+        void sinPokemon_nadaTomado() {
+            actingPlayer = new PlayerGameState(UUID.randomUUID(), buildDeck(7));
+            when(action.getTargetId()).thenReturn(null);
+
+            EffectResult result = new GreatBallEffect().apply(ctx());
+
+            assertThat(result.success()).isTrue();
+            assertThat(actingPlayer.getHand()).isEmpty();
+        }
+
+        @Test
+        @DisplayName("Mazo vacío → falla")
+        void mazoVacio_falla() {
+            actingPlayer = new PlayerGameState(UUID.randomUUID(), new ArrayList<>());
+            lenient().when(action.getTargetId()).thenReturn(null);
+
+            EffectResult result = new GreatBallEffect().apply(ctx());
+
+            assertThat(result.success()).isFalse();
+        }
+    }
+
+    // ── EvosodaEffect ─────────────────────────────────────────────────────────
+
+    @Nested
+    @DisplayName("EvosodaEffect — evoluciona un Pokémon con carta del mazo")
+    class EvosodaEffectTest {
+
+        @Test
+        @DisplayName("Evolución en mazo → Pokémon activo evoluciona")
+        void evolucionEnMazo_evoluciona() {
+            PokemonCard base = basicPokemon("p-base", "Charmander");
+            PokemonCard evolution = new PokemonCard("p-evo", "Charmeleon", CardTypeEnum.FIRE,
+                    List.of(), false, 90, List.of(), null, null, PokemonStage.STAGE_1);
+            evolution.setEvolvesFrom("Charmander");
+
+            List<Card> deck = new ArrayList<>();
+            deck.add(evolution);
+            actingPlayer = new PlayerGameState(UUID.randomUUID(), deck);
+            actingPlayer.setActivePokemon(base);
+            when(action.getTargetId()).thenReturn(base.getId());
+
+            EffectResult result = new EvosodaEffect().apply(ctx());
+
+            assertThat(result.success()).isTrue();
+            assertThat(actingPlayer.getActivePokemon().getName()).isEqualTo("Charmeleon");
+            assertThat(result.message()).contains("Charmeleon");
+        }
+
+        @Test
+        @DisplayName("Sin evolución en mazo → falla")
+        void sinEvolucion_falla() {
+            PokemonCard base = basicPokemon("p-base", "Charmander");
+            actingPlayer = new PlayerGameState(UUID.randomUUID(), buildDeck(3));
+            actingPlayer.setActivePokemon(base);
+            when(action.getTargetId()).thenReturn(base.getId());
+
+            EffectResult result = new EvosodaEffect().apply(ctx());
+
+            assertThat(result.success()).isFalse();
+        }
+
+        @Test
+        @DisplayName("Sin Pokémon objetivo → falla")
+        void sinObjetivo_falla() {
+            actingPlayer = new PlayerGameState(UUID.randomUUID(), buildDeck(3));
+            when(action.getTargetId()).thenReturn("nonexistent");
+
+            EffectResult result = new EvosodaEffect().apply(ctx());
 
             assertThat(result.success()).isFalse();
         }

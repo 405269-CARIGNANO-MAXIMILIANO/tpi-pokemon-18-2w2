@@ -3,22 +3,36 @@ package ar.edu.utn.frc.tup.piii.engine;
 import ar.edu.utn.frc.tup.piii.engine.chain.AttackContext;
 import ar.edu.utn.frc.tup.piii.engine.chain.DamageModifier;
 import ar.edu.utn.frc.tup.piii.engine.model.card.Attack;
+import ar.edu.utn.frc.tup.piii.engine.model.card.EnergyCard;
 import ar.edu.utn.frc.tup.piii.engine.model.card.PokemonCard;
 import ar.edu.utn.frc.tup.piii.engine.model.card.PokemonStage;
 import ar.edu.utn.frc.tup.piii.engine.model.card.Resistance;
+import ar.edu.utn.frc.tup.piii.engine.model.card.TrainerCard;
 import ar.edu.utn.frc.tup.piii.engine.model.card.Weakness;
+import ar.edu.utn.frc.tup.piii.engine.state.ActiveState;
 import ar.edu.utn.frc.tup.piii.enums.CardTypeEnum;
 import ar.edu.utn.frc.tup.piii.enums.DamageTypeEnum;
+import ar.edu.utn.frc.tup.piii.enums.EnergyTypeEnum;
+import ar.edu.utn.frc.tup.piii.enums.TrainerTypeEnum;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.extension.ExtendWith;
+import org.mockito.Mock;
+import org.mockito.junit.jupiter.MockitoExtension;
 
 import java.math.BigDecimal;
 import java.util.List;
 import java.util.Map;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.mockito.Mockito.when;
+
+@ExtendWith(MockitoExtension.class)
 
 class DamageCalculatorTest {
+
+    @Mock
+    private ActiveState activeState;
 
     private DamageCalculator calculator;
 
@@ -137,6 +151,52 @@ class DamageCalculatorTest {
 
         // 60 − 20 (resist) = 40, 40 − 10 (def modifier) = 30
         assertEquals(new BigDecimal("30"), calculator.calculate(ctx));
+    }
+
+    @Test
+    void shadowCircle_suppressesWeakness_whenDefenderHasDarknessEnergy() {
+        PokemonCard attacker = pokemon("A", CardTypeEnum.PSYCHIC, null, null);
+        PokemonCard defender = pokemon("D", CardTypeEnum.DARKNESS,
+                new Weakness(CardTypeEnum.PSYCHIC, "×2"), null);
+        EnergyCard darkness = new EnergyCard("e-1", "Darkness Energy", List.of(), false,
+                EnergyTypeEnum.DARKNESS, List.of(EnergyTypeEnum.DARKNESS), true);
+        defender.attachEnergy(darkness);
+
+        TrainerCard shadowCircle = new TrainerCard("sc-1", "Shadow Circle", List.of(), false,
+                TrainerTypeEnum.STADIUM, "Effect", false);
+        when(activeState.getStadiumCard()).thenReturn(shadowCircle);
+
+        AttackContext ctx = AttackContext.builder()
+                .attacker(attacker)
+                .defender(defender)
+                .attack(attack("Psybeam", 30))
+                .gameState(activeState)
+                .build();
+
+        // Without Shadow Circle: 30 × 2 = 60. With it: weakness skipped → 30
+        assertEquals(new BigDecimal("30"), calculator.calculate(ctx));
+    }
+
+    @Test
+    void shadowCircle_doesNotSuppressWeakness_whenDefenderHasNoDarknessEnergy() {
+        PokemonCard attacker = pokemon("A", CardTypeEnum.PSYCHIC, null, null);
+        PokemonCard defender = pokemon("D", CardTypeEnum.DARKNESS,
+                new Weakness(CardTypeEnum.PSYCHIC, "×2"), null);
+        // No darkness energy attached
+
+        TrainerCard shadowCircle = new TrainerCard("sc-1", "Shadow Circle", List.of(), false,
+                TrainerTypeEnum.STADIUM, "Effect", false);
+        when(activeState.getStadiumCard()).thenReturn(shadowCircle);
+
+        AttackContext ctx = AttackContext.builder()
+                .attacker(attacker)
+                .defender(defender)
+                .attack(attack("Psybeam", 30))
+                .gameState(activeState)
+                .build();
+
+        // Weakness applies normally → 30 × 2 = 60
+        assertEquals(new BigDecimal("60"), calculator.calculate(ctx));
     }
 
     @Test

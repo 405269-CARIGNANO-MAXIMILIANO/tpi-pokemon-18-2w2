@@ -55,6 +55,36 @@ class TrainerEffectRegistryTest {
     }
 
     @Test
+    @DisplayName("Team Flare Grunt → efecto registrado")
+    void teamFlareGrunt_presente() {
+        assertThat(registry.find("Team Flare Grunt")).isPresent();
+    }
+
+    @Test
+    @DisplayName("Red Card → efecto registrado")
+    void redCard_presente() {
+        assertThat(registry.find("Red Card")).isPresent();
+    }
+
+    @Test
+    @DisplayName("Max Revive → efecto registrado")
+    void maxRevive_presente() {
+        assertThat(registry.find("Max Revive")).isPresent();
+    }
+
+    @Test
+    @DisplayName("Great Ball → efecto registrado")
+    void greatBall_presente() {
+        assertThat(registry.find("Great Ball")).isPresent();
+    }
+
+    @Test
+    @DisplayName("Evosoda → efecto registrado")
+    void evosoda_presente() {
+        assertThat(registry.find("Evosoda")).isPresent();
+    }
+
+    @Test
     @DisplayName("Carta desconocida → Optional vacío")
     void cartaDesconocida_vacio() {
         Optional<TrainerCardEffect> result = registry.find("Unknown Card XYZ");
