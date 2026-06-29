@@ -16,10 +16,11 @@ import { NotificationOverlayComponent } from '../notification-overlay/notificati
 import { AttackSelectorComponent } from '../attack-selector/attack-selector.component';
 import { ReplacementSelectorComponent } from '../replacement-selector/replacement-selector.component';
 import { CardTargetSelectorComponent } from '../card-target-selector/card-target-selector.component';
+import { EvolutionTargetSelectorComponent, type EvolutionTarget } from '../evolution-target-selector/evolution-target-selector.component';
 import { VictoryScreenComponent } from '../victory-screen/victory-screen.component';
 import { GameStateService } from '../../../core/services/game-state.service';
 import { BattleActionService } from '../../../core/services/battle-action.service';
-import type { AttackInfo, CardInfo } from '../../models/game-state.model';
+import type { AttackInfo, CardInfo, PokemonInPlay } from '../../models/game-state.model';
 
 /**
  * Battle board: full game screen. Reads state from {@link GameStateService}, renders both
@@ -40,6 +41,7 @@ import type { AttackInfo, CardInfo } from '../../models/game-state.model';
     AttackSelectorComponent,
     ReplacementSelectorComponent,
     CardTargetSelectorComponent,
+    EvolutionTargetSelectorComponent,
     VictoryScreenComponent
   ],
   templateUrl: './board.component.html',
@@ -69,6 +71,12 @@ export class BoardComponent {
   showCardTargetSelector = false;
   /** The Pokémon card waiting for an Active/Bench placement decision. */
   cardToPlace: CardInfo | null = null;
+  /** Open while the player chooses which in-play Pokémon to evolve. */
+  showEvolutionTargetSelector = false;
+  /** The evolution card pending a target selection. */
+  evolutionCard: CardInfo | null = null;
+  /** Eligible targets for the pending evolution card. */
+  evolutionTargets: EvolutionTarget[] = [];
   /** True while the player is choosing which Pokémon receives an energy card. */
   attachMode = false;
   /** The energy card waiting for a target Pokémon. */
@@ -89,6 +97,8 @@ export class BoardComponent {
   private myActiveId: string | null = null;
   private myActiveAttacks: AttackInfo[] = [];
   private myHand: CardInfo[] = [];
+  private myActivePokemon: PokemonInPlay | null = null;
+  private myBench: PokemonInPlay[] = [];
 
   constructor() {
     this.gs.getMyPlayerId().pipe(takeUntilDestroyed(this.destroyRef))
@@ -102,6 +112,8 @@ export class BoardComponent {
         this.myActiveAttacks = me?.activePokemon?.attacks ?? [];
         this.myActiveId = me?.activePokemon?.id ?? null;
         this.myHand = me?.hand ?? [];
+        this.myActivePokemon = me?.activePokemon ?? null;
+        this.myBench = me?.bench ?? [];
       });
     // A KO that leaves no active Pokémon forces the replacement modal.
     this.needsReplacement$.pipe(takeUntilDestroyed(this.destroyRef))
@@ -232,8 +244,12 @@ export class BoardComponent {
 
     switch (card.type?.toUpperCase()) {
       case 'POKEMON':
-        this.cardToPlace = card;
-        this.showCardTargetSelector = true;
+        if ((card.subtype ?? 'BASIC').toUpperCase() !== 'BASIC') {
+          this.openEvolutionTargetSelector(card);
+        } else {
+          this.cardToPlace = card;
+          this.showCardTargetSelector = true;
+        }
         break;
       case 'ENERGY':
         this.cancelRetreat();
@@ -256,6 +272,35 @@ export class BoardComponent {
   closeCardTargetSelector(): void {
     this.showCardTargetSelector = false;
     this.cardToPlace = null;
+  }
+
+  private openEvolutionTargetSelector(card: CardInfo): void {
+    const needed = (card.evolvesFrom ?? '').toLowerCase();
+    const targets: EvolutionTarget[] = [];
+    if (this.myActivePokemon && this.myActivePokemon.name.toLowerCase() === needed) {
+      targets.push({ pokemon: this.myActivePokemon, isActive: true });
+    }
+    for (const p of this.myBench) {
+      if (p.name.toLowerCase() === needed) {
+        targets.push({ pokemon: p, isActive: false });
+      }
+    }
+    this.evolutionCard = card;
+    this.evolutionTargets = targets;
+    this.showEvolutionTargetSelector = true;
+  }
+
+  onEvolutionTargetSelected(pokemonId: string): void {
+    if (this.evolutionCard) {
+      this.actions.playCard(this.evolutionCard.id, pokemonId);
+    }
+    this.closeEvolutionTargetSelector();
+  }
+
+  closeEvolutionTargetSelector(): void {
+    this.showEvolutionTargetSelector = false;
+    this.evolutionCard = null;
+    this.evolutionTargets = [];
   }
 
   // ── Drag & drop (RF-07): play hand cards by dragging them onto a target zone ──

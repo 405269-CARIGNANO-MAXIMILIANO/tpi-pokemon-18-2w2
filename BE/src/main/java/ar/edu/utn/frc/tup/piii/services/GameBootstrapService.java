@@ -67,9 +67,10 @@ public class GameBootstrapService {
 
         // Human: keep all Basics in hand and pick the Active interactively during SETUP.
         //        Energy is seeded into the hand to attach (1 per turn) once the game is active.
-        // AI:    auto-place its Active/Bench and pre-energize (the AI driver does not set up itself).
+        // AI:    auto-place its Active/Bench; energy is seeded into hand and attached 1-per-turn
+        //        by the TurnDriver's autoAttachEnergy logic (no longer pre-energized at game start).
         dealAndPlace(gameId, playerState, false, false);
-        dealAndPlace(gameId, aiState, true, true);
+        dealAndPlace(gameId, aiState, true, false);
 
         // Official rule: each player draws 1 extra card per mulligan the OPPONENT performed.
         fieldSetupService.applyMulliganBonus(gameId, playerState, aiState.getMulliganCount());

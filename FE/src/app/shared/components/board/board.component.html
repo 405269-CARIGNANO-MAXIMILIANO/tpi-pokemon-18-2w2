@@ -188,6 +188,14 @@
     (cancelled)="closeCardTargetSelector()">
   </app-card-target-selector>
 
+  <app-evolution-target-selector
+    *ngIf="showEvolutionTargetSelector && evolutionCard"
+    [card]="evolutionCard"
+    [targets]="evolutionTargets"
+    (targetSelected)="onEvolutionTargetSelected($event)"
+    (cancelled)="closeEvolutionTargetSelector()">
+  </app-evolution-target-selector>
+
   <!-- Initial setup: choose your Active Pokémon from hand (basics only) -->
   <div *ngIf="needsActiveSetup$ | async"
        class="fixed inset-0 z-50 bg-black/70 flex items-center justify-center p-4">

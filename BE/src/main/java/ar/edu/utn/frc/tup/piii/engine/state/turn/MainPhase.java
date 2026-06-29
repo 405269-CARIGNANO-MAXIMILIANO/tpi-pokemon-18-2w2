@@ -165,6 +165,12 @@ public class MainPhase extends BaseTurnPhase {
             return PhaseResult.failure(
                     evolution.getName() + " no evoluciona directamente desde " + target.getName());
         }
+        if (evolution.getEvolvesFrom() != null
+                && !evolution.getEvolvesFrom().equalsIgnoreCase(target.getName())) {
+            return PhaseResult.failure(
+                    evolution.getName() + " evolves from " + evolution.getEvolvesFrom()
+                    + ", not from " + target.getName() + ".");
+        }
 
         ValidationResult result = ruleValidator.validateEvolve(target, active.getTurnNumber());
         if (result.isInvalid()) {

@@ -222,6 +222,9 @@ public class PlayerGameState {
 
         evolution.addDamageCounters(target.getDamageCounters());
         target.getAttachedEnergies().forEach(evolution::attachEnergy);
+        if (target.getEquippedTool() != null) {
+            evolution.equipTool(target.getEquippedTool());
+        }
         evolution.setPreviousEvolution(target);
 
         if (activePokemon == target) {

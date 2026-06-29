@@ -95,10 +95,11 @@ function adaptAttack(raw: any): AttackInfo {
 
 function adaptCard(raw: any): CardInfo {
   return {
-    id:       raw.id,
-    name:     raw.name,
-    imageUrl: raw.imageUrl ?? raw.cardData?.images?.small ?? PLACEHOLDER,
-    type:     raw.supertype ?? raw.superType ?? raw.type ?? 'UNKNOWN',
-    subtype:  raw.subtype ?? null,
+    id:          raw.id,
+    name:        raw.name,
+    imageUrl:    raw.imageUrl ?? raw.cardData?.images?.small ?? PLACEHOLDER,
+    type:        raw.supertype ?? raw.superType ?? raw.type ?? 'UNKNOWN',
+    subtype:     raw.subtype ?? null,
+    evolvesFrom: raw.evolvesFrom ?? null,
   };
 }

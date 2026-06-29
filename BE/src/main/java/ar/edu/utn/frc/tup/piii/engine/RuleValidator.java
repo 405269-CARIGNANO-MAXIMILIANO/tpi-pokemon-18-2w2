@@ -40,10 +40,13 @@ public class RuleValidator {
     }
 
     public ValidationResult validateEvolve(PokemonCard pokemon, int currentTurn) {
+        if (currentTurn == 1) {
+            return ValidationResult.error(
+                "Cannot evolve on the first turn of the game.");
+        }
         if (pokemon.getEntryTurn() == currentTurn) {
             return ValidationResult.error(
-                "No podés evolucionar a " + pokemon.getName()
-                + " en el mismo turno en que entró al juego.");
+                pokemon.getName() + " cannot evolve: it was put into play this turn.");
         }
         return ValidationResult.ok();
     }

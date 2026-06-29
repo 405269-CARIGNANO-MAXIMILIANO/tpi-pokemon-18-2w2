@@ -112,6 +112,11 @@ public class PokemonCard extends Card {
         return removed;
     }
 
+    /** Removes a specific energy card by reference. Returns true if it was attached. */
+    public boolean detachSpecificEnergy(EnergyCard energy) {
+        return attachedEnergies.remove(energy);
+    }
+
     public int getEffectiveHp() {
         return Math.max(0, hp - damageCounters * 10);
     }

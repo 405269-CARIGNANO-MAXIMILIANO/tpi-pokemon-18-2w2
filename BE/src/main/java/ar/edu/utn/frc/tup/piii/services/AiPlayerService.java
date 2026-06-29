@@ -31,7 +31,7 @@ public class AiPlayerService {
         // The AI cannot choose interactively: if its Active was knocked out, promote the first
         // Bench Pokémon before playing.
         autoPromoteAi(gameId);
-        turnDriver.advanceTurn(gameId, GameBootstrapService.AI_OPPONENT_ID, true, null);
+        turnDriver.advanceTurn(gameId, GameBootstrapService.AI_OPPONENT_ID, true, null, true);
     }
 
     /** Promotes the AI's first Bench Pokémon when its Active slot is empty (no-op otherwise). */

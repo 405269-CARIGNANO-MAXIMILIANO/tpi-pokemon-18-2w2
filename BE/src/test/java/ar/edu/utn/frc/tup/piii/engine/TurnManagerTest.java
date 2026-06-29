@@ -1,5 +1,6 @@
 package ar.edu.utn.frc.tup.piii.engine;
 
+import ar.edu.utn.frc.tup.piii.engine.EnergyValidator;
 import ar.edu.utn.frc.tup.piii.engine.chain.AttackPipeline;
 import ar.edu.utn.frc.tup.piii.engine.model.ActionResult;
 import ar.edu.utn.frc.tup.piii.engine.observer.GameEventPublisherInterface;
@@ -47,6 +48,7 @@ class TurnManagerTest {
     @Mock CoinTossService coinTossService;
     @Mock FieldSetupService fieldSetupService;
     @Mock RuleValidator ruleValidator;
+    @Mock EnergyValidator energyValidator;
     @Mock AttackPipeline attackPipeline;
     @Mock KnockoutProcessor knockoutProcessor;
     @Mock VictoryConditionChecker victoryConditionChecker;
@@ -64,7 +66,7 @@ class TurnManagerTest {
     void setUp() {
         turnManager = new TurnManager(
                 mulliganChecker, coinTossService, fieldSetupService,
-                ruleValidator, attackPipeline, knockoutProcessor,
+                ruleValidator, energyValidator, attackPipeline, knockoutProcessor,
                 victoryConditionChecker, statusEffectManager,
                 eventStore, eventPublisher, missionEventPublisher,
                 trainerEffectRegistry);

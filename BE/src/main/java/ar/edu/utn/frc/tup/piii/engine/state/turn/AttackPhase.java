@@ -1,5 +1,6 @@
 package ar.edu.utn.frc.tup.piii.engine.state.turn;
 
+import ar.edu.utn.frc.tup.piii.engine.EnergyValidator;
 import ar.edu.utn.frc.tup.piii.engine.KnockoutProcessor;
 import ar.edu.utn.frc.tup.piii.engine.RuleValidator;
 import ar.edu.utn.frc.tup.piii.engine.VictoryConditionChecker;
@@ -9,6 +10,7 @@ import ar.edu.utn.frc.tup.piii.engine.model.KnockoutResult;
 import ar.edu.utn.frc.tup.piii.engine.model.PlayerGameState;
 import ar.edu.utn.frc.tup.piii.engine.model.ValidationResult;
 import ar.edu.utn.frc.tup.piii.engine.model.card.Attack;
+import ar.edu.utn.frc.tup.piii.engine.model.card.EnergyCard;
 import ar.edu.utn.frc.tup.piii.engine.model.card.Card;
 import ar.edu.utn.frc.tup.piii.engine.model.card.PokemonCard;
 import ar.edu.utn.frc.tup.piii.engine.observer.GameEventPublisherInterface;
@@ -26,6 +28,7 @@ import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.context.ApplicationEventPublisher;
 
+import java.util.List;
 import java.util.Set;
 import java.util.UUID;
 
@@ -51,6 +54,7 @@ public class AttackPhase extends BaseTurnPhase {
     private final KnockoutProcessor knockoutProcessor;
     private final VictoryConditionChecker victoryConditionChecker;
     private final RuleValidator ruleValidator;
+    private final EnergyValidator energyValidator;
     private final EventStoreService eventStore;
     private final GameEventPublisherInterface eventPublisher;
     private final ApplicationEventPublisher missionEventPublisher;
@@ -59,6 +63,7 @@ public class AttackPhase extends BaseTurnPhase {
                        KnockoutProcessor knockoutProcessor,
                        VictoryConditionChecker victoryConditionChecker,
                        RuleValidator ruleValidator,
+                       EnergyValidator energyValidator,
                        EventStoreService eventStore,
                        GameEventPublisherInterface eventPublisher,
                        ApplicationEventPublisher missionEventPublisher) {
@@ -66,6 +71,7 @@ public class AttackPhase extends BaseTurnPhase {
         this.knockoutProcessor = knockoutProcessor;
         this.victoryConditionChecker = victoryConditionChecker;
         this.ruleValidator = ruleValidator;
+        this.energyValidator = energyValidator;
         this.eventStore = eventStore;
         this.eventPublisher = eventPublisher;
         this.missionEventPublisher = missionEventPublisher;
@@ -148,6 +154,14 @@ public class AttackPhase extends BaseTurnPhase {
                 .build();
 
         AttackContext result = attackPipeline.executeAttack(context);
+
+        // Consume the attack's energy cost — discard the used energy cards
+        PlayerGameState actingState = state.getPlayerState(currentPlayerId);
+        List<EnergyCard> consumed = energyValidator.consumeEnergyCost(attacker, attack);
+        consumed.forEach(actingState::addToDiscard);
+        if (!consumed.isEmpty()) {
+            log.info("{} consumió {} energía(s) al usar {}", attacker.getName(), consumed.size(), attack.getName());
+        }
 
         eventStore.appendEvent(state.getGameId(), EventTypeEnum.ATTACK_RESOLVED,
                 new AttackPayload(currentPlayerId, attacker.getName(),

@@ -156,6 +156,16 @@ public class GameEngineService {
         return executeAction(gameId, playerId, actionType, null, null, null);
     }
 
+    /** Returns the ID of the first Energy card found in the given player's hand, or empty if none. */
+    public Optional<String> findFirstEnergyInHand(UUID gameId, UUID playerId) {
+        GameState state = activeGames.get(gameId);
+        if (!(state instanceof ActiveState active)) return Optional.empty();
+        return active.getPlayerState(playerId).getHand().stream()
+                .filter(c -> c instanceof EnergyCard)
+                .map(Card::getId)
+                .findFirst();
+    }
+
     /**
      * Executes a player action, optionally naming the attack (for USE_ATTACK).
      */

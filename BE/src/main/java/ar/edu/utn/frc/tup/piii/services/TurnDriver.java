@@ -34,6 +34,11 @@ public class TurnDriver {
      * @param attackName specific attack to use, or {@code null} to use the first available
      */
     public void advanceTurn(UUID gameId, UUID playerId, boolean tryAttack, String attackName) {
+        advanceTurn(gameId, playerId, tryAttack, attackName, false);
+    }
+
+    public void advanceTurn(UUID gameId, UUID playerId, boolean tryAttack, String attackName,
+                            boolean autoAttachEnergy) {
         for (int step = 0; step < MAX_STEPS; step++) {
             GameStatusResponseDto status;
             try {
@@ -52,6 +57,7 @@ public class TurnDriver {
             if (actions.contains(ActionTypeEnum.DRAW_CARD.name())) {
                 run(gameId, playerId, ActionTypeEnum.DRAW_CARD);
             } else if (actions.contains(ActionTypeEnum.END_TURN.name())) {
+                if (autoAttachEnergy) tryAttachEnergy(gameId, playerId);
                 run(gameId, playerId, ActionTypeEnum.END_TURN);
             } else if (actions.contains(ActionTypeEnum.USE_ATTACK.name())) {
                 boolean attacked = tryAttack && attack(gameId, playerId, attackName);
@@ -65,6 +71,16 @@ public class TurnDriver {
             }
         }
         log.warn("advanceTurn for player {} in game {} hit the step limit", playerId, gameId);
+    }
+
+    private void tryAttachEnergy(UUID gameId, UUID playerId) {
+        try {
+            gameEngineService.findFirstEnergyInHand(gameId, playerId).ifPresent(energyId ->
+                    gameEngineService.executeAction(gameId, playerId,
+                            ActionTypeEnum.ATTACH_ENERGY, null, energyId, null));
+        } catch (RuntimeException ex) {
+            log.debug("Auto-attach energy skipped for {}: {}", playerId, ex.getMessage());
+        }
     }
 
     private boolean attack(UUID gameId, UUID playerId, String attackName) {

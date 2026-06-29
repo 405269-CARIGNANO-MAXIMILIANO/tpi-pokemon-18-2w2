@@ -1,6 +1,7 @@
 package ar.edu.utn.frc.tup.piii.engine;
 
 import ar.edu.utn.frc.tup.piii.engine.chain.AttackPipeline;
+import ar.edu.utn.frc.tup.piii.engine.EnergyValidator;
 import ar.edu.utn.frc.tup.piii.engine.model.ActionResult;
 import ar.edu.utn.frc.tup.piii.engine.observer.GameEventPublisherInterface;
 import ar.edu.utn.frc.tup.piii.engine.state.GameState;
@@ -57,6 +58,7 @@ public class TurnManager {
     private final CoinTossService coinTossService;
     private final FieldSetupService fieldSetupService;
     private final RuleValidator ruleValidator;
+    private final EnergyValidator energyValidator;
     private final AttackPipeline attackPipeline;
     private final KnockoutProcessor knockoutProcessor;
     private final VictoryConditionChecker victoryConditionChecker;
@@ -72,6 +74,7 @@ public class TurnManager {
                        CoinTossService coinTossService,
                        FieldSetupService fieldSetupService,
                        RuleValidator ruleValidator,
+                       EnergyValidator energyValidator,
                        AttackPipeline attackPipeline,
                        KnockoutProcessor knockoutProcessor,
                        VictoryConditionChecker victoryConditionChecker,
@@ -84,6 +87,7 @@ public class TurnManager {
         this.coinTossService = coinTossService;
         this.fieldSetupService = fieldSetupService;
         this.ruleValidator = ruleValidator;
+        this.energyValidator = energyValidator;
         this.attackPipeline = attackPipeline;
         this.knockoutProcessor = knockoutProcessor;
         this.victoryConditionChecker = victoryConditionChecker;
@@ -229,7 +233,7 @@ public class TurnManager {
         map.put(TurnPhaseTypeEnum.MAIN, new MainPhase(ruleValidator, eventStore, missionEventPublisher, trainerEffectRegistry));
         map.put(TurnPhaseTypeEnum.ATTACK, new AttackPhase(
                 attackPipeline, knockoutProcessor, victoryConditionChecker,
-                ruleValidator, eventStore, eventPublisher, missionEventPublisher));
+                ruleValidator, energyValidator, eventStore, eventPublisher, missionEventPublisher));
         map.put(TurnPhaseTypeEnum.BETWEEN_TURNS, new BetweenTurnsPhase(
                 statusEffectManager, knockoutProcessor, victoryConditionChecker,
                 eventStore, eventPublisher));

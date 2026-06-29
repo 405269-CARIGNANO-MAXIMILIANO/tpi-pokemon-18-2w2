@@ -176,6 +176,22 @@ $font-pixel: 'Press Start 2P', monospace;
   &.btn-selected { background: $green; font-weight: bold; }
   &:disabled { opacity: 0.6; cursor: not-allowed; }
   &:not(:disabled):hover { filter: brightness(1.1); }
+
+  .btn-spinner {
+    display: inline-block;
+    width: 10px;
+    height: 10px;
+    border: 2px solid rgba(255,255,255,0.4);
+    border-top-color: white;
+    border-radius: 50%;
+    animation: btn-spin 0.7s linear infinite;
+    margin-right: 6px;
+    vertical-align: middle;
+  }
+}
+
+@keyframes btn-spin {
+  to { transform: rotate(360deg); }
 }
 
 // TOP RANKED

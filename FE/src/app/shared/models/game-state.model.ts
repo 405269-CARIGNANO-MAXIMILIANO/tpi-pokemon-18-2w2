@@ -12,6 +12,8 @@ export interface CardInfo {
   type: string;
   /** Pokémon stage (BASIC / STAGE_1 / STAGE_2); null for energy/trainers. */
   subtype?: string | null;
+  /** Name of the Pokémon this card evolves from; null for basics/trainers/energy. */
+  evolvesFrom?: string | null;
 }
 
 /** An attack option shown in the attack selector. */

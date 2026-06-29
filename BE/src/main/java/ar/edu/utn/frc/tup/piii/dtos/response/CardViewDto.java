@@ -9,6 +9,7 @@ public record CardViewDto(
         String superType,
         String cardType,
         String imageUrl,
-        String subtype
+        String subtype,
+        String evolvesFrom
 ) {
 }

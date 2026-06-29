@@ -55,6 +55,41 @@ public class EnergyValidator {
     }
 
     /**
+     * Consumes the energy cost of an attack from the Pokémon's attached energies,
+     * using the same priority logic as {@link #canPayEnergyCost}.
+     * Caller is responsible for discarding the returned cards.
+     *
+     * @return the energy cards that were detached, or an empty list if cost was 0
+     */
+    public List<EnergyCard> consumeEnergyCost(PokemonCard pokemon, Attack attack) {
+        List<EnergyCard> pool = new ArrayList<>(pokemon.getAttachedEnergies());
+        List<EnergyCard> consumed = new ArrayList<>();
+        Map<EnergyTypeEnum, Integer> cost = attack.getEnergyCost();
+
+        // Pay typed costs first
+        for (Map.Entry<EnergyTypeEnum, Integer> entry : cost.entrySet()) {
+            if (entry.getKey() == EnergyTypeEnum.COLORLESS) continue;
+            for (int i = 0; i < entry.getValue(); i++) {
+                EnergyCard match = findBestMatch(pool, entry.getKey());
+                if (match != null) {
+                    pool.remove(match);
+                    consumed.add(match);
+                }
+            }
+        }
+
+        // Pay COLORLESS with whatever remains
+        int colorlessCost = cost.getOrDefault(EnergyTypeEnum.COLORLESS, 0);
+        for (int i = 0; i < colorlessCost && !pool.isEmpty(); i++) {
+            EnergyCard any = pool.remove(0);
+            consumed.add(any);
+        }
+
+        consumed.forEach(pokemon::detachSpecificEnergy);
+        return consumed;
+    }
+
+    /**
      * Finds the best energy card to pay a typed cost.
      * Priority: exact (provides only 1 type) > dual (provides 2) > rainbow (provides 3+).
      * Using more specific cards first preserves versatile ones for types with fewer options.
