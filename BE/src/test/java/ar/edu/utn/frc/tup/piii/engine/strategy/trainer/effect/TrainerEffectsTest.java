@@ -464,19 +464,31 @@ class TrainerEffectsTest {
     @DisplayName("EvosodaEffect — evoluciona un Pokémon con carta del mazo")
     class EvosodaEffectTest {
 
-        @Test
-        @DisplayName("Evolución en mazo → Pokémon activo evoluciona")
-        void evolucionEnMazo_evoluciona() {
+        private PokemonCard evoBase() {
             PokemonCard base = basicPokemon("p-base", "Charmander");
-            PokemonCard evolution = new PokemonCard("p-evo", "Charmeleon", CardTypeEnum.FIRE,
+            base.setEntryTurn(1); // placed on turn 1
+            return base;
+        }
+
+        private PokemonCard evoCard() {
+            PokemonCard evo = new PokemonCard("p-evo", "Charmeleon", CardTypeEnum.FIRE,
                     List.of(), false, 90, List.of(), null, null, PokemonStage.STAGE_1);
-            evolution.setEvolvesFrom("Charmander");
+            evo.setEvolvesFrom("Charmander");
+            return evo;
+        }
+
+        @Test
+        @DisplayName("Turno 2, Pokémon puesto turno 1 → evoluciona correctamente")
+        void evolucionEnMazo_evoluciona() {
+            PokemonCard base = evoBase();
+            PokemonCard evolution = evoCard();
 
             List<Card> deck = new ArrayList<>();
             deck.add(evolution);
             actingPlayer = new PlayerGameState(UUID.randomUUID(), deck);
             actingPlayer.setActivePokemon(base);
             when(action.getTargetId()).thenReturn(base.getId());
+            when(activeState.getTurnNumber()).thenReturn(2);
 
             EffectResult result = new EvosodaEffect().apply(ctx());
 
@@ -486,12 +498,44 @@ class TrainerEffectsTest {
         }
 
         @Test
-        @DisplayName("Sin evolución en mazo → falla")
-        void sinEvolucion_falla() {
+        @DisplayName("Primer turno → falla")
+        void primerTurno_falla() {
             PokemonCard base = basicPokemon("p-base", "Charmander");
             actingPlayer = new PlayerGameState(UUID.randomUUID(), buildDeck(3));
             actingPlayer.setActivePokemon(base);
             when(action.getTargetId()).thenReturn(base.getId());
+            when(activeState.getTurnNumber()).thenReturn(1);
+
+            EffectResult result = new EvosodaEffect().apply(ctx());
+
+            assertThat(result.success()).isFalse();
+            assertThat(result.message()).contains("first turn");
+        }
+
+        @Test
+        @DisplayName("Pokémon puesto este turno → falla")
+        void pokemonPuestoEsteTurno_falla() {
+            PokemonCard base = basicPokemon("p-base", "Charmander");
+            base.setEntryTurn(2); // placed this turn
+            actingPlayer = new PlayerGameState(UUID.randomUUID(), buildDeck(3));
+            actingPlayer.setActivePokemon(base);
+            when(action.getTargetId()).thenReturn(base.getId());
+            when(activeState.getTurnNumber()).thenReturn(2);
+
+            EffectResult result = new EvosodaEffect().apply(ctx());
+
+            assertThat(result.success()).isFalse();
+            assertThat(result.message()).contains("this turn");
+        }
+
+        @Test
+        @DisplayName("Sin evolución en mazo → falla")
+        void sinEvolucion_falla() {
+            PokemonCard base = evoBase();
+            actingPlayer = new PlayerGameState(UUID.randomUUID(), buildDeck(3));
+            actingPlayer.setActivePokemon(base);
+            when(action.getTargetId()).thenReturn(base.getId());
+            when(activeState.getTurnNumber()).thenReturn(2);
 
             EffectResult result = new EvosodaEffect().apply(ctx());
 
@@ -503,6 +547,7 @@ class TrainerEffectsTest {
         void sinObjetivo_falla() {
             actingPlayer = new PlayerGameState(UUID.randomUUID(), buildDeck(3));
             when(action.getTargetId()).thenReturn("nonexistent");
+            lenient().when(activeState.getTurnNumber()).thenReturn(2);
 
             EffectResult result = new EvosodaEffect().apply(ctx());
 

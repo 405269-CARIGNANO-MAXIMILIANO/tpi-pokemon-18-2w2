@@ -27,6 +27,14 @@ public class EvosodaEffect implements ItemEffectStrategy {
             return EffectResult.failure("Evosoda: no target Pokémon found.");
         }
 
+        int currentTurn = ctx.state().getTurnNumber();
+        if (currentTurn == 1) {
+            return EffectResult.failure("Evosoda: cannot be used on the first turn.");
+        }
+        if (target.getEntryTurn() == currentTurn) {
+            return EffectResult.failure("Evosoda: " + target.getName() + " was put into play this turn.");
+        }
+
         // Find evolution card in deck
         List<PokemonCard> candidates = ps.getDeck().stream()
                 .filter(c -> c instanceof PokemonCard)
