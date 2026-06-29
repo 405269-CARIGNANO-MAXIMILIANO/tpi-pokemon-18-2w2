@@ -18,6 +18,10 @@ public class PhaseResult {
         return new PhaseResult(true, null, null);
     }
 
+    public static PhaseResult success(String message) {
+        return new PhaseResult(true, null, message);
+    }
+
     public static PhaseResult successWithTransition(TurnPhaseTypeEnum nextPhase) {
         if (nextPhase == null) {
             throw new IllegalArgumentException("nextPhase cannot be null for a transition result");

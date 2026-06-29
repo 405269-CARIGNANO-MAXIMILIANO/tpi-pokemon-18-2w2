@@ -144,7 +144,7 @@ public class MainPhase extends BaseTurnPhase {
         publishPokemonPlayedMissions(playerId, pokemon, ps.getBench().size());
 
         log.info("Jugador {} — {} colocado en la Banca", playerId, pokemon.getName());
-        return PhaseResult.success();
+        return PhaseResult.success(pokemon.getName() + " placed on bench.");
     }
 
     private PhaseResult handleEvolvePokemon(GameState state, PlayerAction action) {
@@ -184,7 +184,7 @@ public class MainPhase extends BaseTurnPhase {
         }
 
         log.info("Jugador {} — {} evolucionó a {}", playerId, target.getName(), evolution.getName());
-        return PhaseResult.success();
+        return PhaseResult.success(target.getName() + " evolved into " + evolution.getName() + ".");
     }
 
     private PhaseResult handleAttachEnergy(GameState state, PlayerAction action) {
@@ -217,7 +217,7 @@ public class MainPhase extends BaseTurnPhase {
         missionEventPublisher.publishEvent(new MissionActionEvent(this, playerId, MissionActionTypeEnum.ATTACH_ENERGY, 1));
 
         log.info("Jugador {} — {} unida a {}", playerId, energy.getName(), target.getName());
-        return PhaseResult.success();
+        return PhaseResult.success(energy.getName() + " attached to " + target.getName() + ".");
     }
 
     private PhaseResult handlePlaySupporterTrainer(GameState state, PlayerAction action) {
@@ -256,7 +256,7 @@ public class MainPhase extends BaseTurnPhase {
 
         EffectResult effect = resolveEffect(active, ps, action, trainer);
         log.info("Jugador {} — Entrenador {} jugado: {}", playerId, trainer.getName(), effect.message());
-        return effect.isFailure() ? PhaseResult.failure(effect.message()) : PhaseResult.success();
+        return effect.isFailure() ? PhaseResult.failure(effect.message()) : PhaseResult.success(trainer.getName() + " played — " + effect.message());
     }
 
     /**
@@ -289,7 +289,7 @@ public class MainPhase extends BaseTurnPhase {
 
         EffectResult effect = resolveEffect(active, ps, action, stadium);
         log.info("Jugador {} — Estadio {} en juego: {}", playerId, stadium.getName(), effect.message());
-        return effect.isFailure() ? PhaseResult.failure(effect.message()) : PhaseResult.success();
+        return effect.isFailure() ? PhaseResult.failure(effect.message()) : PhaseResult.success(stadium.getName() + " played — " + effect.message());
     }
 
     /**
@@ -326,7 +326,7 @@ public class MainPhase extends BaseTurnPhase {
         EffectResult effect = resolveEffect(active, ps, action, tool);
         log.info("Jugador {} — Herramienta {} equipada a {}: {}",
                 playerId, tool.getName(), target.getName(), effect.message());
-        return PhaseResult.success();
+        return PhaseResult.success(tool.getName() + " equipped to " + target.getName() + ".");
     }
 
     private EffectResult resolveEffect(ActiveState active, PlayerGameState ps,

@@ -207,7 +207,7 @@ class TrainerEffectsTest {
 
             assertThat(result.success()).isTrue();
             assertThat(actingPlayer.getHand()).hasSize(3);
-            assertThat(result.message()).contains("cara");
+            assertThat(result.message()).contains("heads");
         }
 
         @Test
@@ -220,7 +220,7 @@ class TrainerEffectsTest {
 
             assertThat(result.success()).isTrue();
             assertThat(actingPlayer.getHand()).isEmpty();
-            assertThat(result.message()).contains("cruz");
+            assertThat(result.message()).contains("tails");
         }
     }
 
@@ -269,7 +269,7 @@ class TrainerEffectsTest {
             EffectResult result = new SuperPotionEffect().apply(ctx());
 
             assertThat(result.success()).isFalse();
-            assertThat(result.message()).contains("no tiene daño");
+            assertThat(result.message()).contains("no damage counters");
         }
 
         @Test
@@ -284,7 +284,7 @@ class TrainerEffectsTest {
             EffectResult result = new SuperPotionEffect().apply(ctx());
 
             assertThat(result.success()).isFalse();
-            assertThat(result.message()).contains("no tiene energía");
+            assertThat(result.message()).contains("no Energy to discard");
         }
 
         @Test
@@ -332,7 +332,7 @@ class TrainerEffectsTest {
 
             assertThat(result.success()).isTrue();
             assertThat(actingPlayer.getHand()).isEmpty();
-            assertThat(result.message()).contains("no hay");
+            assertThat(result.message()).contains("no Basic Energy");
         }
     }
 }

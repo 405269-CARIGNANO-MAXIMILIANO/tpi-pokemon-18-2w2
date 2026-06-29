@@ -24,9 +24,9 @@ public class RollerSkatesEffect implements ItemEffectStrategy {
     public EffectResult apply(TrainerEffectContext ctx) {
         boolean heads = random.nextBoolean();
         if (!heads) {
-            return EffectResult.ok("Roller Skates: salió cruz. No robás cartas.");
+            return EffectResult.ok("Roller Skates: tails. No cards drawn.");
         }
         List<?> drawn = ctx.actingPlayer().drawCards(3);
-        return EffectResult.ok("Roller Skates: salió cara. Robaste " + drawn.size() + " cartas.");
+        return EffectResult.ok("Roller Skates: heads. Drew " + drawn.size() + " cards.");
     }
 }

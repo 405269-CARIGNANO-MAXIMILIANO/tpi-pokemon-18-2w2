@@ -21,9 +21,8 @@ public class ProfessorsLetterEffect implements ItemEffectStrategy {
         ps.shuffle();
 
         if (found == 0) {
-            return EffectResult.ok("Professor's Letter: no hay Energía Básica en el mazo.");
+            return EffectResult.ok("Professor's Letter: no Basic Energy found in deck.");
         }
-        return EffectResult.ok("Professor's Letter: " + found
-                + " Energía(s) Básica(s) agregada(s) a tu mano.");
+        return EffectResult.ok("Professor's Letter: " + found + " Basic Energy card(s) added to hand.");
     }
 }

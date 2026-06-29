@@ -20,7 +20,7 @@ public class ProfessorSycamoreEffect implements SupporterEffectStrategy {
         discarded.forEach(ps::removeFromHand);
 
         List<?> drawn = ps.drawCards(7);
-        return EffectResult.ok("Professor Sycamore: descartaste " + discarded.size()
-                + " cartas y robaste " + drawn.size() + ".");
+        return EffectResult.ok("Professor Sycamore: discarded " + discarded.size()
+                + " cards and drew " + drawn.size() + ".");
     }
 }

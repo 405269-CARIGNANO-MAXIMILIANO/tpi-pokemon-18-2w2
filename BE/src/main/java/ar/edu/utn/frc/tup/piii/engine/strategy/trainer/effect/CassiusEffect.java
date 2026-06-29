@@ -23,7 +23,7 @@ public class CassiusEffect implements SupporterEffectStrategy {
 
         PokemonCard target = resolveTarget(ps, targetId);
         if (target == null) {
-            return EffectResult.failure("Cassius: no se encontró un Pokémon objetivo.");
+            return EffectResult.failure("Cassius: no target Pokémon found.");
         }
 
         // Remove from its current zone (no discard)
@@ -31,7 +31,7 @@ public class CassiusEffect implements SupporterEffectStrategy {
             ps.removeActivePokemon();
         } else {
             if (!ps.removeFromBench(target)) {
-                return EffectResult.failure("Cassius: el Pokémon objetivo no está en juego.");
+                return EffectResult.failure("Cassius: target Pokémon is not in play.");
             }
         }
 
@@ -47,7 +47,7 @@ public class CassiusEffect implements SupporterEffectStrategy {
         ps.returnCardToDeck(target);
         ps.shuffle();
 
-        return EffectResult.ok("Cassius: " + target.getName() + " y sus cartas adjuntas fueron barajadas al mazo.");
+        return EffectResult.ok("Cassius: " + target.getName() + " and all attached cards shuffled into deck.");
     }
 
     private PokemonCard resolveTarget(PlayerGameState ps, String targetId) {

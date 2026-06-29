@@ -118,10 +118,11 @@ public class BattleWebSocketController {
                          SimpMessageHeaderAccessor headers) {
         UUID playerId = resolvePlayerId(principal);
         registerSession(headers, gameId, playerId);
-        requireSuccess(gameEngineService.playCardFromHand(gameId, playerId,
-                command.cardId(), command.targetId(), command.zone()));
-        broadcaster.broadcastState(gameId,
-                GameEventDto.of("CARD_PLAYED", "Card played: " + safe(command.cardId())));
+        ActionResult playResult = gameEngineService.playCardFromHand(gameId, playerId,
+                command.cardId(), command.targetId(), command.zone());
+        requireSuccess(playResult);
+        String playMsg = playResult.getMessage() != null ? playResult.getMessage() : "Card played.";
+        broadcaster.broadcastState(gameId, GameEventDto.of("CARD_PLAYED", playMsg));
     }
 
     @MessageMapping("/battle/{gameId}/endTurn")

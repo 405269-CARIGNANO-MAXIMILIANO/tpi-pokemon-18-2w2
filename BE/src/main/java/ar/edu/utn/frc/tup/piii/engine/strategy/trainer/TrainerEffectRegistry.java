@@ -6,6 +6,7 @@ import ar.edu.utn.frc.tup.piii.engine.strategy.trainer.effect.ProfessorsLetterEf
 import ar.edu.utn.frc.tup.piii.engine.strategy.trainer.effect.RollerSkatesEffect;
 import ar.edu.utn.frc.tup.piii.engine.strategy.trainer.effect.ShaunaEffect;
 import ar.edu.utn.frc.tup.piii.engine.strategy.trainer.effect.SuperPotionEffect;
+import ar.edu.utn.frc.tup.piii.engine.strategy.trainer.effect.TeamFlareGruntEffect;
 import org.springframework.stereotype.Component;
 
 import java.util.Map;
@@ -24,7 +25,8 @@ public class TrainerEffectRegistry {
             "Cassius",             new CassiusEffect(),
             "Roller Skates",       new RollerSkatesEffect(),
             "Super Potion",        new SuperPotionEffect(),
-            "Professor's Letter",  new ProfessorsLetterEffect()
+            "Professor's Letter",  new ProfessorsLetterEffect(),
+            "Team Flare Grunt",    new TeamFlareGruntEffect()
     );
 
     public Optional<TrainerCardEffect> find(String cardName) {

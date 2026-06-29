@@ -23,14 +23,13 @@ public class SuperPotionEffect implements ItemEffectStrategy {
 
         PokemonCard target = resolveTarget(ps, ctx.action().getTargetId());
         if (target == null) {
-            return EffectResult.failure("Super Potion: no hay Pokémon objetivo.");
+            return EffectResult.failure("Super Potion: no target Pokémon found.");
         }
         if (target.getDamageCounters() == 0) {
-            return EffectResult.failure("Super Potion: " + target.getName() + " no tiene daño.");
+            return EffectResult.failure("Super Potion: " + target.getName() + " has no damage counters.");
         }
         if (target.getAttachedEnergies().isEmpty()) {
-            return EffectResult.failure("Super Potion: " + target.getName()
-                    + " no tiene energía para descartar.");
+            return EffectResult.failure("Super Potion: " + target.getName() + " has no Energy to discard.");
         }
 
         target.removeDamageCounters(COUNTERS_HEALED);
@@ -38,8 +37,8 @@ public class SuperPotionEffect implements ItemEffectStrategy {
         List<EnergyCard> discarded = target.detachEnergies(1);
         discarded.forEach(ps::addToDiscard);
 
-        return EffectResult.ok("Super Potion: " + target.getName()
-                + " curado 60 de daño. Se descartó 1 energía.");
+        return EffectResult.ok("Super Potion: healed 60 damage from " + target.getName()
+                + ". Discarded 1 Energy.");
     }
 
     private PokemonCard resolveTarget(PlayerGameState ps, String targetId) {

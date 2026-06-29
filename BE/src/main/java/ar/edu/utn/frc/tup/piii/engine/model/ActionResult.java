@@ -21,6 +21,10 @@ public class ActionResult {
         return new ActionResult(true, null, null);
     }
 
+    public static ActionResult success(String message) {
+        return new ActionResult(true, message, null);
+    }
+
     public static ActionResult successWithTransition(TurnPhaseTypeEnum nextPhase) {
         return new ActionResult(true, null, nextPhase);
     }

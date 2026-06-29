@@ -159,7 +159,9 @@ public class TurnManager {
                 return ActionResult.successWithTransition(result.getNextPhase());
             }
 
-            return ActionResult.success();
+            return result.getMessage() != null
+                    ? ActionResult.success(result.getMessage())
+                    : ActionResult.success();
 
         } catch (Exception e) {
             log.error("Game {} — error handling action {}: {} — rolling back to {}",

@@ -15,6 +15,6 @@ public class ShaunaEffect implements SupporterEffectStrategy {
         ps.returnHandToDeck();
         ps.shuffle();
         List<?> drawn = ps.drawCards(5);
-        return EffectResult.ok("Shauna: barajaste tu mano y robaste " + drawn.size() + " cartas.");
+        return EffectResult.ok("Shauna: shuffled hand into deck and drew " + drawn.size() + " cards.");
     }
 }
