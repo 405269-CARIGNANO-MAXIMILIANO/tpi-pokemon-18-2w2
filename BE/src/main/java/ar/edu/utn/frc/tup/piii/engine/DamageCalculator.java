@@ -2,7 +2,10 @@ package ar.edu.utn.frc.tup.piii.engine;
 
 import ar.edu.utn.frc.tup.piii.engine.chain.AttackContext;
 import ar.edu.utn.frc.tup.piii.engine.chain.DamageModifier;
+import ar.edu.utn.frc.tup.piii.engine.model.card.TrainerCard;
+import ar.edu.utn.frc.tup.piii.engine.state.ActiveState;
 import ar.edu.utn.frc.tup.piii.enums.CardTypeEnum;
+import ar.edu.utn.frc.tup.piii.enums.EnergyTypeEnum;
 import org.springframework.stereotype.Component;
 
 import java.math.BigDecimal;
@@ -51,9 +54,13 @@ public class DamageCalculator {
                 .reduce(damage, (dmg, mod) -> mod.apply(dmg), BigDecimal::add);
     }
 
-    /** Defender takes ×2 when the attacker's type matches the defender's Weakness type. */
+    /** Defender takes ×2 when the attacker's type matches the defender's Weakness type.
+     *  Shadow Circle suppresses weakness for Pokémon with Darkness energy attached. */
     private BigDecimal applyWeakness(BigDecimal damage, AttackContext ctx) {
         if (ctx.getDefender().getWeakness() == null) {
+            return damage;
+        }
+        if (isShadowCircleActive(ctx)) {
             return damage;
         }
         CardTypeEnum attackerType = ctx.getAttacker().getCardType();
@@ -61,6 +68,14 @@ public class DamageCalculator {
         return weaknessType == attackerType
                 ? damage.multiply(BigDecimal.valueOf(2))
                 : damage;
+    }
+
+    private boolean isShadowCircleActive(AttackContext ctx) {
+        if (!(ctx.getGameState() instanceof ActiveState active)) return false;
+        TrainerCard stadium = active.getStadiumCard();
+        if (stadium == null || !"Shadow Circle".equals(stadium.getName())) return false;
+        return ctx.getDefender().getAttachedEnergies().stream()
+                .anyMatch(e -> EnergyTypeEnum.DARKNESS.equals(e.getEnergyType()));
     }
 
     /** Defender takes −20 (minimum 0) when the attacker's type matches its Resistance type. */

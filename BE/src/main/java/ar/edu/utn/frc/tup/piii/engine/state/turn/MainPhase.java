@@ -16,6 +16,7 @@ import ar.edu.utn.frc.tup.piii.engine.strategy.trainer.TrainerEffectContext;
 import ar.edu.utn.frc.tup.piii.engine.strategy.trainer.TrainerEffectRegistry;
 import ar.edu.utn.frc.tup.piii.enums.ActionTypeEnum;
 import ar.edu.utn.frc.tup.piii.enums.CardTypeEnum;
+import ar.edu.utn.frc.tup.piii.enums.EnergyTypeEnum;
 import ar.edu.utn.frc.tup.piii.enums.EventTypeEnum;
 import ar.edu.utn.frc.tup.piii.enums.MissionActionTypeEnum;
 import ar.edu.utn.frc.tup.piii.enums.TurnPhaseTypeEnum;
@@ -377,6 +378,12 @@ public class MainPhase extends BaseTurnPhase {
 
         // Retreat cost: discard 1 energy from the Active per retreat-cost point.
         int retreatCost = activePokemon.getRetreatCost();
+        TrainerCard stadium = active.getStadiumCard();
+        if (stadium != null && "Fairy Garden".equals(stadium.getName())) {
+            boolean hasFairy = activePokemon.getAttachedEnergies().stream()
+                    .anyMatch(e -> EnergyTypeEnum.FAIRY.equals(e.getEnergyType()));
+            if (hasFairy) retreatCost = 0;
+        }
         if (activePokemon.getAttachedEnergies().size() < retreatCost) {
             return PhaseResult.failure("Energía insuficiente para retirar " + activePokemon.getName()
                     + " (costo de retiro: " + retreatCost + ")");
