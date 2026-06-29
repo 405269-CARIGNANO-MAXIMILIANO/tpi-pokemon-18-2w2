@@ -67,6 +67,7 @@ public class PokemonCard extends Card {
     public StatusEffectEnum getPrimaryStatus() { return primaryStatus; }
     public void setPrimaryStatus(StatusEffectEnum status) { this.primaryStatus = Objects.requireNonNull(status); }
     public Set<StackableStatus> getStackableStatuses() { return stackableStatuses; }
+    public void setStackableStatuses(Set<StackableStatus> statuses) { this.stackableStatuses = Objects.requireNonNull(statuses); }
     public int getDamageCounters() { return damageCounters; }
     public void addDamageCounters(int counters) { this.damageCounters += counters; }
     public int getEntryTurn() { return entryTurn; }

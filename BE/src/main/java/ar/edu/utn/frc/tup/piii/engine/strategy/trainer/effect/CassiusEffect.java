@@ -1,13 +1,16 @@
 package ar.edu.utn.frc.tup.piii.engine.strategy.trainer.effect;
 
 import ar.edu.utn.frc.tup.piii.engine.model.PlayerGameState;
+import ar.edu.utn.frc.tup.piii.engine.model.StackableStatus;
 import ar.edu.utn.frc.tup.piii.engine.model.card.EnergyCard;
 import ar.edu.utn.frc.tup.piii.engine.model.card.PokemonCard;
 import ar.edu.utn.frc.tup.piii.engine.model.card.TrainerCard;
 import ar.edu.utn.frc.tup.piii.engine.strategy.trainer.EffectResult;
 import ar.edu.utn.frc.tup.piii.engine.strategy.trainer.SupporterEffectStrategy;
 import ar.edu.utn.frc.tup.piii.engine.strategy.trainer.TrainerEffectContext;
+import ar.edu.utn.frc.tup.piii.enums.StatusEffectEnum;
 
+import java.util.EnumSet;
 import java.util.List;
 
 /**
@@ -26,14 +29,20 @@ public class CassiusEffect implements SupporterEffectStrategy {
             return EffectResult.failure("Cassius: no target Pokémon found.");
         }
 
+        boolean wasActive = target.equals(ps.getActivePokemon());
+
         // Remove from its current zone (no discard)
-        if (target.equals(ps.getActivePokemon())) {
+        if (wasActive) {
             ps.removeActivePokemon();
         } else {
             if (!ps.removeFromBench(target)) {
                 return EffectResult.failure("Cassius: target Pokémon is not in play.");
             }
         }
+
+        // Clear all status effects before returning to deck
+        target.setPrimaryStatus(StatusEffectEnum.NONE);
+        target.setStackableStatuses(EnumSet.noneOf(StackableStatus.class));
 
         // Detach tool → back to deck
         TrainerCard tool = target.detachTool();
@@ -46,6 +55,11 @@ public class CassiusEffect implements SupporterEffectStrategy {
         // Return the Pokémon itself → back to deck
         ps.returnCardToDeck(target);
         ps.shuffle();
+
+        // If the active was returned and there is a bench, auto-promote the first bench Pokémon
+        if (wasActive && !ps.getBench().isEmpty()) {
+            ps.promoteFromBench(ps.getBench().get(0));
+        }
 
         return EffectResult.ok("Cassius: " + target.getName() + " and all attached cards shuffled into deck.");
     }

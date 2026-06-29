@@ -6,6 +6,7 @@ import ar.edu.utn.frc.tup.piii.engine.model.card.EnergyCard;
 import ar.edu.utn.frc.tup.piii.engine.model.card.PokemonCard;
 import ar.edu.utn.frc.tup.piii.engine.model.card.PokemonStage;
 import ar.edu.utn.frc.tup.piii.engine.model.card.TrainerCard;
+import ar.edu.utn.frc.tup.piii.enums.StatusEffectEnum;
 import ar.edu.utn.frc.tup.piii.engine.state.ActiveState;
 import ar.edu.utn.frc.tup.piii.engine.state.turn.PlayerAction;
 import ar.edu.utn.frc.tup.piii.engine.strategy.trainer.EffectResult;
@@ -178,6 +179,37 @@ class TrainerEffectsTest {
             assertThat(result.success()).isTrue();
             assertThat(actingPlayer.getDeckSize()).isEqualTo(3); // Pokémon + energía + herramienta
             assertThat(actingPlayer.getDiscardPile()).isEmpty();
+        }
+
+        @Test
+        @DisplayName("Activo con estado alterado → vuelve al mazo limpio")
+        void activoConEstado_vuelveAlMazoLimpio() {
+            PokemonCard poke = basicPokemon("p-1", "Charmander");
+            poke.setPrimaryStatus(StatusEffectEnum.POISONED);
+            actingPlayer = new PlayerGameState(UUID.randomUUID(), buildDeck(3));
+            actingPlayer.setActivePokemon(poke);
+            when(action.getTargetId()).thenReturn(null);
+
+            new CassiusEffect().apply(ctx());
+
+            assertThat(poke.getPrimaryStatus()).isEqualTo(StatusEffectEnum.NONE);
+        }
+
+        @Test
+        @DisplayName("Activo con banca disponible → promueve el primero de banca")
+        void activoConBanca_promueveAutomaticamente() {
+            PokemonCard active = basicPokemon("p-active", "Charmander");
+            PokemonCard benched = basicPokemon("p-bench", "Squirtle");
+            actingPlayer = new PlayerGameState(UUID.randomUUID(), buildDeck(3));
+            actingPlayer.setActivePokemon(active);
+            actingPlayer.addToBench(benched);
+            when(action.getTargetId()).thenReturn(active.getId());
+
+            EffectResult result = new CassiusEffect().apply(ctx());
+
+            assertThat(result.success()).isTrue();
+            assertThat(actingPlayer.getActivePokemon()).isEqualTo(benched);
+            assertThat(actingPlayer.getBench()).isEmpty();
         }
 
         @Test
