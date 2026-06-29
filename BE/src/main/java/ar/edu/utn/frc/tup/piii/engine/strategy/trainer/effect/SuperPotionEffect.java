@@ -10,14 +10,12 @@ import ar.edu.utn.frc.tup.piii.engine.strategy.trainer.TrainerEffectContext;
 import java.util.List;
 
 /**
- * Super Potion — remove 4 damage counters from 1 of your Pokémon.
- * If that Pokémon has damage counters, you must discard 1 Energy attached to it.
- * If the Pokémon has no damage, this card has no effect.
+ * Super Potion — heal 60 damage (6 counters) from 1 of your Pokémon, then discard 1 attached Energy.
  * Target is resolved from {@code action.targetId()} or falls back to the Active Pokémon.
  */
 public class SuperPotionEffect implements ItemEffectStrategy {
 
-    private static final int COUNTERS_HEALED = 4;
+    private static final int COUNTERS_HEALED = 6;
 
     @Override
     public EffectResult apply(TrainerEffectContext ctx) {
@@ -41,7 +39,7 @@ public class SuperPotionEffect implements ItemEffectStrategy {
         discarded.forEach(ps::addToDiscard);
 
         return EffectResult.ok("Super Potion: " + target.getName()
-                + " curado 40 de daño. Se descartó 1 energía.");
+                + " curado 60 de daño. Se descartó 1 energía.");
     }
 
     private PokemonCard resolveTarget(PlayerGameState ps, String targetId) {

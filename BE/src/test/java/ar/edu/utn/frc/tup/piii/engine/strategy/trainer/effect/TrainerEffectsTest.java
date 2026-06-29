@@ -246,14 +246,14 @@ class TrainerEffectsTest {
         }
 
         @Test
-        @DisplayName("Pokémon activo con daño → cura 4 contadores y descarta 1 energía")
-        void cura4ContadoresYDescarta1Energia() {
+        @DisplayName("Pokémon activo con daño → cura 6 contadores y descarta 1 energía")
+        void cura6ContadoresYDescarta1Energia() {
             when(action.getTargetId()).thenReturn(null);
 
             EffectResult result = new SuperPotionEffect().apply(ctx());
 
             assertThat(result.success()).isTrue();
-            assertThat(charmander.getDamageCounters()).isEqualTo(2);
+            assertThat(charmander.getDamageCounters()).isEqualTo(0); // 6 counters - 6 healed = 0
             assertThat(actingPlayer.getDiscardPile()).containsExactly(fire);
         }
 
