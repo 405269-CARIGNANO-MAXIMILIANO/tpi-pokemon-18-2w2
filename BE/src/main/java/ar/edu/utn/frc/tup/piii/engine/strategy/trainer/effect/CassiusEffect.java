@@ -52,7 +52,17 @@ public class CassiusEffect implements SupporterEffectStrategy {
         List<EnergyCard> energies = target.detachEnergies(target.getAttachedEnergies().size());
         energies.forEach(ps::returnCardToDeck);
 
-        // Return the Pokémon itself → back to deck
+        // Return previous evolutions (full chain) → back to deck
+        PokemonCard prev = target.getPreviousEvolution();
+        while (prev != null) {
+            PokemonCard next = prev.getPreviousEvolution();
+            prev.setPreviousEvolution(null);
+            ps.returnCardToDeck(prev);
+            prev = next;
+        }
+
+        // Return the Pokémon itself → back to deck (clear chain link)
+        target.setPreviousEvolution(null);
         ps.returnCardToDeck(target);
         ps.shuffle();
 

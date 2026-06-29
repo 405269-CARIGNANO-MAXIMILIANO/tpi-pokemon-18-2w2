@@ -213,6 +213,29 @@ class TrainerEffectsTest {
         }
 
         @Test
+        @DisplayName("Pokémon con cadena de evolución → toda la cadena vuelve al mazo")
+        void cadenadeEvolucion_todaAlMazo() {
+            PokemonCard charmander = basicPokemon("p-1", "Charmander");
+            PokemonCard charmeleon = basicPokemon("p-2", "Charmeleon");
+            charmeleon.setPreviousEvolution(charmander);
+            PokemonCard charizard = basicPokemon("p-3", "Charizard");
+            charizard.setPreviousEvolution(charmeleon);
+
+            actingPlayer = new PlayerGameState(UUID.randomUUID(), new ArrayList<>());
+            actingPlayer.setActivePokemon(charizard);
+            when(action.getTargetId()).thenReturn(null);
+
+            EffectResult result = new CassiusEffect().apply(ctx());
+
+            assertThat(result.success()).isTrue();
+            // Charizard + Charmeleon + Charmander = 3 cartas en mazo
+            assertThat(actingPlayer.getDeckSize()).isEqualTo(3);
+            // cadena limpiada
+            assertThat(charizard.getPreviousEvolution()).isNull();
+            assertThat(charmeleon.getPreviousEvolution()).isNull();
+        }
+
+        @Test
         @DisplayName("Sin Pokémon objetivo → falla")
         void sinObjetivo_falla() {
             actingPlayer = new PlayerGameState(UUID.randomUUID(), new ArrayList<>());
