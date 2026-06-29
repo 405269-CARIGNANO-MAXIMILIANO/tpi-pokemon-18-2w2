@@ -275,6 +275,30 @@ public class PlayerGameState {
         if (card != null) deck.add(card);
     }
 
+    /** Adds a card to the top of the deck (index 0). */
+    public void addToTopOfDeck(Card card) {
+        if (card != null) deck.add(0, card);
+    }
+
+    /** Removes a card from the discard pile. Returns true if found and removed. */
+    public boolean removeFromDiscard(Card card) {
+        return discardPile.remove(card);
+    }
+
+    /** Returns an unmodifiable view of the top N cards of the deck without removing them. */
+    public List<Card> peekTopCards(int count) {
+        int n = Math.min(count, deck.size());
+        return Collections.unmodifiableList(deck.subList(0, n));
+    }
+
+    /** Removes and returns the top N cards from the deck. */
+    public List<Card> removeTopCards(int count) {
+        int n = Math.min(count, deck.size());
+        List<Card> removed = new ArrayList<>(deck.subList(0, n));
+        deck.subList(0, n).clear();
+        return removed;
+    }
+
     public UUID getPlayerId() { return playerId; }
     public List<Card> getDeck() { return Collections.unmodifiableList(deck); }
     public List<Card> getHand() { return Collections.unmodifiableList(hand); }

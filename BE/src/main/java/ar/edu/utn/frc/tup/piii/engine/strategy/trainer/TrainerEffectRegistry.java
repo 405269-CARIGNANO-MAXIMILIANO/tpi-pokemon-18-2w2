@@ -1,8 +1,11 @@
 package ar.edu.utn.frc.tup.piii.engine.strategy.trainer;
 
 import ar.edu.utn.frc.tup.piii.engine.strategy.trainer.effect.CassiusEffect;
+import ar.edu.utn.frc.tup.piii.engine.strategy.trainer.effect.GreatBallEffect;
+import ar.edu.utn.frc.tup.piii.engine.strategy.trainer.effect.MaxReviveEffect;
 import ar.edu.utn.frc.tup.piii.engine.strategy.trainer.effect.ProfessorSycamoreEffect;
 import ar.edu.utn.frc.tup.piii.engine.strategy.trainer.effect.ProfessorsLetterEffect;
+import ar.edu.utn.frc.tup.piii.engine.strategy.trainer.effect.RedCardEffect;
 import ar.edu.utn.frc.tup.piii.engine.strategy.trainer.effect.RollerSkatesEffect;
 import ar.edu.utn.frc.tup.piii.engine.strategy.trainer.effect.ShaunaEffect;
 import ar.edu.utn.frc.tup.piii.engine.strategy.trainer.effect.SuperPotionEffect;
@@ -19,14 +22,17 @@ import java.util.Optional;
 @Component
 public class TrainerEffectRegistry {
 
-    private final Map<String, TrainerCardEffect> effects = Map.of(
-            "Shauna",              new ShaunaEffect(),
-            "Professor Sycamore", new ProfessorSycamoreEffect(),
-            "Cassius",             new CassiusEffect(),
-            "Roller Skates",       new RollerSkatesEffect(),
-            "Super Potion",        new SuperPotionEffect(),
-            "Professor's Letter",  new ProfessorsLetterEffect(),
-            "Team Flare Grunt",    new TeamFlareGruntEffect()
+    private final Map<String, TrainerCardEffect> effects = Map.ofEntries(
+            Map.entry("Shauna",             new ShaunaEffect()),
+            Map.entry("Professor Sycamore", new ProfessorSycamoreEffect()),
+            Map.entry("Cassius",            new CassiusEffect()),
+            Map.entry("Roller Skates",      new RollerSkatesEffect()),
+            Map.entry("Super Potion",       new SuperPotionEffect()),
+            Map.entry("Professor's Letter", new ProfessorsLetterEffect()),
+            Map.entry("Team Flare Grunt",   new TeamFlareGruntEffect()),
+            Map.entry("Red Card",           new RedCardEffect()),
+            Map.entry("Max Revive",         new MaxReviveEffect()),
+            Map.entry("Great Ball",         new GreatBallEffect())
     );
 
     public Optional<TrainerCardEffect> find(String cardName) {
