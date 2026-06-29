@@ -21,6 +21,7 @@ public class PokemonCard extends Card {
     private final PokemonStage subtype;
     private final boolean ex;
     private final boolean mega;
+    private String evolvesFrom;
     private StatusEffectEnum primaryStatus = StatusEffectEnum.NONE;
     private Set<StackableStatus> stackableStatuses = EnumSet.noneOf(StackableStatus.class);
     private int damageCounters = 0;
@@ -61,6 +62,8 @@ public class PokemonCard extends Card {
     public PokemonStage getSubtype() { return subtype; }
     public boolean isEx() { return ex; }
     public boolean isMega() { return mega; }
+    public String getEvolvesFrom() { return evolvesFrom; }
+    public void setEvolvesFrom(String evolvesFrom) { this.evolvesFrom = evolvesFrom; }
     public StatusEffectEnum getPrimaryStatus() { return primaryStatus; }
     public void setPrimaryStatus(StatusEffectEnum status) { this.primaryStatus = Objects.requireNonNull(status); }
     public Set<StackableStatus> getStackableStatuses() { return stackableStatuses; }

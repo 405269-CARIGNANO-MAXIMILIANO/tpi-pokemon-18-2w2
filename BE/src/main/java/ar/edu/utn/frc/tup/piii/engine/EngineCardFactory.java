@@ -65,6 +65,7 @@ public class EngineCardFactory {
                 hp, attacks, weakness, resistance, stage, ex, mega);
         // retreatCost is a list of energy symbols in the pokemontcg.io DTO; its size is the cost.
         pokemon.setRetreatCost(dto.retreatCost() == null ? 0 : dto.retreatCost().size());
+        pokemon.setEvolvesFrom(dto.evolvesFrom());
         return pokemon;
     }
 

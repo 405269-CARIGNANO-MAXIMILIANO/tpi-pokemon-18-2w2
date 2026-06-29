@@ -234,6 +234,24 @@ public class PlayerGameState {
         return true;
     }
 
+    public boolean evolveFromDeck(PokemonCard target, PokemonCard evolution) {
+        if (target == null || evolution == null) return false;
+        evolution.addDamageCounters(target.getDamageCounters());
+        target.getAttachedEnergies().forEach(evolution::attachEnergy);
+        if (target.getEquippedTool() != null) {
+            evolution.equipTool(target.getEquippedTool());
+        }
+        if (activePokemon == target) {
+            activePokemon = evolution;
+        } else {
+            int idx = bench.indexOf(target);
+            if (idx < 0) return false;
+            bench.set(idx, evolution);
+        }
+        deck.remove(evolution);
+        return true;
+    }
+
     public void addPoints(int pts) {
         this.points += pts;
     }

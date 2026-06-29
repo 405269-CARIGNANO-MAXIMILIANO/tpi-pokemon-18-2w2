@@ -1,6 +1,7 @@
 package ar.edu.utn.frc.tup.piii.engine.strategy.trainer;
 
 import ar.edu.utn.frc.tup.piii.engine.strategy.trainer.effect.CassiusEffect;
+import ar.edu.utn.frc.tup.piii.engine.strategy.trainer.effect.EvosodaEffect;
 import ar.edu.utn.frc.tup.piii.engine.strategy.trainer.effect.GreatBallEffect;
 import ar.edu.utn.frc.tup.piii.engine.strategy.trainer.effect.MaxReviveEffect;
 import ar.edu.utn.frc.tup.piii.engine.strategy.trainer.effect.ProfessorSycamoreEffect;
@@ -32,7 +33,8 @@ public class TrainerEffectRegistry {
             Map.entry("Team Flare Grunt",   new TeamFlareGruntEffect()),
             Map.entry("Red Card",           new RedCardEffect()),
             Map.entry("Max Revive",         new MaxReviveEffect()),
-            Map.entry("Great Ball",         new GreatBallEffect())
+            Map.entry("Great Ball",         new GreatBallEffect()),
+            Map.entry("Evosoda",            new EvosodaEffect())
     );
 
     public Optional<TrainerCardEffect> find(String cardName) {
