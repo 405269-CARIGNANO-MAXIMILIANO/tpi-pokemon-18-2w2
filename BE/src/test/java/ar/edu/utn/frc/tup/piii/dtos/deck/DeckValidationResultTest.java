@@ -109,4 +109,75 @@ class DeckValidationResultTest {
         // Then — result should still have only 1 issue
         assertThat(result.getIssues()).hasSize(1);
     }
+
+    // ── Lombok Generated Boilerplate (equals, hashCode, toString, builder, constructor) ───────────────────
+
+    @Test
+    @DisplayName("Lombok boilerplates check")
+    void testLombokBoilerplate() {
+        ValidationIssue issue1 = ValidationIssue.builder().code("CODE_1").message("Message 1").build();
+        ValidationIssue issue2 = ValidationIssue.builder().code("CODE_2").message("Message 2").build();
+
+        // No-args constructor
+        DeckValidationResult resultNoArgs = new DeckValidationResult();
+        assertThat(resultNoArgs.isValid()).isFalse();
+        assertThat(resultNoArgs.getIssues()).isEmpty();
+
+        // Setters / Getters
+        resultNoArgs.setValid(true);
+        assertThat(resultNoArgs.isValid()).isTrue();
+        resultNoArgs.setIssues(new java.util.ArrayList<>(List.of(issue1)));
+        assertThat(resultNoArgs.getIssues()).containsExactly(issue1);
+
+        // Builder properties
+        DeckValidationResult resultBuilder = DeckValidationResult.builder()
+                .valid(true)
+                .issues(new java.util.ArrayList<>(List.of(issue1)))
+                .build();
+        assertThat(resultBuilder.isValid()).isTrue();
+        
+        DeckValidationResult resultBuilderDefault = DeckValidationResult.builder()
+                .valid(true)
+                .build();
+        assertThat(resultBuilderDefault.getIssues()).isEmpty();
+
+        // Equals and HashCode
+        DeckValidationResult r1 = new DeckValidationResult(true, List.of(issue1));
+        DeckValidationResult r2 = new DeckValidationResult(true, List.of(issue1));
+        DeckValidationResult rDifferentValid = new DeckValidationResult(false, List.of(issue1));
+        DeckValidationResult rDifferentIssues = new DeckValidationResult(true, List.of(issue2));
+        DeckValidationResult rEmptyIssues = new DeckValidationResult(true, List.of());
+
+        // equals same object
+        assertThat(r1.equals(r1)).isTrue();
+        // equals null
+        assertThat(r1.equals(null)).isFalse();
+        // equals different class
+        assertThat(r1.equals("not a result")).isFalse();
+        // equals same values
+        assertThat(r1.equals(r2)).isTrue();
+        // equals different valid
+        assertThat(r1.equals(rDifferentValid)).isFalse();
+        // equals different issues
+        assertThat(r1.equals(rDifferentIssues)).isFalse();
+        // equals empty issues
+        assertThat(r1.equals(rEmptyIssues)).isFalse();
+        assertThat(rEmptyIssues.equals(r1)).isFalse();
+        assertThat(rEmptyIssues.equals(new DeckValidationResult(true, List.of()))).isTrue();
+
+        // hashCode consistency
+        assertThat(r1.hashCode()).isEqualTo(r2.hashCode());
+        assertThat(r1.hashCode()).isNotEqualTo(rDifferentValid.hashCode());
+        assertThat(rEmptyIssues.hashCode()).isNotNull();
+
+        // toString
+        String toStringResult = r1.toString();
+        assertThat(toStringResult).contains("valid=true");
+        assertThat(toStringResult).contains("issues");
+        
+        // Builder toString
+        String builderToString = DeckValidationResult.builder().toString();
+        assertThat(builderToString).isNotNull();
+    }
 }
+

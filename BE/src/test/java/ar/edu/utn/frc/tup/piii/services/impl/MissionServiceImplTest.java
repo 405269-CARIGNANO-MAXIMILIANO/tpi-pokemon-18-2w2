@@ -1,7 +1,11 @@
 package ar.edu.utn.frc.tup.piii.services.impl;
 
+import ar.edu.utn.frc.tup.piii.dtos.response.MissionClaimResponseDto;
+import ar.edu.utn.frc.tup.piii.dtos.response.MissionResponseDto;
 import ar.edu.utn.frc.tup.piii.dtos.response.PlayerMissionClaimResponseDto;
 import ar.edu.utn.frc.tup.piii.dtos.response.PlayerMissionsOverviewDto;
+import ar.edu.utn.frc.tup.piii.entities.MissionsEntity;
+import ar.edu.utn.frc.tup.piii.enums.MissionType;
 import ar.edu.utn.frc.tup.piii.entities.MissionTemplateEntity;
 import ar.edu.utn.frc.tup.piii.entities.PlayerEntity;
 import ar.edu.utn.frc.tup.piii.entities.PlayerMissionBonusEntity;
@@ -112,11 +116,13 @@ class MissionServiceImplTest {
         void returnsExistingMissions() {
             when(playerRepository.findById(playerId)).thenReturn(Optional.of(player));
 
-            MissionTemplateEntity tmpl = template(MissionCategoryEnum.DAILY, MissionActionTypeEnum.PLAY_GAME);
-            List<PlayerMissionEntity> dailyMissions = List.of(playerMission(tmpl, MissionStatusEnum.IN_PROGRESS, 0));
-            List<PlayerMissionEntity> weeklyMissions = List.of(playerMission(
-                    template(MissionCategoryEnum.WEEKLY, MissionActionTypeEnum.WIN_GAME),
-                    MissionStatusEnum.IN_PROGRESS, 0));
+            // Need exactly MISSIONS_PER_CYCLE (5) so the service doesn't enter the "fill gap" branch
+            List<PlayerMissionEntity> dailyMissions = java.util.stream.IntStream.range(0, 5)
+                    .mapToObj(i -> playerMission(template(MissionCategoryEnum.DAILY, MissionActionTypeEnum.PLAY_GAME), MissionStatusEnum.IN_PROGRESS, 0))
+                    .toList();
+            List<PlayerMissionEntity> weeklyMissions = java.util.stream.IntStream.range(0, 5)
+                    .mapToObj(i -> playerMission(template(MissionCategoryEnum.WEEKLY, MissionActionTypeEnum.WIN_GAME), MissionStatusEnum.IN_PROGRESS, 0))
+                    .toList();
 
             when(playerMissionRepository.findByCategoryAndCycle(eq(playerId), eq(MissionCategoryEnum.DAILY), any()))
                     .thenReturn(dailyMissions);
@@ -127,8 +133,8 @@ class MissionServiceImplTest {
 
             PlayerMissionsOverviewDto result = missionService.getPlayerMissionsOverview(playerId);
 
-            assertThat(result.daily()).hasSize(1);
-            assertThat(result.weekly()).hasSize(1);
+            assertThat(result.daily()).hasSize(5);
+            assertThat(result.weekly()).hasSize(5);
             verify(templateRepository, never()).findByCategoryAndIsActiveTrue(any());
         }
 
@@ -484,6 +490,196 @@ class MissionServiceImplTest {
                     .flatMap(List::stream)
                     .filter(pm -> pm.getTemplate().getActionType() == MissionActionTypeEnum.PLAY_TYPE_SPECIALIST)
                     .forEach(pm -> assertThat(pm.getResolvedParam()).isNotNull());
+        }
+    }
+
+    // ── getPlayerMissions ──────────────────────────────────────────────────────
+
+    @Nested
+    @DisplayName("getPlayerMissions")
+    class GetPlayerMissions {
+
+        @Test
+        @DisplayName("returns mapped mission DTOs for the player")
+        void returnsMappedMissions() {
+            UUID missionId = UUID.randomUUID();
+            MissionsEntity mission = MissionsEntity.builder()
+                    .id(missionId)
+                    .player(player)
+                    .missionType(MissionType.WIN_BATTLE)
+                    .description("Win 3 games")
+                    .targetValue(3)
+                    .currentValue(1)
+                    .completed(false)
+                    .xpReward(100)
+                    .build();
+
+            when(missionRepository.findByPlayerId(playerId)).thenReturn(List.of(mission));
+
+            List<MissionResponseDto> result = missionService.getPlayerMissions(playerId);
+
+            assertThat(result).hasSize(1);
+            assertThat(result.get(0).id()).isEqualTo(missionId);
+            assertThat(result.get(0).targetValue()).isEqualTo(3);
+            assertThat(result.get(0).currentValue()).isEqualTo(1);
+            assertThat(result.get(0).xpReward()).isEqualTo(100);
+        }
+
+        @Test
+        @DisplayName("returns empty list when player has no missions")
+        void returnsEmptyWhenNoMissions() {
+            when(missionRepository.findByPlayerId(playerId)).thenReturn(List.of());
+
+            List<MissionResponseDto> result = missionService.getPlayerMissions(playerId);
+
+            assertThat(result).isEmpty();
+        }
+    }
+
+    // ── claimMissionReward ─────────────────────────────────────────────────────
+
+    @Nested
+    @DisplayName("claimMissionReward")
+    class ClaimMissionReward {
+
+        private MissionsEntity buildMission(boolean completed, int current, int target) {
+            return MissionsEntity.builder()
+                    .id(UUID.randomUUID())
+                    .player(player)
+                    .missionType(MissionType.WIN_BATTLE)
+                    .description("desc")
+                    .targetValue(target)
+                    .currentValue(current)
+                    .completed(completed)
+                    .xpReward(50)
+                    .build();
+        }
+
+        @Test
+        @DisplayName("claims completed mission and returns xp reward")
+        void claimsCompletedMission() {
+            MissionsEntity mission = buildMission(false, 3, 3);
+            UUID missionId = mission.getId();
+
+            when(missionRepository.findById(missionId)).thenReturn(Optional.of(mission));
+            when(levelService.addExperience(playerId, 50)).thenReturn(false);
+            when(missionRepository.save(any())).thenAnswer(inv -> inv.getArgument(0));
+
+            MissionClaimResponseDto result = missionService.claimMissionReward(missionId, playerId);
+
+            assertThat(result.xpEarned()).isEqualTo(50);
+            assertThat(result.leveledUp()).isFalse();
+            assertThat(mission.isCompleted()).isTrue();
+            assertThat(mission.getCompletedAt()).isNotNull();
+            verify(missionRepository).save(mission);
+        }
+
+        @Test
+        @DisplayName("throws when mission not found")
+        void throwsWhenMissionNotFound() {
+            UUID missionId = UUID.randomUUID();
+            when(missionRepository.findById(missionId)).thenReturn(Optional.empty());
+
+            assertThatThrownBy(() -> missionService.claimMissionReward(missionId, playerId))
+                    .isInstanceOf(IllegalArgumentException.class)
+                    .hasMessageContaining("Mission not found");
+        }
+
+        @Test
+        @DisplayName("throws when mission belongs to another player")
+        void throwsWhenMissionBelongsToAnotherPlayer() {
+            PlayerEntity other = PlayerEntity.builder().id(UUID.randomUUID()).build();
+            MissionsEntity mission = MissionsEntity.builder()
+                    .id(UUID.randomUUID())
+                    .player(other)
+                    .missionType(MissionType.WIN_BATTLE)
+                    .description("desc")
+                    .targetValue(3)
+                    .currentValue(3)
+                    .completed(false)
+                    .xpReward(50)
+                    .build();
+
+            when(missionRepository.findById(mission.getId())).thenReturn(Optional.of(mission));
+
+            assertThatThrownBy(() -> missionService.claimMissionReward(mission.getId(), playerId))
+                    .isInstanceOf(IllegalArgumentException.class)
+                    .hasMessageContaining("does not belong");
+        }
+
+        @Test
+        @DisplayName("throws when mission is already claimed")
+        void throwsWhenAlreadyClaimed() {
+            MissionsEntity mission = buildMission(true, 3, 3);
+            when(missionRepository.findById(mission.getId())).thenReturn(Optional.of(mission));
+
+            assertThatThrownBy(() -> missionService.claimMissionReward(mission.getId(), playerId))
+                    .isInstanceOf(IllegalStateException.class)
+                    .hasMessageContaining("already been claimed");
+        }
+
+        @Test
+        @DisplayName("throws when mission is not completed yet")
+        void throwsWhenNotCompletedYet() {
+            MissionsEntity mission = buildMission(false, 1, 3);
+            when(missionRepository.findById(mission.getId())).thenReturn(Optional.of(mission));
+
+            assertThatThrownBy(() -> missionService.claimMissionReward(mission.getId(), playerId))
+                    .isInstanceOf(IllegalStateException.class)
+                    .hasMessageContaining("not completed yet");
+        }
+
+        @Test
+        @DisplayName("leveledUp=true when level service returns true")
+        void returnsLevelUpTrueWhenLeveled() {
+            MissionsEntity mission = buildMission(false, 3, 3);
+            UUID missionId = mission.getId();
+
+            when(missionRepository.findById(missionId)).thenReturn(Optional.of(mission));
+            when(levelService.addExperience(playerId, 50)).thenReturn(true);
+            when(missionRepository.save(any())).thenAnswer(inv -> inv.getArgument(0));
+
+            MissionClaimResponseDto result = missionService.claimMissionReward(missionId, playerId);
+
+            assertThat(result.leveledUp()).isTrue();
+        }
+    }
+
+    // ── checkAndUnlockBonus — bonus already UNLOCKED ──────────────────────────
+
+    @Nested
+    @DisplayName("checkAndUnlockBonus edge cases")
+    class CheckAndUnlockBonusEdgeCases {
+
+        @Test
+        @DisplayName("does not save bonus when it is already UNLOCKED")
+        void doesNotSaveBonusWhenAlreadyUnlocked() {
+            MissionTemplateEntity tmpl = template(MissionCategoryEnum.DAILY, MissionActionTypeEnum.WIN_GAME);
+            PlayerMissionEntity mission = playerMission(tmpl, MissionStatusEnum.COMPLETED, 3);
+            UUID missionId = mission.getId();
+
+            PlayerMissionBonusEntity bonus = PlayerMissionBonusEntity.builder()
+                    .id(UUID.randomUUID())
+                    .player(player)
+                    .category(MissionCategoryEnum.DAILY)
+                    .cycleStart(missionService.getCurrentDailyCycleStart())
+                    .status(MissionBonusStatusEnum.UNLOCKED)
+                    .build();
+
+            when(playerMissionRepository.findById(missionId)).thenReturn(Optional.of(mission));
+            when(levelService.addExperience(any(), anyInt())).thenReturn(false);
+            when(playerMissionRepository.countByPlayerCategoryAndStatus(
+                    eq(playerId), eq(MissionCategoryEnum.DAILY), any(), eq(MissionStatusEnum.CLAIMED)))
+                    .thenReturn(5L);
+            when(bonusRepository.findByPlayer_IdAndCategoryAndCycleStart(
+                    eq(playerId), eq(MissionCategoryEnum.DAILY), any()))
+                    .thenReturn(Optional.of(bonus));
+
+            PlayerMissionClaimResponseDto result = missionService.claimPlayerMission(missionId, playerId);
+
+            // bonus is UNLOCKED (not LOCKED) so save should NOT be called for the bonus
+            assertThat(result.bonusUnlocked()).isTrue();
+            verify(bonusRepository, never()).save(any());
         }
     }
 }

@@ -122,4 +122,20 @@ class SelectionHandlerTest {
             .gameState(gs)
             .build();
     }
+
+    @Test
+    void explicitTarget_withNonUuidId_skipsValidation_andPasses() {
+        // When the defender's id is not a UUID (e.g. a plain card id like "xy1-10"),
+        // validateDefenderIsInPlay should return without querying gameState.
+        PokemonCard attacker = pokemon(ATTACKER_ID, CardTypeEnum.FIRE);
+        PokemonCard defenderNonUuid = new ar.edu.utn.frc.tup.piii.engine.model.card.PokemonCard(
+            "xy1-10", "Bulbasaur", CardTypeEnum.GRASS, List.of(), false,
+            60, List.of(), null, null, ar.edu.utn.frc.tup.piii.engine.model.card.PokemonStage.BASIC);
+        AttackContext ctx = contextWithDefender(attacker, defenderNonUuid, gameState);
+
+        // No mock interaction needed — tryParseUuid returns null → no gameState call
+        AttackContext result = handler.handle(ctx);
+
+        assertThat(result.getDefender()).isSameAs(defenderNonUuid);
+    }
 }

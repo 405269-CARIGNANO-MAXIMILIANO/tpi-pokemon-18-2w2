@@ -60,8 +60,8 @@ class LevelServiceImplTest {
         assertEquals(200, service.calculateXpForNextLevel(2));
         assertEquals(350, service.calculateXpForNextLevel(3));
         assertEquals(500, service.calculateXpForNextLevel(4));
-        assertEquals(900, service.calculateXpForNextLevel(5));
-        assertEquals(700, service.calculateXpForNextLevel(6));
+        assertEquals(700, service.calculateXpForNextLevel(5));
+        assertEquals(900, service.calculateXpForNextLevel(6));
         assertEquals(1100, service.calculateXpForNextLevel(7));
         assertEquals(1400, service.calculateXpForNextLevel(8));
         assertEquals(1700, service.calculateXpForNextLevel(9));

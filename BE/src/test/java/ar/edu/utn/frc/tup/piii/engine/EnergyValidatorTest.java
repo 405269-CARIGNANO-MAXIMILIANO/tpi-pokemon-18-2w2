@@ -16,6 +16,7 @@ import java.util.Map;
 
 import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertTrue;
+import static org.junit.jupiter.api.Assertions.assertEquals;
 
 class EnergyValidatorTest {
 
@@ -75,6 +76,60 @@ class EnergyValidatorTest {
         PokemonCard pokemon = withEnergies(energy(EnergyTypeEnum.FIRE), rainbow());
         Attack attack = withCost(EnergyTypeEnum.FIRE, EnergyTypeEnum.PSYCHIC);
         assertTrue(validator.hasEnoughEnergy(pokemon, attack));
+    }
+
+    @Test
+    void getRequiredEnergyTypes_shouldReturnAttackCost() {
+        Attack attack = withCost(EnergyTypeEnum.FIRE, EnergyTypeEnum.COLORLESS);
+        Map<EnergyTypeEnum, Integer> req = validator.getRequiredEnergyTypes(attack);
+        assertEquals(2, req.size());
+        assertEquals(1, req.get(EnergyTypeEnum.FIRE));
+        assertEquals(1, req.get(EnergyTypeEnum.COLORLESS));
+    }
+
+    @Test
+    void getCurrentEnergyTypes_shouldReturnAttachedEnergiesCount() {
+        PokemonCard pokemon = withEnergies(energy(EnergyTypeEnum.FIRE), energy(EnergyTypeEnum.FIRE), energy(EnergyTypeEnum.WATER));
+        Map<EnergyTypeEnum, Integer> current = validator.getCurrentEnergyTypes(pokemon);
+        assertEquals(2, current.size());
+        assertEquals(2, current.get(EnergyTypeEnum.FIRE));
+        assertEquals(1, current.get(EnergyTypeEnum.WATER));
+    }
+
+    @Test
+    void consumeEnergyCost_shouldDetachUsedEnergiesAndReturnThem() {
+        EnergyCard fire1 = energy(EnergyTypeEnum.FIRE);
+        EnergyCard water1 = energy(EnergyTypeEnum.WATER);
+        EnergyCard grass1 = energy(EnergyTypeEnum.GRASS);
+        PokemonCard pokemon = withEnergies(fire1, water1, grass1);
+        Attack attack = withCost(EnergyTypeEnum.FIRE, EnergyTypeEnum.COLORLESS);
+
+        List<EnergyCard> consumed = validator.consumeEnergyCost(pokemon, attack);
+
+        // Cost is 1 Fire and 1 Colorless.
+        // It should consume fire1 and one of the other remaining energies (water1 or grass1).
+        assertEquals(2, consumed.size());
+        assertTrue(consumed.contains(fire1));
+        // Remaining in pokemon should be exactly 1 card
+        assertEquals(1, pokemon.getAttachedEnergies().size());
+        // The one consumed from colorless should be water1 (the first remaining card in pool was water1)
+        assertTrue(consumed.contains(water1));
+        assertFalse(consumed.contains(grass1));
+        assertTrue(pokemon.getAttachedEnergies().contains(grass1));
+    }
+
+    @Test
+    void consumeEnergyCost_typedCostUnmet_shouldNotConsumeThatType() {
+        EnergyCard water1 = energy(EnergyTypeEnum.WATER);
+        PokemonCard pokemon = withEnergies(water1);
+        // Cost is Fire (which we don't have) and Colorless (which we can meet with water1)
+        Attack attack = withCost(EnergyTypeEnum.FIRE, EnergyTypeEnum.COLORLESS);
+
+        List<EnergyCard> consumed = validator.consumeEnergyCost(pokemon, attack);
+        // Since fire is not found, we only pay the colorless cost with water1
+        assertEquals(1, consumed.size());
+        assertTrue(consumed.contains(water1));
+        assertEquals(0, pokemon.getAttachedEnergies().size());
     }
 
     // ── helpers ──────────────────────────────────────────────────────────────

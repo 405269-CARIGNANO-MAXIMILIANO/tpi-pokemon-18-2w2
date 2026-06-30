@@ -116,7 +116,12 @@ public class GameEngineServiceImpl implements GameEngineService {
         currentTurnPlayer.put(gameId, firstPlayerId);
 
         turnManager.initGame(gameId, activeState, TurnPhaseTypeEnum.DRAW);
-        updatePersistedState(gameId, GameStatusEnum.ACTIVE);
+        gameRepository.findById(gameId).ifPresent(g -> {
+            g.setGameState(GameStatusEnum.ACTIVE);
+            g.setCurrentTurnPlayerId(firstPlayerId);
+            g.setTurnNumber(1);
+            gameRepository.save(g);
+        });
         snapshotService.onPhaseTransition(gameId, activeState, TurnPhaseTypeEnum.DRAW.name());
 
         log.info("Juego {} — ACTIVO. Primer turno: {}", gameId, firstPlayerId);
@@ -294,18 +299,7 @@ public class GameEngineServiceImpl implements GameEngineService {
                     .orElse(playerId);
             activateGame(gameId, firstPlayer);
         }
-        String opponentActiveName = setup.getAllPlayerStates().entrySet().stream()
-                .filter(e -> !e.getKey().equals(playerId))
-                .map(e -> e.getValue().getActivePokemon())
-                .filter(p -> p != null)
-                .map(p -> p.getName())
-                .findFirst()
-                .orElse(null);
-
-        String msg = opponentActiveName != null
-                ? pokemon.getName() + " chosen as Active — battle started (opponent: " + opponentActiveName + ")"
-                : pokemon.getName() + " chosen as Active — battle started";
-        return ActionResult.success(msg);
+        return ActionResult.success(pokemon.getName() + " chosen as Active — battle started");
     }
 
     @Override

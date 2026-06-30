@@ -147,15 +147,17 @@ class TrainerEffectsTest {
         @DisplayName("Pokémon activo sin adjuntos → vuelve al mazo, slot queda vacío")
         void activoSinAdjuntos_vuelveAlMazo() {
             PokemonCard poke = basicPokemon("p-1", "Charmander");
+            PokemonCard bench = basicPokemon("p-bench", "Squirtle");
             actingPlayer = new PlayerGameState(UUID.randomUUID(), buildDeck(5));
             actingPlayer.setActivePokemon(poke);
+            actingPlayer.addToBench(bench); // Cassius requires a bench Pokémon to promote
             when(action.getTargetId()).thenReturn(null);
 
             int deckBefore = actingPlayer.getDeckSize();
             EffectResult result = new CassiusEffect().apply(ctx());
 
             assertThat(result.success()).isTrue();
-            assertThat(actingPlayer.getActivePokemon()).isNull();
+            assertThat(actingPlayer.getActivePokemon()).isEqualTo(bench);
             assertThat(actingPlayer.getDeckSize()).isEqualTo(deckBefore + 1); // +1 Pokémon
         }
 
@@ -169,9 +171,11 @@ class TrainerEffectsTest {
             TrainerCard tool = new TrainerCard("t-1", "Cape", List.of(), false,
                     TrainerTypeEnum.TOOL, "Adds HP", false);
             poke.equipTool(tool);
+            PokemonCard bench = basicPokemon("p-bench", "Squirtle");
 
             actingPlayer = new PlayerGameState(UUID.randomUUID(), new ArrayList<>());
             actingPlayer.setActivePokemon(poke);
+            actingPlayer.addToBench(bench);
             when(action.getTargetId()).thenReturn(null);
 
             EffectResult result = new CassiusEffect().apply(ctx());
@@ -185,9 +189,11 @@ class TrainerEffectsTest {
         @DisplayName("Activo con estado alterado → vuelve al mazo limpio")
         void activoConEstado_vuelveAlMazoLimpio() {
             PokemonCard poke = basicPokemon("p-1", "Charmander");
+            PokemonCard bench = basicPokemon("p-bench", "Squirtle");
             poke.setPrimaryStatus(StatusEffectEnum.POISONED);
             actingPlayer = new PlayerGameState(UUID.randomUUID(), buildDeck(3));
             actingPlayer.setActivePokemon(poke);
+            actingPlayer.addToBench(bench);
             when(action.getTargetId()).thenReturn(null);
 
             new CassiusEffect().apply(ctx());
@@ -220,15 +226,17 @@ class TrainerEffectsTest {
             charmeleon.setPreviousEvolution(charmander);
             PokemonCard charizard = basicPokemon("p-3", "Charizard");
             charizard.setPreviousEvolution(charmeleon);
+            PokemonCard bench = basicPokemon("p-bench", "Squirtle");
 
             actingPlayer = new PlayerGameState(UUID.randomUUID(), new ArrayList<>());
             actingPlayer.setActivePokemon(charizard);
+            actingPlayer.addToBench(bench); // Cassius requires a bench Pokémon to promote
             when(action.getTargetId()).thenReturn(null);
 
             EffectResult result = new CassiusEffect().apply(ctx());
 
             assertThat(result.success()).isTrue();
-            // Charizard + Charmeleon + Charmander = 3 cartas en mazo
+            // Charizard + Charmeleon + Charmander = 3 cartas en mazo (bench Pokémon promoted)
             assertThat(actingPlayer.getDeckSize()).isEqualTo(3);
             // cadena limpiada
             assertThat(charizard.getPreviousEvolution()).isNull();

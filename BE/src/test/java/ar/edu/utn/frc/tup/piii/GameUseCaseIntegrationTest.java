@@ -19,12 +19,14 @@ import ar.edu.utn.frc.tup.piii.enums.GameStatusEnum;
 import ar.edu.utn.frc.tup.piii.enums.VictoryReasonEnum;
 import ar.edu.utn.frc.tup.piii.repositories.GameRepository;
 import ar.edu.utn.frc.tup.piii.services.GameEngineService;
+import ar.edu.utn.frc.tup.piii.services.LevelService;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Nested;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
+import org.springframework.test.context.bean.override.mockito.MockitoBean;
 import org.springframework.test.annotation.DirtiesContext;
 import org.springframework.test.context.TestPropertySource;
 
@@ -56,6 +58,7 @@ class GameUseCaseIntegrationTest {
     @Autowired private GameEngineService gameEngineService;
     @Autowired private GameRepository gameRepository;
     @Autowired private RuleValidator ruleValidator;
+    @MockitoBean private LevelService levelService; // prevent UnexpectedRollback when awardVictoryExperience calls addExperience without PlayerProgressEntity
 
     private UUID player1Id;
     private UUID player2Id;

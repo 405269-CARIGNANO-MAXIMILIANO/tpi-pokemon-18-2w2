@@ -79,7 +79,7 @@ class RuleValidatorTest {
 
             assertThat(result.isValid()).isFalse();
             assertThat(result.getErrorMessage()).contains("Charmander");
-            assertThat(result.getErrorMessage()).contains("no puede atacar");
+            assertThat(result.getErrorMessage()).contains("cannot attack");
         }
 
         @Test
@@ -93,7 +93,7 @@ class RuleValidatorTest {
             ValidationResult result = ruleValidator.validateAttack(charmander, tackle);
 
             assertThat(result.isValid()).isFalse();
-            assertThat(result.getErrorMessage()).contains("Energía insuficiente");
+            assertThat(result.getErrorMessage()).contains("Not enough energy");
             assertThat(result.getErrorMessage()).contains("Tackle");
         }
 
@@ -136,7 +136,7 @@ class RuleValidatorTest {
 
             assertThat(result.isValid()).isFalse();
             assertThat(result.getErrorMessage()).contains("Charmander");
-            assertThat(result.getErrorMessage()).contains("no puede retirarse");
+            assertThat(result.getErrorMessage()).contains("cannot retreat");
         }
 
         @Test
@@ -177,7 +177,7 @@ class RuleValidatorTest {
 
             assertThat(result.isValid()).isFalse();
             assertThat(result.getErrorMessage()).contains("Charmander");
-            assertThat(result.getErrorMessage()).contains("mismo turno");
+            assertThat(result.getErrorMessage()).contains("this turn");
         }
 
         @Test
@@ -221,7 +221,7 @@ class RuleValidatorTest {
             ValidationResult result = ruleValidator.validateAttachEnergy(true);
 
             assertThat(result.isValid()).isFalse();
-            assertThat(result.getErrorMessage()).contains("Ya uniste una Energía este turno");
+            assertThat(result.getErrorMessage()).contains("You already attached an Energy");
         }
     }
 
@@ -245,7 +245,7 @@ class RuleValidatorTest {
             ValidationResult result = ruleValidator.validateSupporter(true);
 
             assertThat(result.isValid()).isFalse();
-            assertThat(result.getErrorMessage()).contains("Ya jugaste un Partidario este turno");
+            assertThat(result.getErrorMessage()).contains("You already played a Supporter");
         }
     }
 
@@ -269,7 +269,7 @@ class RuleValidatorTest {
             ValidationResult result = ruleValidator.validateRetreatAction(true);
 
             assertThat(result.isValid()).isFalse();
-            assertThat(result.getErrorMessage()).contains("Ya retiraste tu Pokémon Activo este turno");
+            assertThat(result.getErrorMessage()).contains("You already retreated your Active");
         }
     }
 
@@ -305,7 +305,7 @@ class RuleValidatorTest {
             ValidationResult result = ruleValidator.validateTrainerPlay(supporter, state);
 
             assertThat(result.isValid()).isFalse();
-            assertThat(result.getErrorMessage()).contains("Partidario");
+            assertThat(result.getErrorMessage()).contains("Supporter");
         }
 
         @Test

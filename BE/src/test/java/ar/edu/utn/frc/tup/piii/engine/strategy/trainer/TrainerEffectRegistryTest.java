@@ -90,4 +90,10 @@ class TrainerEffectRegistryTest {
         Optional<TrainerCardEffect> result = registry.find("Unknown Card XYZ");
         assertThat(result).isEmpty();
     }
+
+    @Test
+    @DisplayName("null → throws NullPointerException")
+    void null_input_throws() {
+        org.junit.jupiter.api.Assertions.assertThrows(NullPointerException.class, () -> registry.find(null));
+    }
 }

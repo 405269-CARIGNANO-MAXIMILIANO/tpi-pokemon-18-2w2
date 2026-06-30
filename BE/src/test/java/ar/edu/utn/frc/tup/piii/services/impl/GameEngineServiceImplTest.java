@@ -29,6 +29,9 @@ import org.mockito.InjectMocks;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
 import org.springframework.test.util.ReflectionTestUtils;
+import ar.edu.utn.frc.tup.piii.engine.model.card.*;
+import ar.edu.utn.frc.tup.piii.engine.model.ValidationResult;
+import ar.edu.utn.frc.tup.piii.services.GameBootstrapService;
 
 import java.util.HashMap;
 import java.util.List;
@@ -544,5 +547,426 @@ class GameEngineServiceImplTest {
         Optional<UUID> result = service.findLiveActiveGameId(player1Id);
 
         assertTrue(result.isEmpty());
+    }
+
+    @Test
+    void playCardFromHand_GameNotActive_ShouldReturnFailure() {
+        addActiveGame(gameId, new WaitingState());
+        ActionResult result = service.playCardFromHand(gameId, player1Id, "card1", "target1", "BENCH");
+        assertFalse(result.isSuccess());
+        assertEquals("The game is not active", result.getMessage());
+    }
+
+    @Test
+    void playCardFromHand_PlayerNotFound_ShouldReturnFailure() {
+        ActiveState active = createActiveState(TurnPhaseTypeEnum.MAIN);
+        addActiveGame(gameId, active);
+        ActionResult result = service.playCardFromHand(gameId, UUID.randomUUID(), "card1", "target1", "BENCH");
+        assertFalse(result.isSuccess());
+        assertEquals("Player not found in the game", result.getMessage());
+    }
+
+    @Test
+    void playCardFromHand_CardNotFound_ShouldReturnFailure() {
+        ActiveState active = createActiveState(TurnPhaseTypeEnum.MAIN);
+        addActiveGame(gameId, active);
+        when(player1State.findInHandById("card1")).thenReturn(Optional.empty());
+        ActionResult result = service.playCardFromHand(gameId, player1Id, "card1", "target1", "BENCH");
+        assertFalse(result.isSuccess());
+        assertEquals("Card not found in hand: card1", result.getMessage());
+    }
+
+    @Test
+    void playCardFromHand_EnsureMainPhaseFails_ShouldReturnFailure() {
+        ActiveState active = createActiveState(TurnPhaseTypeEnum.ATTACK);
+        addActiveGame(gameId, active);
+        setCurrentTurnPlayer(gameId, player1Id);
+        PokemonCard card = mock(PokemonCard.class);
+        when(player1State.findInHandById("card1")).thenReturn(Optional.of(card));
+        when(turnManager.getCurrentPhaseType(gameId)).thenReturn(TurnPhaseTypeEnum.ATTACK);
+
+        ActionResult result = service.playCardFromHand(gameId, player1Id, "card1", "target1", "BENCH");
+        assertFalse(result.isSuccess());
+        assertTrue(result.getMessage().contains("Cannot play cards in phase ATTACK"));
+    }
+
+    @Test
+    void playCardFromHand_TrainerCardSupporter_ShouldExecuteSupporterAction() {
+        ActiveState active = createActiveState(TurnPhaseTypeEnum.MAIN);
+        addActiveGame(gameId, active);
+        setCurrentTurnPlayer(gameId, player1Id);
+
+        TrainerCard trainer = mock(TrainerCard.class);
+        when(trainer.getTrainerType()).thenReturn(ar.edu.utn.frc.tup.piii.enums.TrainerTypeEnum.SUPPORTER);
+        when(player1State.findInHandById("card1")).thenReturn(Optional.of(trainer));
+        when(turnManager.getCurrentPhaseType(gameId)).thenReturn(TurnPhaseTypeEnum.MAIN);
+
+        when(turnManager.handleAction(eq(gameId), any())).thenReturn(ActionResult.success());
+
+        ActionResult result = service.playCardFromHand(gameId, player1Id, "card1", "target1", "BENCH");
+        assertTrue(result.isSuccess());
+    }
+
+    @Test
+    void playCardFromHand_TrainerCardStadium_ShouldExecuteStadiumAction() {
+        ActiveState active = createActiveState(TurnPhaseTypeEnum.MAIN);
+        addActiveGame(gameId, active);
+        setCurrentTurnPlayer(gameId, player1Id);
+
+        TrainerCard trainer = mock(TrainerCard.class);
+        when(trainer.getTrainerType()).thenReturn(ar.edu.utn.frc.tup.piii.enums.TrainerTypeEnum.STADIUM);
+        when(player1State.findInHandById("card1")).thenReturn(Optional.of(trainer));
+        when(turnManager.getCurrentPhaseType(gameId)).thenReturn(TurnPhaseTypeEnum.MAIN);
+
+        when(turnManager.handleAction(eq(gameId), any())).thenReturn(ActionResult.success());
+
+        ActionResult result = service.playCardFromHand(gameId, player1Id, "card1", "target1", "BENCH");
+        assertTrue(result.isSuccess());
+    }
+
+    @Test
+    void playCardFromHand_TrainerCardTool_ShouldExecuteToolAction() {
+        ActiveState active = createActiveState(TurnPhaseTypeEnum.MAIN);
+        addActiveGame(gameId, active);
+        setCurrentTurnPlayer(gameId, player1Id);
+
+        TrainerCard trainer = mock(TrainerCard.class);
+        when(trainer.getTrainerType()).thenReturn(ar.edu.utn.frc.tup.piii.enums.TrainerTypeEnum.TOOL);
+        when(player1State.findInHandById("card1")).thenReturn(Optional.of(trainer));
+        when(turnManager.getCurrentPhaseType(gameId)).thenReturn(TurnPhaseTypeEnum.MAIN);
+
+        when(turnManager.handleAction(eq(gameId), any())).thenReturn(ActionResult.success());
+
+        ActionResult result = service.playCardFromHand(gameId, player1Id, "card1", "target1", "BENCH");
+        assertTrue(result.isSuccess());
+    }
+
+    @Test
+    void playCardFromHand_TrainerCardItem_ShouldExecuteItemAction() {
+        ActiveState active = createActiveState(TurnPhaseTypeEnum.MAIN);
+        addActiveGame(gameId, active);
+        setCurrentTurnPlayer(gameId, player1Id);
+
+        TrainerCard trainer = mock(TrainerCard.class);
+        when(trainer.getTrainerType()).thenReturn(ar.edu.utn.frc.tup.piii.enums.TrainerTypeEnum.ITEM);
+        when(player1State.findInHandById("card1")).thenReturn(Optional.of(trainer));
+        when(turnManager.getCurrentPhaseType(gameId)).thenReturn(TurnPhaseTypeEnum.MAIN);
+
+        when(turnManager.handleAction(eq(gameId), any())).thenReturn(ActionResult.success());
+
+        ActionResult result = service.playCardFromHand(gameId, player1Id, "card1", "target1", "BENCH");
+        assertTrue(result.isSuccess());
+    }
+
+    @Test
+    void playCardFromHand_PokemonStage1_ShouldExecuteEvolveAction() {
+        ActiveState active = createActiveState(TurnPhaseTypeEnum.MAIN);
+        addActiveGame(gameId, active);
+        setCurrentTurnPlayer(gameId, player1Id);
+
+        PokemonCard pokemon = mock(PokemonCard.class);
+        when(pokemon.getSubtype()).thenReturn(PokemonStage.STAGE_1);
+        when(player1State.findInHandById("card1")).thenReturn(Optional.of(pokemon));
+        when(turnManager.getCurrentPhaseType(gameId)).thenReturn(TurnPhaseTypeEnum.MAIN);
+
+        when(turnManager.handleAction(eq(gameId), any())).thenReturn(ActionResult.success());
+
+        ActionResult result = service.playCardFromHand(gameId, player1Id, "card1", "target1", "BENCH");
+        assertTrue(result.isSuccess());
+    }
+
+    @Test
+    void playCardFromHand_EnergyZone_ShouldExecuteAttachEnergy() {
+        ActiveState active = createActiveState(TurnPhaseTypeEnum.MAIN);
+        addActiveGame(gameId, active);
+        setCurrentTurnPlayer(gameId, player1Id);
+
+        PokemonCard pokemon = mock(PokemonCard.class);
+        when(player1State.findInHandById("card1")).thenReturn(Optional.of(pokemon));
+        when(turnManager.getCurrentPhaseType(gameId)).thenReturn(TurnPhaseTypeEnum.MAIN);
+
+        when(turnManager.handleAction(eq(gameId), any())).thenReturn(ActionResult.success());
+
+        ActionResult result = service.playCardFromHand(gameId, player1Id, "card1", "target1", "ENERGY");
+        assertTrue(result.isSuccess());
+    }
+
+    @Test
+    void retreat_Success_ShouldExecuteRetreatAction() {
+        ActiveState active = createActiveState(TurnPhaseTypeEnum.MAIN);
+        addActiveGame(gameId, active);
+        setCurrentTurnPlayer(gameId, player1Id);
+        when(turnManager.getCurrentPhaseType(gameId)).thenReturn(TurnPhaseTypeEnum.MAIN);
+
+        when(turnManager.handleAction(eq(gameId), any())).thenReturn(ActionResult.success());
+
+        ActionResult result = service.retreat(gameId, player1Id, "benchCard");
+        assertTrue(result.isSuccess());
+    }
+
+    @Test
+    void validateAttack_GameNotActive_ShouldReturnFailure() {
+        addActiveGame(gameId, new WaitingState());
+        ActionResult result = service.validateAttack(gameId, player1Id, "Thund");
+        assertFalse(result.isSuccess());
+        assertEquals("The game is not active", result.getMessage());
+    }
+
+    @Test
+    void validateAttack_NoActivePokemon_ShouldReturnFailure() {
+        ActiveState active = createActiveState(TurnPhaseTypeEnum.MAIN);
+        addActiveGame(gameId, active);
+        when(player1State.getActivePokemon()).thenReturn(null);
+
+        ActionResult result = service.validateAttack(gameId, player1Id, "Thund");
+        assertFalse(result.isSuccess());
+        assertEquals("You don't have an Active Pokémon to attack with", result.getMessage());
+    }
+
+    @Test
+    void validateAttack_AttackNotFound_ShouldReturnFailure() {
+        ActiveState active = createActiveState(TurnPhaseTypeEnum.MAIN);
+        addActiveGame(gameId, active);
+        PokemonCard activeP = mock(PokemonCard.class);
+        when(player1State.getActivePokemon()).thenReturn(activeP);
+        when(activeP.getAttacks()).thenReturn(List.of());
+
+        ActionResult result = service.validateAttack(gameId, player1Id, "Thund");
+        assertFalse(result.isSuccess());
+        assertEquals("Attack not found: Thund", result.getMessage());
+    }
+
+    @Test
+    void validateAttack_RuleValidatorFails_ShouldReturnFailure() {
+        ActiveState active = createActiveState(TurnPhaseTypeEnum.MAIN);
+        addActiveGame(gameId, active);
+        PokemonCard activeP = mock(PokemonCard.class);
+        when(player1State.getActivePokemon()).thenReturn(activeP);
+        Attack attack = mock(Attack.class);
+        when(attack.getName()).thenReturn("Thund");
+        when(activeP.getAttacks()).thenReturn(List.of(attack));
+
+        ValidationResult valRes = mock(ValidationResult.class);
+        when(valRes.isValid()).thenReturn(false);
+        when(valRes.getErrorMessage()).thenReturn("No energy");
+        when(ruleValidator.validateAttack(activeP, attack)).thenReturn(valRes);
+
+        ActionResult result = service.validateAttack(gameId, player1Id, "Thund");
+        assertFalse(result.isSuccess());
+        assertEquals("No energy", result.getMessage());
+    }
+
+    @Test
+    void promoteActive_GameNotActive_ShouldReturnFailure() {
+        addActiveGame(gameId, new WaitingState());
+        ActionResult result = service.promoteActive(gameId, player1Id, "bench");
+        assertFalse(result.isSuccess());
+        assertEquals("The game is not active", result.getMessage());
+    }
+
+    @Test
+    void promoteActive_PlayerNotFound_ShouldReturnFailure() {
+        ActiveState active = createActiveState(TurnPhaseTypeEnum.MAIN);
+        addActiveGame(gameId, active);
+        ActionResult result = service.promoteActive(gameId, UUID.randomUUID(), "bench");
+        assertFalse(result.isSuccess());
+        assertEquals("Player not found in the game", result.getMessage());
+    }
+
+    @Test
+    void promoteActive_AlreadyHasActive_ShouldReturnFailure() {
+        ActiveState active = createActiveState(TurnPhaseTypeEnum.MAIN);
+        addActiveGame(gameId, active);
+        PokemonCard p = mock(PokemonCard.class);
+        when(player1State.getActivePokemon()).thenReturn(p);
+
+        ActionResult result = service.promoteActive(gameId, player1Id, "bench");
+        assertFalse(result.isSuccess());
+        assertEquals("You already have an Active Pokémon", result.getMessage());
+    }
+
+    @Test
+    void promoteActive_BenchEmpty_ShouldReturnFailure() {
+        ActiveState active = createActiveState(TurnPhaseTypeEnum.MAIN);
+        addActiveGame(gameId, active);
+        when(player1State.getActivePokemon()).thenReturn(null);
+        when(player1State.getBench()).thenReturn(List.of());
+
+        ActionResult result = service.promoteActive(gameId, player1Id, "bench");
+        assertFalse(result.isSuccess());
+        assertEquals("You have no Bench Pokémon to promote", result.getMessage());
+    }
+
+    @Test
+    void promoteActive_ChosenNotFound_ShouldReturnFailure() {
+        ActiveState active = createActiveState(TurnPhaseTypeEnum.MAIN);
+        addActiveGame(gameId, active);
+        when(player1State.getActivePokemon()).thenReturn(null);
+        PokemonCard p = mock(PokemonCard.class);
+        when(player1State.getBench()).thenReturn(List.of(p));
+        when(player1State.findInPlayById("bench")).thenReturn(Optional.empty());
+
+        ActionResult result = service.promoteActive(gameId, player1Id, "bench");
+        assertFalse(result.isSuccess());
+        assertEquals("Choose a Bench Pokémon to promote", result.getMessage());
+    }
+
+    @Test
+    void promoteActive_PromotionFails_ShouldReturnFailure() {
+        ActiveState active = createActiveState(TurnPhaseTypeEnum.MAIN);
+        addActiveGame(gameId, active);
+        when(player1State.getActivePokemon()).thenReturn(null);
+        PokemonCard p = mock(PokemonCard.class);
+        when(player1State.getBench()).thenReturn(List.of(p));
+        when(player1State.findInPlayById("bench")).thenReturn(Optional.of(p));
+        when(player1State.promoteFromBench(p)).thenReturn(false);
+
+        ActionResult result = service.promoteActive(gameId, player1Id, "bench");
+        assertFalse(result.isSuccess());
+        assertEquals("Could not promote the Pokémon", result.getMessage());
+    }
+
+    @Test
+    void promoteActive_Success_ShouldSucceed() {
+        ActiveState active = createActiveState(TurnPhaseTypeEnum.MAIN);
+        addActiveGame(gameId, active);
+        when(player1State.getActivePokemon()).thenReturn(null);
+        PokemonCard p = mock(PokemonCard.class);
+        when(p.getId()).thenReturn("pikachu-id");
+        when(p.getName()).thenReturn("Pikachu");
+        when(player1State.getBench()).thenReturn(List.of(p));
+        when(player1State.findInPlayById("bench")).thenReturn(Optional.of(p));
+        when(player1State.promoteFromBench(p)).thenReturn(true);
+
+        ActionResult result = service.promoteActive(gameId, player1Id, "bench");
+        assertTrue(result.isSuccess());
+    }
+
+    @Test
+    void chooseActiveAndStart_GameNotInSetup_ShouldReturnFailure() {
+        addActiveGame(gameId, new WaitingState());
+        ActionResult result = service.chooseActiveAndStart(gameId, player1Id, "card1");
+        assertFalse(result.isSuccess());
+        assertEquals("The game is not in setup phase", result.getMessage());
+    }
+
+    @Test
+    void chooseActiveAndStart_PlayerNotFound_ShouldReturnFailure() {
+        SetupState setup = new SetupState(gameId, Map.of());
+        addActiveGame(gameId, setup);
+        ActionResult result = service.chooseActiveAndStart(gameId, player1Id, "card1");
+        assertFalse(result.isSuccess());
+        assertEquals("Player not found in the game", result.getMessage());
+    }
+
+    @Test
+    void chooseActiveAndStart_AlreadyChoseActive_ShouldReturnFailure() {
+        SetupState setup = new SetupState(gameId, playerStateMap());
+        addActiveGame(gameId, setup);
+        PokemonCard p = mock(PokemonCard.class);
+        when(player1State.getActivePokemon()).thenReturn(p);
+
+        ActionResult result = service.chooseActiveAndStart(gameId, player1Id, "card1");
+        assertFalse(result.isSuccess());
+        assertEquals("You already chose your Active Pokémon", result.getMessage());
+    }
+
+    @Test
+    void chooseActiveAndStart_NotBasic_ShouldReturnFailure() {
+        SetupState setup = new SetupState(gameId, playerStateMap());
+        addActiveGame(gameId, setup);
+        when(player1State.getActivePokemon()).thenReturn(null);
+        PokemonCard p = mock(PokemonCard.class);
+        when(p.getSubtype()).thenReturn(PokemonStage.STAGE_1);
+        when(player1State.findInHandById("card1")).thenReturn(Optional.of(p));
+
+        ActionResult result = service.chooseActiveAndStart(gameId, player1Id, "card1");
+        assertFalse(result.isSuccess());
+        assertEquals("You must choose a Basic Pokémon from your hand", result.getMessage());
+    }
+
+    @Test
+    void chooseActiveAndStart_SuccessBothConfirm_ShouldStart() {
+        SetupState setup = new SetupState(gameId, playerStateMap());
+        addActiveGame(gameId, setup);
+        
+        PokemonCard p = mock(PokemonCard.class);
+        when(p.getSubtype()).thenReturn(PokemonStage.BASIC);
+        when(p.getId()).thenReturn("pikachu-id");
+        when(p.getName()).thenReturn("Pikachu");
+        
+        // First call returns null, second call (during confirm loop) returns p
+        when(player1State.getActivePokemon()).thenReturn(null, p);
+
+        PokemonCard p2Active = mock(PokemonCard.class);
+        lenient().when(p2Active.getId()).thenReturn("p2-active-id");
+        lenient().when(p2Active.getName()).thenReturn("P2 Active");
+        when(player2State.getActivePokemon()).thenReturn(p2Active);
+
+        when(player1State.findInHandById("card1")).thenReturn(Optional.of(p));
+
+        lenient().when(gameRepository.findById(gameId)).thenReturn(Optional.of(gameEntity));
+
+        ActionResult result = service.chooseActiveAndStart(gameId, player1Id, "card1");
+        assertTrue(result.isSuccess());
+    }
+
+    @Test
+    void abandonGame_GameNotFound_ShouldThrow() {
+        when(gameRepository.findById(gameId)).thenReturn(Optional.empty());
+        assertThrows(IllegalArgumentException.class, () -> service.abandonGame(gameId, player1Id));
+    }
+
+    @Test
+    void abandonGame_AlreadyFinished_ShouldReturnEarly() {
+        gameEntity.setGameState(GameStatusEnum.FINISHED);
+        when(gameRepository.findById(gameId)).thenReturn(Optional.of(gameEntity));
+        service.abandonGame(gameId, player1Id);
+        verify(gameRepository, never()).save(any());
+    }
+
+    @Test
+    void abandonGame_PlayerNotBelong_ShouldThrow() {
+        when(gameRepository.findById(gameId)).thenReturn(Optional.of(gameEntity));
+        assertThrows(IllegalStateException.class, () -> service.abandonGame(gameId, UUID.randomUUID()));
+    }
+
+    @Test
+    void abandonGame_P1Abandons_ShouldSucceed() {
+        when(gameRepository.findById(gameId)).thenReturn(Optional.of(gameEntity));
+        addActiveGame(gameId, new WaitingState());
+
+        service.abandonGame(gameId, player1Id);
+
+        assertEquals(GameStatusEnum.ABANDONED, gameEntity.getGameState());
+        assertEquals(player2Id, gameEntity.getWinnerId());
+        verify(gameRepository).save(gameEntity);
+        verify(turnManager).removeSession(gameId);
+    }
+
+    @Test
+    void abandonGame_P2Abandons_ShouldSucceed() {
+        when(gameRepository.findById(gameId)).thenReturn(Optional.of(gameEntity));
+        addActiveGame(gameId, new WaitingState());
+
+        service.abandonGame(gameId, player2Id);
+
+        assertEquals(GameStatusEnum.ABANDONED, gameEntity.getGameState());
+        assertEquals(player1Id, gameEntity.getWinnerId());
+        verify(gameRepository).save(gameEntity);
+        verify(turnManager).removeSession(gameId);
+    }
+
+    @Test
+    void isSoloGame_ShouldReturnCorrectly() {
+        when(gameRepository.findById(gameId)).thenReturn(Optional.of(gameEntity));
+        gameEntity.setPlayer2Id(GameBootstrapService.AI_OPPONENT_ID);
+        assertTrue(service.isSoloGame(gameId));
+
+        gameEntity.setPlayer2Id(player2Id);
+        assertFalse(service.isSoloGame(gameId));
+
+        when(gameRepository.findById(gameId)).thenReturn(Optional.empty());
+        assertFalse(service.isSoloGame(gameId));
     }
 }

@@ -7,10 +7,13 @@ import ar.edu.utn.frc.tup.piii.dtos.battle.RetreatCommand;
 import ar.edu.utn.frc.tup.piii.dtos.battle.SetupCommand;
 import ar.edu.utn.frc.tup.piii.dtos.response.GameEventDto;
 import ar.edu.utn.frc.tup.piii.engine.model.ActionResult;
+import ar.edu.utn.frc.tup.piii.engine.model.card.PokemonCard;
 import ar.edu.utn.frc.tup.piii.engine.state.ActiveState;
+import ar.edu.utn.frc.tup.piii.engine.state.GameState;
 import ar.edu.utn.frc.tup.piii.entities.PlayerEntity;
 import ar.edu.utn.frc.tup.piii.repositories.PlayerRepository;
 import ar.edu.utn.frc.tup.piii.services.AiPlayerService;
+import ar.edu.utn.frc.tup.piii.services.GameBootstrapService;
 import ar.edu.utn.frc.tup.piii.services.GameEngineService;
 import ar.edu.utn.frc.tup.piii.services.GameStateBroadcaster;
 import ar.edu.utn.frc.tup.piii.services.TurnDriver;
@@ -72,7 +75,20 @@ public class BattleWebSocketController {
             String setupMsg = setupResult.getMessage() != null
                     ? setupResult.getMessage()
                     : "Active Pokémon chosen — battle started";
+
+            // If solo game and the game just activated, broadcast the bot's initial placement first
             if (gameEngineService.isSoloGame(gameId)) {
+                GameState state = gameEngineService.getGameState(gameId);
+                if (state instanceof ActiveState) {
+                    UUID botId = GameBootstrapService.AI_OPPONENT_ID;
+                    state.getActivePokemon(botId).ifPresent(p ->
+                            broadcaster.broadcastState(gameId,
+                                    GameEventDto.of("SETUP", p.getName() + " chosen as Active", botId)));
+                    for (PokemonCard p : state.getBench(botId)) {
+                        broadcaster.broadcastState(gameId,
+                                GameEventDto.of("SETUP", p.getName() + " placed on bench.", botId));
+                    }
+                }
                 aiPlayerService.playAiTurnIfNeeded(gameId);
             }
             broadcaster.broadcastState(gameId, GameEventDto.of("SETUP", setupMsg, playerId));

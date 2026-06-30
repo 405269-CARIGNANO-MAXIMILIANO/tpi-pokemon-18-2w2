@@ -26,6 +26,7 @@ import org.springframework.context.ApplicationEventPublisher;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
+import java.time.LocalDateTime;
 import java.util.ArrayList;
 import java.util.Collections;
 import java.util.List;
@@ -129,6 +130,7 @@ public class PackServiceImpl implements PackService {
 
         pack.setStatus(PackStatus.OPENED);
         pack.setCardsObtained(serializeCardIds(selected));
+        pack.setOpenedAt(LocalDateTime.now());
         packRepository.save(pack);
 
         log.info("Sobre abierto — player={} packId={} type={} cartas={}", playerId, packId, pack.getPackType(), selected.size());

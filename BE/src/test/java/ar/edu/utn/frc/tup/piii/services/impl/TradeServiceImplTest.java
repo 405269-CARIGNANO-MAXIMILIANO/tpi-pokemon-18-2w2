@@ -1,5 +1,7 @@
 package ar.edu.utn.frc.tup.piii.services.impl;
 
+import ar.edu.utn.frc.tup.piii.dtos.external.PokemonTcgCardDto;
+import ar.edu.utn.frc.tup.piii.dtos.response.CardResponseDto;
 import ar.edu.utn.frc.tup.piii.dtos.trades.CreateTradeRequest;
 import ar.edu.utn.frc.tup.piii.dtos.trades.TradeListResponse;
 import ar.edu.utn.frc.tup.piii.dtos.trades.TradeResponse;

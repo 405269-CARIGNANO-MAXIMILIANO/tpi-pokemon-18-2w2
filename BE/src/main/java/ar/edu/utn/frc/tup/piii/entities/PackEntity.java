@@ -52,7 +52,8 @@ public class PackEntity {
     @Column(name = "cards_obtained", columnDefinition = "jsonb")
     private String cardsObtained;
 
-    @Column(name = "opened_at", updatable = false)
+    /** Set at grant time for PENDING packs; overwritten with actual open time when OPENED. */
+    @Column(name = "opened_at")
     private LocalDateTime openedAt;
 
     @PrePersist

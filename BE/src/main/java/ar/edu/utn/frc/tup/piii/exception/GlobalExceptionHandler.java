@@ -119,6 +119,16 @@ public class GlobalExceptionHandler {
         return buildResponse(HttpStatus.UNPROCESSABLE_ENTITY, ex.getMessage());
     }
 
+    @ExceptionHandler(PackNotFoundException.class)
+    public ResponseEntity<ErrorApi> handlePackNotFound(PackNotFoundException ex) {
+        return buildResponse(HttpStatus.NOT_FOUND, ex.getMessage());
+    }
+
+    @ExceptionHandler(FreePackNotAvailableException.class)
+    public ResponseEntity<ErrorApi> handleFreePackNotAvailable(FreePackNotAvailableException ex) {
+        return buildResponse(HttpStatus.UNPROCESSABLE_ENTITY, ex.getMessage());
+    }
+
     /**
      * Handles InvalidDeckException as a 422 Unprocessable Entity response
      * with the full list of rule violations so the client can display them.

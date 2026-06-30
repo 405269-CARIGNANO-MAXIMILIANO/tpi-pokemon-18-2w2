@@ -254,7 +254,7 @@ class GameEngineIntegrationTest {
         ValidationResult result = ruleValidator.validateAttack(attacker, attack);
 
         assertThat(result.isValid()).isFalse();
-        assertThat(result.getErrorMessage()).containsIgnoringCase("Energía insuficiente");
+        assertThat(result.getErrorMessage()).containsIgnoringCase("Not enough energy");
     }
 
     @Test
