@@ -85,15 +85,15 @@
       <p class="empty-text">No cards yet.</p>
     } @else {
       <div class="cards-row">
-        @for (card of recentCards(); track card.id) {
+        @for (item of recentCards(); track item.key) {
           <div class="card-wrapper">
             <div class="card-new-wrapper">
-              <app-card-display [card]="card" variant="pokemon" />
-              @if (newCardIds().has(card.id)) {
+              <app-card-display [card]="item.card" variant="pokemon" />
+              @if (item.isNew) {
                 <span class="card-new-badge">NEW</span>
               }
             </div>
-            <span class="card-name">{{ card.name }}</span>
+            <span class="card-name">{{ item.card.name }}</span>
           </div>
         }
       </div>

@@ -2,19 +2,15 @@
  
   <!-- 3DS SCENE -->
   <div class="ds-scene" @sceneAppear>
-    <div class="ds-wrapper">
+    <div class="ds-wrapper" [class.device-open]="lidOpen">
  
       <!-- TOP LID: .open se agrega cuando lidOpen = true -->
       <div class="ds-lid" [class.open]="lidOpen">
         <div class="camera-dot"></div>
- 
+        <div class="pokeball-back"></div>
+
         <div class="ds-screen-top">
-          <div class="screen-content">
-            POKÉMON TCG<br />
-            BATTLE START!<br />
-            ───────────<br />
-            Dealing cards...
-          </div>
+          <div class="screen-content" [innerHTML]="typedHtml"></div>
         </div>
       </div>
  
@@ -34,7 +30,7 @@
             <div class="card-deal-container">
               <!-- @for — sintaxis de Angular 17+ (Angular 21 compatible) -->
               @for (card of cards; track card.cls) {
-                <div class="mini-card" [class]="card.cls"></div>
+                <div [class]="'mini-card ' + card.cls"></div>
               }
             </div>
           </div>

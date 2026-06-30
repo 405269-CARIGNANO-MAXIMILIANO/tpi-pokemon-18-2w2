@@ -13,9 +13,15 @@ import java.util.Map;
 public record GameEventDto(
         String type,
         String message,
-        Map<String, Object> payload
+        Map<String, Object> payload,
+        /** Player who caused this event; null for system events. */
+        java.util.UUID actorId
 ) {
     public static GameEventDto of(String type, String message) {
-        return new GameEventDto(type, message, Map.of());
+        return new GameEventDto(type, message, Map.of(), null);
+    }
+
+    public static GameEventDto of(String type, String message, java.util.UUID actorId) {
+        return new GameEventDto(type, message, Map.of(), actorId);
     }
 }

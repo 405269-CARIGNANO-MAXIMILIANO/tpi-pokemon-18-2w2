@@ -25,7 +25,10 @@ import org.springframework.transaction.annotation.Transactional;
 import org.springframework.web.server.ResponseStatusException;
 
 import java.util.List;
+import ar.edu.utn.frc.tup.piii.repositories.GameRepository;
+import java.util.List;
 import java.util.Objects;
+import java.util.Optional;
 import java.util.UUID;
 
 @Service
@@ -35,6 +38,7 @@ public class PlayerServiceImpl implements PlayerService {
     private final PlayerRepository playerRepository;
     private final PlayerProgressRepository playerProgressRepository;
     private final PlayerCollectionRepository playerCollectionRepository;
+    private final GameRepository gameRepository;
     private final CardCacheService cardCacheService;
     private final JwtUtil jwtUtil;
     private final ApplicationEventPublisher eventPublisher;
@@ -153,6 +157,13 @@ public class PlayerServiceImpl implements PlayerService {
                         .map(card -> new PlayerCollectionCardDto(card, entry.getQuantity()))
                         .stream())
                 .toList();
+    }
+
+    @Override
+    public Optional<UUID> findActiveGameId(UUID playerId) {
+        return gameRepository.findOngoingGamesByPlayer(playerId).stream()
+                .map(g -> g.getId())
+                .findFirst();
     }
 
     private String toRankName(int elo) {

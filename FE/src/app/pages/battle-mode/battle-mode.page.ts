@@ -41,11 +41,17 @@ export class BattleModePage implements OnInit, OnDestroy {
   topRanked: RankingEntry[] = [];
 
   ngOnInit(): void {
-    this.battleModeService.getPlayerProgress().subscribe(p => {
-      this.playerProgress = p;
-    });
-    this.battleModeService.getTopRanked(4).subscribe(ranking => {
-      this.topRanked = ranking;
+    this.battleModeService.getActiveGameId().subscribe(gameId => {
+      if (gameId) {
+        this.router.navigate(['/battle', gameId]);
+        return;
+      }
+      this.battleModeService.getPlayerProgress().subscribe(p => {
+        this.playerProgress = p;
+      });
+      this.battleModeService.getTopRanked(4).subscribe(ranking => {
+        this.topRanked = ranking;
+      });
     });
   }
 

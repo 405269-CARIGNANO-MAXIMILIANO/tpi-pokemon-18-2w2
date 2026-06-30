@@ -31,6 +31,11 @@ public class CassiusEffect implements SupporterEffectStrategy {
 
         boolean wasActive = target.equals(ps.getActivePokemon());
 
+        // Cannot return the active Pokémon if there is no bench Pokémon to promote
+        if (wasActive && ps.getBench().isEmpty()) {
+            return EffectResult.failure("Cassius: no puedes usar Cassius sin un Pokémon en la banca para promover.");
+        }
+
         // Remove from its current zone (no discard)
         if (wasActive) {
             ps.removeActivePokemon();

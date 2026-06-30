@@ -37,6 +37,7 @@ import java.util.ArrayList;
 import java.util.Collections;
 import java.util.List;
 import java.util.Random;
+import java.util.Set;
 import java.util.UUID;
 
 @Service
@@ -234,26 +235,30 @@ public class MissionServiceImpl implements MissionService {
     private List<PlayerMissionEntity> getOrAssignMissions(PlayerEntity player,
                                                            MissionCategoryEnum category,
                                                            LocalDateTime cycleStart) {
-        List<PlayerMissionEntity> existing = playerMissionRepository
-                .findByCategoryAndCycle(player.getId(), category, cycleStart);
-        if (!existing.isEmpty()) {
+        List<PlayerMissionEntity> existing = new ArrayList<>(playerMissionRepository
+                .findByCategoryAndCycle(player.getId(), category, cycleStart));
+
+        if (existing.size() >= MISSIONS_PER_CYCLE) {
             return existing;
         }
-        return assignMissions(player, category, cycleStart);
-    }
 
-    private List<PlayerMissionEntity> assignMissions(PlayerEntity player,
-                                                      MissionCategoryEnum category,
-                                                      LocalDateTime cycleStart) {
+        // Some missions are missing for this cycle — fill in the gap.
+        // This handles the case where initial assignment was partial or missions were cleaned up.
+        Set<UUID> existingTemplateIds = existing.stream()
+                .map(m -> m.getTemplate().getId())
+                .collect(java.util.stream.Collectors.toSet());
+
         List<MissionTemplateEntity> pool = new ArrayList<>(
                 templateRepository.findByCategoryAndIsActiveTrue(category));
+        pool.removeIf(t -> existingTemplateIds.contains(t.getId()));
         Collections.shuffle(pool);
 
+        int needed = MISSIONS_PER_CYCLE - existing.size();
         EnergyTypeEnum[] energyTypes = EnergyTypeEnum.values();
         Random random = new Random();
 
-        List<PlayerMissionEntity> missions = pool.stream()
-                .limit(MISSIONS_PER_CYCLE)
+        List<PlayerMissionEntity> newMissions = pool.stream()
+                .limit(needed)
                 .map(template -> {
                     String resolvedParam = null;
                     if (template.getActionType() == MissionActionTypeEnum.PLAY_TYPE_SPECIALIST) {
@@ -270,16 +275,21 @@ public class MissionServiceImpl implements MissionService {
                 })
                 .toList();
 
-        playerMissionRepository.saveAll(missions);
+        if (!newMissions.isEmpty()) {
+            playerMissionRepository.saveAll(newMissions);
+            existing.addAll(newMissions);
+        }
 
-        bonusRepository.save(PlayerMissionBonusEntity.builder()
-                .player(player)
-                .category(category)
-                .cycleStart(cycleStart)
-                .status(MissionBonusStatusEnum.LOCKED)
-                .build());
+        // Ensure the bonus record exists for this cycle
+        bonusRepository.findByPlayer_IdAndCategoryAndCycleStart(player.getId(), category, cycleStart)
+                .orElseGet(() -> bonusRepository.save(PlayerMissionBonusEntity.builder()
+                        .player(player)
+                        .category(category)
+                        .cycleStart(cycleStart)
+                        .status(MissionBonusStatusEnum.LOCKED)
+                        .build()));
 
-        return missions;
+        return existing;
     }
 
     private boolean checkAndUnlockBonus(UUID playerId, MissionCategoryEnum category,

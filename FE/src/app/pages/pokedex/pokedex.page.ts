@@ -87,7 +87,7 @@ export class PokedexPage implements OnInit, OnDestroy {
       this.applyFilters();
     });
 
-    this.packService.getHistory().pipe(takeUntil(this.destroy$)).subscribe({
+    const loadHistory = () => this.packService.getHistory().pipe(takeUntil(this.destroy$)).subscribe({
       next: history => {
         const latest = history[0];
         this.newCardIds = latest ? new Set(latest.cardsObtained.map(c => c.id)) : new Set();
@@ -95,6 +95,10 @@ export class PokedexPage implements OnInit, OnDestroy {
       },
       error: () => {}
     });
+
+    loadHistory();
+
+    this.packService.packOpened$.pipe(takeUntil(this.destroy$)).subscribe(() => loadHistory());
 
     this.cardService.getMyCollection().pipe(takeUntil(this.destroy$)).subscribe({
       next: cards => {

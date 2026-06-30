@@ -283,14 +283,16 @@
 .card-new-badge {
   position: absolute;
   top: 2px;
-  right: 4px;
+  right: 2px;
+  z-index: 10;
   background: #e53e3e;
   color: #ffffff;
   font-family: var(--font-press-start);
-  font-size: 0.9rem;
-  padding: 4px 6px;
+  font-size: 0.45rem;
+  padding: 2px 4px;
   border: 1.5px solid #232323;
   pointer-events: none;
+  line-height: 1;
 }
 
 .card-name {

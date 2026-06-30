@@ -175,8 +175,11 @@ public class AttackPhase extends BaseTurnPhase {
             }
         }
 
+        String attackMsg = damage > 0
+                ? attacker.getName() + " used " + attack.getName() + " for " + damage + " damage"
+                : attacker.getName() + " used " + attack.getName() + " (no damage)";
         return processPostAttack(state, result, attacker, defender,
-                currentPlayerId, opponentId);
+                currentPlayerId, opponentId, attackMsg);
     }
 
     private PhaseResult processPostAttack(ActiveState state,
@@ -184,18 +187,26 @@ public class AttackPhase extends BaseTurnPhase {
                                           PokemonCard attacker,
                                           PokemonCard defender,
                                           UUID currentPlayerId,
-                                          UUID opponentId) {
+                                          UUID opponentId,
+                                          String attackMsg) {
 
         boolean defenderKO = knockoutProcessor.isKnockedOut(result.getDefender());
         boolean attackerKO = knockoutProcessor.isKnockedOut(result.getAttacker());
+
+        java.util.List<String> extraLogs = new java.util.ArrayList<>();
 
         if (defenderKO) {
             KnockoutResult ko = knockoutProcessor.process(
                     state, result.getDefender(), opponentId, currentPlayerId, state.getGameId());
             log.info("KO! {} derrotado — premios: {}", defender.getName(), ko.getPrizeCardsGranted());
+            extraLogs.add(defender.getName() + " was knocked out by " + attacker.getName() + "!");
+            String prizeMsg = ko.getPrizeCardsGranted() == 2
+                    ? "Drew 2 Prize Cards!"
+                    : "Drew a Prize Card!";
+            extraLogs.add(prizeMsg);
             if (ko.isGameEnded()) {
                 publishWinMissions(state, currentPlayerId);
-                return PhaseResult.successWithTransition(TurnPhaseTypeEnum.GAME_OVER);
+                return PhaseResult.successWithTransition(TurnPhaseTypeEnum.GAME_OVER, attackMsg + " — KO!", extraLogs);
             }
         }
 
@@ -203,13 +214,18 @@ public class AttackPhase extends BaseTurnPhase {
             KnockoutResult ko = knockoutProcessor.process(
                     state, result.getAttacker(), currentPlayerId, opponentId, state.getGameId());
             log.info("Recoil KO! {} derrotado — premios: {}", attacker.getName(), ko.getPrizeCardsGranted());
+            extraLogs.add(attacker.getName() + " was knocked out by recoil damage!");
+            String prizeMsg = ko.getPrizeCardsGranted() == 2
+                    ? "Opponent drew 2 Prize Cards!"
+                    : "Opponent drew a Prize Card!";
+            extraLogs.add(prizeMsg);
             if (ko.isGameEnded()) {
                 publishWinMissions(state, opponentId);
-                return PhaseResult.successWithTransition(TurnPhaseTypeEnum.GAME_OVER);
+                return PhaseResult.successWithTransition(TurnPhaseTypeEnum.GAME_OVER, attackMsg + " (recoil KO)", extraLogs);
             }
         }
 
-        return PhaseResult.successWithTransition(TurnPhaseTypeEnum.BETWEEN_TURNS);
+        return PhaseResult.successWithTransition(TurnPhaseTypeEnum.BETWEEN_TURNS, attackMsg, extraLogs);
     }
 
     private Attack resolveAttack(PokemonCard attacker, PlayerAction action) {

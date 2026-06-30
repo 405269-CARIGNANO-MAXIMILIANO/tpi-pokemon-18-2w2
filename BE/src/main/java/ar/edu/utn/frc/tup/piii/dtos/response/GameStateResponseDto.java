@@ -18,6 +18,7 @@ public record GameStateResponseDto(
         PlayerViewDto myPlayer,
         OpponentViewDto opponent,
         UUID winner,
-        GameEventDto lastEvent
+        GameEventDto lastEvent,
+        boolean isSolo
 ) {
 }

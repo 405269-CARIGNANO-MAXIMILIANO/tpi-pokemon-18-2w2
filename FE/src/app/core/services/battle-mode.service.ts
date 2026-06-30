@@ -1,7 +1,7 @@
 import { inject, Injectable } from '@angular/core';
 import { HttpClient } from '@angular/common/http';
 import type { Observable } from 'rxjs';
-import { map } from 'rxjs';
+import { map, of, catchError } from 'rxjs';
 import { API_ROUTES } from '../constants/api';
 import type { PlayerProgress } from '../../shared/models/player.model';
 import type { Deck } from '../../shared/models/deck.model';
@@ -34,6 +34,16 @@ export class BattleModeService {
     return this.http
       .post<ApiResponse<BattleSession>>(API_ROUTES.battles.start, { deckId, mode })
       .pipe(map(res => res.data));
+  }
+
+  /** Returns the gameId of the player's ongoing game, or null if none. */
+  getActiveGameId(): Observable<string | null> {
+    return this.http
+      .get<ApiResponse<{ gameId: string }>>(`${API_ROUTES.players.me}/active-game`, { observe: 'response' })
+      .pipe(
+        map(res => res.status === 204 ? null : (res.body?.data?.gameId ?? null)),
+        catchError(() => of(null))
+      );
   }
 
   getTopRanked(limit = 4): Observable<RankingEntry[]> {

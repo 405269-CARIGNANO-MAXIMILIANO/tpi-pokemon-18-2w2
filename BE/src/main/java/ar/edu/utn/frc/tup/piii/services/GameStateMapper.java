@@ -57,6 +57,11 @@ public class GameStateMapper {
         PlayerGameState mine = states.get(viewerId);
         PlayerGameState theirs = states.get(opponentId);
 
+        boolean isSolo = ar.edu.utn.frc.tup.piii.services.GameBootstrapService.AI_OPPONENT_ID
+                .equals(entity.getPlayer1Id())
+                || ar.edu.utn.frc.tup.piii.services.GameBootstrapService.AI_OPPONENT_ID
+                .equals(entity.getPlayer2Id());
+
         return new GameStateResponseDto(
                 entity.getId(),
                 entity.getGameState().name(),
@@ -66,7 +71,8 @@ public class GameStateMapper {
                 mine == null ? null : toMyView(mine),
                 theirs == null ? null : toOpponentView(theirs),
                 entity.getWinnerId(),
-                lastEvent
+                lastEvent,
+                isSolo
         );
     }
 
@@ -177,6 +183,8 @@ public class GameStateMapper {
 
     /** Resolves the card image URL from the local card cache (pokemontcg.io {@code images.small}). */
     private String imageUrlOf(String cardId) {
+        // Synthetic engine-only IDs (e.g. "basic-grass") have no external record — skip the API.
+        if (cardId == null || cardId.startsWith("basic-")) return null;
         return cardCacheService.getCard(cardId)
                 .map(PokemonTcgCardDto::images)
                 .map(PokemonTcgCardDto.CardImages::small)

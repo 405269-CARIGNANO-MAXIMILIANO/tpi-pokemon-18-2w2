@@ -1,6 +1,7 @@
 package ar.edu.utn.frc.tup.piii.controllers;
 
 import ar.edu.utn.frc.tup.piii.dtos.battle.AttackCommand;
+import ar.edu.utn.frc.tup.piii.enums.ActionTypeEnum;
 import ar.edu.utn.frc.tup.piii.dtos.battle.PlayCardCommand;
 import ar.edu.utn.frc.tup.piii.dtos.battle.RetreatCommand;
 import ar.edu.utn.frc.tup.piii.dtos.battle.SetupCommand;
@@ -64,16 +65,17 @@ public class BattleWebSocketController {
         if (gameEngineService.getGameState(gameId) instanceof ActiveState) {
             requireSuccess(gameEngineService.promoteActive(gameId, playerId, command.replacementId()));
             broadcaster.broadcastState(gameId,
-                    GameEventDto.of("POKEMON_PLAYED", "Replacement promoted to Active"));
+                    GameEventDto.of("POKEMON_PLAYED", "Replacement promoted to Active", playerId));
         } else {
-            requireSuccess(gameEngineService.chooseActiveAndStart(gameId, playerId, command.replacementId()));
-            // Solo: if the coin toss put the AI first, let it play so control lands on the human.
-            // PvP: nothing to drive — the other human chooses their Active / plays their own turn.
+            ActionResult setupResult = gameEngineService.chooseActiveAndStart(gameId, playerId, command.replacementId());
+            requireSuccess(setupResult);
+            String setupMsg = setupResult.getMessage() != null
+                    ? setupResult.getMessage()
+                    : "Active Pokémon chosen — battle started";
             if (gameEngineService.isSoloGame(gameId)) {
                 aiPlayerService.playAiTurnIfNeeded(gameId);
             }
-            broadcaster.broadcastState(gameId,
-                    GameEventDto.of("SETUP", "Active Pokémon chosen — battle started"));
+            broadcaster.broadcastState(gameId, GameEventDto.of("SETUP", setupMsg, playerId));
         }
     }
 
@@ -87,16 +89,23 @@ public class BattleWebSocketController {
         // Reject an unusable attack up front so it surfaces as an error instead of silently
         // skipping the turn; only on success does the human's attack run and end the turn.
         requireSuccess(gameEngineService.validateAttack(gameId, playerId, command.attackName()));
-        // Draws, ends main, attacks with the chosen attack (ends the turn). In solo the AI then
-        // plays; in PvP control passes to the other human, who attacks on their own turn.
-        if (gameEngineService.isSoloGame(gameId)) {
-            aiPlayerService.humanAttack(gameId, playerId, command.attackName());
-        } else {
-            turnDriver.advanceTurn(gameId, playerId, true, command.attackName());
+        // Attack resolves first, then we broadcast turn-end so the log reads:
+        // "X used Y for Z damage" → "Your turn ended" → bot actions.
+        // In solo the AI plays immediately after; in PvP control passes to the other human.
+        ActionResult attackResult = gameEngineService.executeAction(
+                gameId, playerId, ActionTypeEnum.USE_ATTACK, command.attackName());
+        requireSuccess(attackResult);
+        if (attackResult.getMessage() != null) {
+            broadcaster.broadcastState(gameId, GameEventDto.of("ATTACK_RESOLVED", attackResult.getMessage(), playerId));
+        }
+        for (String extraLog : attackResult.getExtraLogs()) {
+            broadcaster.broadcastState(gameId, GameEventDto.of("KNOCKOUT", extraLog, playerId));
         }
         broadcaster.broadcastState(gameId,
-                GameEventDto.of("ATTACK_RESOLVED",
-                        "Attack executed: " + safe(command.attackName())));
+                GameEventDto.of("TURN_ENDED", "Your turn ended after attacking", playerId));
+        if (gameEngineService.isSoloGame(gameId)) {
+            aiPlayerService.playAiTurnIfNeeded(gameId);
+        }
     }
 
     @MessageMapping("/battle/{gameId}/retreat")
@@ -108,7 +117,7 @@ public class BattleWebSocketController {
         registerSession(headers, gameId, playerId);
         requireSuccess(gameEngineService.retreat(gameId, playerId, command.replacementId()));
         broadcaster.broadcastState(gameId,
-                GameEventDto.of("RETREAT_EXECUTED", "Pokémon retreated"));
+                GameEventDto.of("RETREAT_EXECUTED", "Pokémon retreated", playerId));
     }
 
     @MessageMapping("/battle/{gameId}/playCard")
@@ -122,7 +131,7 @@ public class BattleWebSocketController {
                 command.cardId(), command.targetId(), command.zone());
         requireSuccess(playResult);
         String playMsg = playResult.getMessage() != null ? playResult.getMessage() : "Card played.";
-        broadcaster.broadcastState(gameId, GameEventDto.of("CARD_PLAYED", playMsg));
+        broadcaster.broadcastState(gameId, GameEventDto.of("CARD_PLAYED", playMsg, playerId));
     }
 
     @MessageMapping("/battle/{gameId}/endTurn")
@@ -131,14 +140,17 @@ public class BattleWebSocketController {
                         SimpMessageHeaderAccessor headers) {
         UUID playerId = resolvePlayerId(principal);
         registerSession(headers, gameId, playerId);
+        // Broadcast skip + turn-end BEFORE the bot plays so the log order is correct.
+        broadcaster.broadcastState(gameId,
+                GameEventDto.of("TURN_ENDED", "You skipped your attack.", playerId));
+        broadcaster.broadcastState(gameId,
+                GameEventDto.of("TURN_ENDED", "Your turn ended.", playerId));
         // Passes the human's turn. In solo the AI then plays; in PvP control passes to the other human.
         if (gameEngineService.isSoloGame(gameId)) {
             aiPlayerService.endHumanTurn(gameId, playerId);
         } else {
             turnDriver.advanceTurn(gameId, playerId, false, null);
         }
-        broadcaster.broadcastState(gameId,
-                GameEventDto.of("TURN_ENDED", "Turn ended"));
     }
 
     @MessageMapping("/battle/{gameId}/abandon")
@@ -168,7 +180,7 @@ public class BattleWebSocketController {
     @SendToUser(destinations = "/queue/errors", broadcast = false)
     public GameEventDto handleException(Throwable ex) {
         log.warn("Error processing battle action: {}", ex.getMessage());
-        return new GameEventDto("ERROR", ex.getMessage(), Map.of());
+        return GameEventDto.of("ERROR", ex.getMessage());
     }
 
     // ─── Helpers ─────────────────────────────────────────────────────────────

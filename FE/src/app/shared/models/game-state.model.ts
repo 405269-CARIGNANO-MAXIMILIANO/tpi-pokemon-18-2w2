@@ -74,6 +74,10 @@ export interface GameEvent {
   message: string;
   timestamp?: number | string;
   payload?: Record<string, unknown>;
+  /** Player UUID who caused this event; null for system events. */
+  actorId?: string | null;
+  /** 'me' | 'ai' | 'opponent' — resolved client-side from actorId + isSolo. */
+  source?: 'me' | 'ai' | 'opponent';
 }
 
 /** Global match state. */
@@ -87,6 +91,7 @@ export interface GameState {
   opponent: OpponentState | null;
   winner: string | null;
   lastEvent: GameEvent | null;
+  isSolo: boolean;
 
   // Turn flags used to gate UI actions.
   energyAttachedThisTurn: boolean;

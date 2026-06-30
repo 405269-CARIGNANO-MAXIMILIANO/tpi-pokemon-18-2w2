@@ -17,6 +17,47 @@ export class GameStateService {
   private readonly gameState$ = new BehaviorSubject<GameState | null>(null);
   private readonly myPlayerId$ = new BehaviorSubject<string | null>(null);
   private readonly events$ = new BehaviorSubject<GameEvent[]>([]);
+  private readonly actionPending$ = new BehaviorSubject<boolean>(false);
+
+  private currentGameId: string | null = null;
+  private isSolo = false;
+
+  private static storageKey(gameId: string): string {
+    return `game-log-${gameId}`;
+  }
+
+  setGameId(gameId: string): void {
+    this.currentGameId = gameId;
+  }
+
+  /** Loads persisted events from localStorage for this game. Call once on game init. */
+  restoreEvents(gameId: string): void {
+    this.currentGameId = gameId;
+    try {
+      const raw = localStorage.getItem(GameStateService.storageKey(gameId));
+      if (raw) {
+        const saved: GameEvent[] = JSON.parse(raw);
+        this.events$.next(saved);
+      }
+    } catch {
+      // ignore parse errors
+    }
+  }
+
+  private persistEvents(events: GameEvent[]): void {
+    if (!this.currentGameId) return;
+    try {
+      localStorage.setItem(GameStateService.storageKey(this.currentGameId), JSON.stringify(events));
+    } catch {
+      // ignore storage errors (e.g. private mode quota)
+    }
+  }
+
+  /** Removes the persisted log (call when game is definitively over). */
+  clearPersistedEvents(): void {
+    if (!this.currentGameId) return;
+    localStorage.removeItem(GameStateService.storageKey(this.currentGameId));
+  }
 
   setMyPlayerId(id: string): void {
     this.myPlayerId$.next(id);
@@ -26,23 +67,46 @@ export class GameStateService {
     return this.myPlayerId$.asObservable();
   }
 
+  setActionPending(pending: boolean): void {
+    this.actionPending$.next(pending);
+  }
+
+  isActionPending(): Observable<boolean> {
+    return this.actionPending$.asObservable();
+  }
+
   updateState(state: GameState): void {
+    this.actionPending$.next(false);
+    this.isSolo = state.isSolo;
     this.gameState$.next(state);
 
     if (state.lastEvent) {
       const myId = this.myPlayerId$.getValue();
-      const isAi = !!myId && state.currentPlayerId !== myId;
-      const event = isAi
-        ? { ...state.lastEvent, payload: { ...(state.lastEvent.payload ?? {}), source: 'ai' } }
-        : state.lastEvent;
+      const event = this.tagEvent(state.lastEvent, myId);
       const current = this.events$.getValue();
-      this.events$.next([...current, event]);
+      const updated = [...current, event];
+      this.events$.next(updated);
+      this.persistEvents(updated);
     }
+  }
+
+  private tagEvent(event: GameEvent, myId: string | null): GameEvent {
+    const actorId = event.actorId ?? null;
+    let source: GameEvent['source'];
+    if (!actorId) {
+      source = undefined; // system event — no attribution
+    } else if (actorId === myId) {
+      source = 'me';
+    } else {
+      source = this.isSolo ? 'ai' : 'opponent';
+    }
+    return { ...event, source };
   }
 
   clearState(): void {
     this.gameState$.next(null);
     this.events$.next([]);
+    // intentionally does NOT clear localStorage — events persist across navigate-away/back
   }
 
   // ── Selectors ─────────────────────────────────────────────────

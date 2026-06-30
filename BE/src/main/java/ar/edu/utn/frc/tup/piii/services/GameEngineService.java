@@ -171,9 +171,29 @@ public class GameEngineService {
         GameState state = activeGames.get(gameId);
         if (!(state instanceof ActiveState active)) return java.util.List.of();
         return active.getPlayerState(playerId).getHand().stream()
-                .filter(c -> c instanceof PokemonCard p && p.getStage() == PokemonStage.BASIC)
+                .filter(c -> c instanceof PokemonCard p && p.getSubtype() == PokemonStage.BASIC)
                 .map(Card::getId)
                 .toList();
+    }
+
+    /**
+     * Returns the name of the highest-damage usable attack for the given player's active Pokémon.
+     * Falls back to the first attack if none have damage, or null if no attacks exist.
+     * Used by the AI to prefer attacks that actually deal damage.
+     */
+    public String findBestAttackName(UUID gameId, UUID playerId) {
+        GameState state = activeGames.get(gameId);
+        if (!(state instanceof ActiveState active)) return null;
+        PokemonCard attacker = active.getActivePokemon(playerId).orElse(null);
+        if (attacker == null || attacker.getAttacks().isEmpty()) return null;
+        java.util.List<Attack> usable = attacker.getAttacks().stream()
+                .filter(a -> ruleValidator.validateAttack(attacker, a).isValid())
+                .toList();
+        if (usable.isEmpty()) return null;
+        return usable.stream()
+                .max(java.util.Comparator.comparingInt(Attack::getBaseDamage))
+                .map(Attack::getName)
+                .orElse(usable.get(0).getName());
     }
 
     /** Returns the number of Pokémon currently on the given player's bench. */
@@ -198,7 +218,7 @@ public class GameEngineService {
 
         java.util.List<String[]> pairs = new java.util.ArrayList<>();
         for (Card c : ps.getHand()) {
-            if (!(c instanceof PokemonCard evo) || evo.getStage() == PokemonStage.BASIC) continue;
+            if (!(c instanceof PokemonCard evo) || evo.getSubtype() == PokemonStage.BASIC) continue;
             if (evo.getEvolvesFrom() == null) continue;
             for (PokemonCard target : inPlay) {
                 if (evo.getEvolvesFrom().equalsIgnoreCase(target.getName())) {
@@ -258,15 +278,15 @@ public class GameEngineService {
         GameState state = requireGame(gameId);
         validateTurnOwnership(gameId, playerId);
         if (!(state instanceof ActiveState active)) {
-            return ActionResult.failure("El juego no está activo");
+            return ActionResult.failure("The game is not active");
         }
         PlayerGameState ps = active.getPlayerState(playerId);
         if (ps == null) {
-            return ActionResult.failure("Jugador no encontrado en la partida");
+            return ActionResult.failure("Player not found in the game");
         }
         Card card = ps.findInHandById(cardId).orElse(null);
         if (card == null) {
-            return ActionResult.failure("Carta no encontrada en la mano: " + cardId);
+            return ActionResult.failure("Card not found in hand: " + cardId);
         }
         ActionResult mainReached = ensureMainPhase(gameId, playerId);
         if (!mainReached.isSuccess()) {
@@ -296,18 +316,18 @@ public class GameEngineService {
     public ActionResult validateAttack(UUID gameId, UUID playerId, String attackName) {
         GameState state = requireGame(gameId);
         if (!(state instanceof ActiveState active)) {
-            return ActionResult.failure("El juego no está activo");
+            return ActionResult.failure("The game is not active");
         }
         PokemonCard attacker = active.getActivePokemon(playerId).orElse(null);
         if (attacker == null) {
-            return ActionResult.failure("No tenés un Pokémon Activo para atacar");
+            return ActionResult.failure("You don't have an Active Pokémon to attack with");
         }
         Attack attack = attacker.getAttacks().stream()
                 .filter(a -> a.getName().equals(attackName))
                 .findFirst()
                 .orElse(null);
         if (attack == null) {
-            return ActionResult.failure("Ataque no encontrado: " + attackName);
+            return ActionResult.failure("Attack not found: " + attackName);
         }
         ValidationResult result = ruleValidator.validateAttack(attacker, attack);
         return result.isValid()
@@ -323,26 +343,26 @@ public class GameEngineService {
     public ActionResult promoteActive(UUID gameId, UUID playerId, String benchPokemonId) {
         GameState state = requireGame(gameId);
         if (!(state instanceof ActiveState active)) {
-            return ActionResult.failure("El juego no está activo");
+            return ActionResult.failure("The game is not active");
         }
         PlayerGameState ps = active.getPlayerState(playerId);
         if (ps == null) {
-            return ActionResult.failure("Jugador no encontrado en la partida");
+            return ActionResult.failure("Player not found in the game");
         }
         if (ps.getActivePokemon() != null) {
-            return ActionResult.failure("Ya tenés un Pokémon Activo");
+            return ActionResult.failure("You already have an Active Pokémon");
         }
         if (ps.getBench().isEmpty()) {
-            return ActionResult.failure("No tenés Pokémon en la Banca para promover");
+            return ActionResult.failure("You have no Bench Pokémon to promote");
         }
         PokemonCard chosen = (benchPokemonId != null && !benchPokemonId.isBlank())
                 ? ps.findInPlayById(benchPokemonId).filter(p -> ps.getBench().contains(p)).orElse(null)
                 : ps.getBench().get(0);
         if (chosen == null) {
-            return ActionResult.failure("Elegí un Pokémon de la Banca para promover");
+            return ActionResult.failure("Choose a Bench Pokémon to promote");
         }
         if (!ps.promoteFromBench(chosen)) {
-            return ActionResult.failure("No se pudo promover el Pokémon");
+            return ActionResult.failure("Could not promote the Pokémon");
         }
         chosen.setEntryTurn(active.getTurnNumber());
 
@@ -362,18 +382,18 @@ public class GameEngineService {
     public ActionResult chooseActiveAndStart(UUID gameId, UUID playerId, String cardId) {
         GameState state = requireGame(gameId);
         if (!(state instanceof SetupState setup)) {
-            return ActionResult.failure("El juego no está en preparación");
+            return ActionResult.failure("The game is not in setup phase");
         }
         PlayerGameState ps = setup.getPlayerState(playerId);
         if (ps == null) {
-            return ActionResult.failure("Jugador no encontrado en la partida");
+            return ActionResult.failure("Player not found in the game");
         }
         if (ps.getActivePokemon() != null) {
-            return ActionResult.failure("Ya elegiste tu Pokémon Activo");
+            return ActionResult.failure("You already chose your Active Pokémon");
         }
         Card card = ps.findInHandById(cardId).orElse(null);
         if (!(card instanceof PokemonCard pokemon) || pokemon.getSubtype() != PokemonStage.BASIC) {
-            return ActionResult.failure("Tenés que elegir un Pokémon Básico de tu mano");
+            return ActionResult.failure("You must choose a Basic Pokémon from your hand");
         }
 
         ps.setActivePokemon(pokemon);
@@ -396,7 +416,19 @@ public class GameEngineService {
                     .orElse(playerId);
             activateGame(gameId, firstPlayer);
         }
-        return ActionResult.success();
+        // Look up the opponent's active Pokémon (bot in solo) to include in the broadcast message.
+        String opponentActiveName = setup.getAllPlayerStates().entrySet().stream()
+                .filter(e -> !e.getKey().equals(playerId))
+                .map(e -> e.getValue().getActivePokemon())
+                .filter(p -> p != null)
+                .map(p -> p.getName())
+                .findFirst()
+                .orElse(null);
+
+        String msg = opponentActiveName != null
+                ? pokemon.getName() + " chosen as Active — battle started (opponent: " + opponentActiveName + ")"
+                : pokemon.getName() + " chosen as Active — battle started";
+        return ActionResult.success(msg);
     }
 
     /** Maps a hand card to the Main-phase action that plays it. */
@@ -432,7 +464,7 @@ public class GameEngineService {
         if (phase == TurnPhaseTypeEnum.DRAW) {
             return executeAction(gameId, playerId, ActionTypeEnum.DRAW_CARD);
         }
-        return ActionResult.failure("No se pueden jugar cartas en la fase " + phase);
+        return ActionResult.failure("Cannot play cards in phase " + phase);
     }
 
     /**
@@ -669,6 +701,28 @@ public class GameEngineService {
             throw new IllegalStateException(
                     "No es el turno de " + playerId + ". Turno actual: " + expected);
         }
+    }
+
+    /**
+     * Returns the ID of the player's ongoing game that is actually live in memory,
+     * or empty if none. Any DB-persisted "ongoing" games that are no longer in memory
+     * (e.g. after a server restart) are marked ABANDONED so they stop blocking the player.
+     */
+    public Optional<UUID> findLiveActiveGameId(UUID playerId) {
+        List<ar.edu.utn.frc.tup.piii.entities.GameEntity> ongoing =
+                gameRepository.findOngoingGamesByPlayer(playerId);
+        Optional<UUID> live = Optional.empty();
+        for (ar.edu.utn.frc.tup.piii.entities.GameEntity g : ongoing) {
+            if (activeGames.containsKey(g.getId())) {
+                if (live.isEmpty()) live = Optional.of(g.getId());
+            } else {
+                // Stale DB record — abandon it so the player can start fresh
+                g.setGameState(ar.edu.utn.frc.tup.piii.enums.GameStatusEnum.ABANDONED);
+                gameRepository.save(g);
+                log.info("Auto-abandoned stale game {} for player {} (not in memory)", g.getId(), playerId);
+            }
+        }
+        return live;
     }
 
     private GameState requireGame(UUID gameId) {

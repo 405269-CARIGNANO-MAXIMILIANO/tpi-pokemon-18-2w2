@@ -1,6 +1,8 @@
 package ar.edu.utn.frc.tup.piii.services;
 
+import ar.edu.utn.frc.tup.piii.dtos.response.GameEventDto;
 import ar.edu.utn.frc.tup.piii.dtos.response.GameStatusResponseDto;
+import ar.edu.utn.frc.tup.piii.engine.model.ActionResult;
 import ar.edu.utn.frc.tup.piii.enums.ActionTypeEnum;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
@@ -26,6 +28,7 @@ public class TurnDriver {
     private static final int MAX_STEPS = 16;
 
     private final GameEngineService gameEngineService;
+    private final GameStateBroadcaster broadcaster;
 
     /**
      * Advances {@code playerId}'s turn until control leaves them (turn passes or the game ends).
@@ -55,7 +58,7 @@ public class TurnDriver {
             Set<String> actions = status.validActions();
 
             if (actions.contains(ActionTypeEnum.DRAW_CARD.name())) {
-                run(gameId, playerId, ActionTypeEnum.DRAW_CARD);
+                run(gameId, playerId, ActionTypeEnum.DRAW_CARD, autoAttachEnergy ? "Bot drew a card." : null);
             } else if (actions.contains(ActionTypeEnum.END_TURN.name())) {
                 if (autoAttachEnergy) {
                     tryEvolvePokemons(gameId, playerId);
@@ -63,14 +66,24 @@ public class TurnDriver {
                     tryAttachEnergy(gameId, playerId);
                     sleep(400);
                 }
-                run(gameId, playerId, ActionTypeEnum.END_TURN);
+                run(gameId, playerId, ActionTypeEnum.END_TURN, null);
             } else if (actions.contains(ActionTypeEnum.USE_ATTACK.name())) {
-                boolean attacked = tryAttack && attack(gameId, playerId, attackName);
+                boolean attacked = tryAttack && attackAndBroadcast(gameId, playerId, attackName);
                 if (!attacked) {
-                    run(gameId, playerId, ActionTypeEnum.SKIP_ATTACK);
+                    run(gameId, playerId, ActionTypeEnum.SKIP_ATTACK,
+                            autoAttachEnergy ? "Bot skipped their attack." : null);
+                }
+                if (autoAttachEnergy) {
+                    broadcaster.broadcastState(gameId,
+                            GameEventDto.of("BOT_ACTION", "Bot's turn ended.", playerId));
                 }
             } else if (actions.contains(ActionTypeEnum.SKIP_ATTACK.name())) {
-                run(gameId, playerId, ActionTypeEnum.SKIP_ATTACK);
+                run(gameId, playerId, ActionTypeEnum.SKIP_ATTACK,
+                        autoAttachEnergy ? "Bot skipped their attack." : null);
+                if (autoAttachEnergy) {
+                    broadcaster.broadcastState(gameId,
+                            GameEventDto.of("BOT_ACTION", "Bot's turn ended.", playerId));
+                }
             } else {
                 return; // nothing this driver knows how to do
             }
@@ -83,9 +96,13 @@ public class TurnDriver {
             java.util.List<String[]> pairs = gameEngineService.findEvolutionPairs(gameId, playerId);
             for (String[] pair : pairs) {
                 try {
-                    var result = gameEngineService.executeAction(gameId, playerId,
+                    ActionResult result = gameEngineService.executeAction(gameId, playerId,
                             ActionTypeEnum.EVOLVE_POKEMON, null, pair[0], pair[1]);
-                    if (result.isSuccess()) sleep(500);
+                    if (result.isSuccess()) {
+                        String msg = result.getMessage() != null ? result.getMessage() : "Bot evolved a Pokémon";
+                        broadcaster.broadcastState(gameId, GameEventDto.of("BOT_ACTION", msg, playerId));
+                        sleep(500);
+                    }
                 } catch (RuntimeException ex) {
                     log.debug("Auto-evolve skipped for card {}: {}", pair[0], ex.getMessage());
                 }
@@ -101,9 +118,13 @@ public class TurnDriver {
             for (String cardId : basics) {
                 if (gameEngineService.getBenchSize(gameId, playerId) >= 5) break;
                 try {
-                    gameEngineService.executeAction(gameId, playerId,
+                    ActionResult result = gameEngineService.executeAction(gameId, playerId,
                             ActionTypeEnum.PLAY_BASIC_POKEMON, null, cardId, "BENCH");
-                    sleep(500);
+                    if (result.isSuccess()) {
+                        String msg = result.getMessage() != null ? result.getMessage() : "Bot placed a Pokémon on bench";
+                        broadcaster.broadcastState(gameId, GameEventDto.of("BOT_ACTION", msg, playerId));
+                        sleep(500);
+                    }
                 } catch (RuntimeException ex) {
                     log.debug("Auto-bench basic skipped for card {}: {}", cardId, ex.getMessage());
                 }
@@ -116,9 +137,13 @@ public class TurnDriver {
     private void tryAttachEnergy(UUID gameId, UUID playerId) {
         try {
             gameEngineService.findFirstEnergyInHand(gameId, playerId).ifPresent(energyId -> {
-                gameEngineService.executeAction(gameId, playerId,
+                ActionResult result = gameEngineService.executeAction(gameId, playerId,
                         ActionTypeEnum.ATTACH_ENERGY, null, energyId, null);
-                sleep(500);
+                if (result.isSuccess()) {
+                    String msg = result.getMessage() != null ? result.getMessage() : "Bot attached energy";
+                    broadcaster.broadcastState(gameId, GameEventDto.of("BOT_ACTION", msg, playerId));
+                    sleep(500);
+                }
             });
         } catch (RuntimeException ex) {
             log.debug("Auto-attach energy skipped for {}: {}", playerId, ex.getMessage());
@@ -129,20 +154,31 @@ public class TurnDriver {
         try { Thread.sleep(ms); } catch (InterruptedException e) { Thread.currentThread().interrupt(); }
     }
 
-    private boolean attack(UUID gameId, UUID playerId, String attackName) {
+    private boolean attackAndBroadcast(UUID gameId, UUID playerId, String attackName) {
         try {
-            return gameEngineService
-                    .executeAction(gameId, playerId, ActionTypeEnum.USE_ATTACK, attackName)
-                    .isSuccess();
+            ActionResult result = gameEngineService
+                    .executeAction(gameId, playerId, ActionTypeEnum.USE_ATTACK, attackName);
+            if (result.isSuccess() && result.getMessage() != null) {
+                broadcaster.broadcastState(gameId, GameEventDto.of("ATTACK_RESOLVED", result.getMessage(), playerId));
+            }
+            if (result.isSuccess()) {
+                for (String log : result.getExtraLogs()) {
+                    broadcaster.broadcastState(gameId, GameEventDto.of("KNOCKOUT", log, playerId));
+                }
+            }
+            return result.isSuccess();
         } catch (RuntimeException ex) {
             log.debug("Attack not applicable: {}", ex.getMessage());
             return false;
         }
     }
 
-    private void run(UUID gameId, UUID playerId, ActionTypeEnum action) {
+    private void run(UUID gameId, UUID playerId, ActionTypeEnum action, String broadcastMsg) {
         try {
             gameEngineService.executeAction(gameId, playerId, action);
+            if (broadcastMsg != null) {
+                broadcaster.broadcastState(gameId, GameEventDto.of("BOT_ACTION", broadcastMsg, playerId));
+            }
         } catch (RuntimeException ex) {
             log.warn("Turn driver failed on {} for game {}: {}", action, gameId, ex.getMessage());
         }

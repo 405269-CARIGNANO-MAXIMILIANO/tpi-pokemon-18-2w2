@@ -120,13 +120,14 @@
       <div class="flex gap-3 items-center flex-wrap justify-center pt-3 mt-1 border-t border-black/10 w-full"
            *ngIf="myPlayer$ | async as me">
         <button class="px-4 py-2 bg-[#e63946] text-white font-['Press_Start_2P'] text-[9px] rounded border-2 border-black hover:brightness-110 transition-all disabled:opacity-50 disabled:cursor-not-allowed"
-                [disabled]="!(isMyTurn$ | async) || !me.activePokemon"
+                [disabled]="!(isMyTurn$ | async) || !me.activePokemon || (actionPending$ | async)"
                 (click)="onAttackClick()">
           ⚔ ATTACK
         </button>
         <button class="px-4 py-2 bg-[#52aff1] text-white font-['Press_Start_2P'] text-[9px] rounded border-2 border-black hover:brightness-110 transition-all disabled:opacity-50 disabled:cursor-not-allowed"
                 [disabled]="!(isMyTurn$ | async) || !me.activePokemon || me.bench.length === 0
-                            || (me.activePokemon && me.activePokemon.attachedEnergies.length < me.activePokemon.retreatCost)"
+                            || (me.activePokemon && me.activePokemon.attachedEnergies.length < me.activePokemon.retreatCost)
+                            || (actionPending$ | async)"
                 (click)="startRetreat()">
           ⏏ RETREAT
           <span *ngIf="me.activePokemon && me.activePokemon.retreatCost > 0">
@@ -134,7 +135,7 @@
           </span>
         </button>
         <button class="px-4 py-2 bg-[#f8c52c] text-black font-['Press_Start_2P'] text-[9px] rounded border-2 border-black hover:brightness-110 transition-all disabled:opacity-50 disabled:cursor-not-allowed"
-                [disabled]="!(isMyTurn$ | async)"
+                [disabled]="!(isMyTurn$ | async) || (actionPending$ | async)"
                 (click)="onEndTurn()">
           ⏭ PASS TURN
         </button>
@@ -147,11 +148,11 @@
   </div>
 
   <!-- SIDE chat / logs -->
-  <div class="w-[260px] flex-shrink-0 flex flex-col bg-white border border-black/50 rounded-[5px] overflow-hidden self-start max-h-[90vh]">
+  <div class="w-[340px] flex-shrink-0 flex flex-col bg-white border border-black/50 rounded-[5px] overflow-hidden self-stretch max-h-[90vh]">
     <div class="bg-[#52aff1] text-white font-['Press_Start_2P'] text-xl py-3 text-center">
       Logs
     </div>
-    <div class="flex-1 overflow-y-auto p-2">
+    <div class="flex-1 overflow-y-auto p-3 min-h-0" #logContainer>
       <app-log-panel [events]="(events$ | async) || []"></app-log-panel>
     </div>
     <div class="bg-[#f8c52c] border-t border-black/20 p-2 flex gap-2">
@@ -184,6 +185,7 @@
   <app-card-target-selector
     *ngIf="showCardTargetSelector && cardToPlace"
     [card]="cardToPlace"
+    [hasActivePokemon]="!!myActivePokemon"
     (targetSelected)="onCardTargetSelected($event)"
     (cancelled)="closeCardTargetSelector()">
   </app-card-target-selector>
@@ -206,7 +208,11 @@
       <p class="font-['Press_Start_2P'] text-[7px] text-[#2e2e33]/70 text-center">
         Pick a Basic Pokémon from your hand to start the battle.
       </p>
-      <div class="flex flex-wrap gap-3 justify-center">
+      <div *ngIf="settingUpActive" class="flex flex-col items-center gap-3 py-4">
+        <div class="w-8 h-8 border-4 border-[#2e2e33]/20 border-t-[#26a640] rounded-full animate-spin"></div>
+        <p class="font-['Press_Start_2P'] text-[8px] text-[#2e2e33]/60">Placing Pokémon...</p>
+      </div>
+      <div *ngIf="!settingUpActive" class="flex flex-wrap gap-3 justify-center">
         <div *ngFor="let card of setupBasics"
              class="cursor-pointer transition-all hover:scale-105 hover:-translate-y-1"
              (click)="onChooseSetupActive(card.id)">

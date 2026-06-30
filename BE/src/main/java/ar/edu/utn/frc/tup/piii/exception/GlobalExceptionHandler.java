@@ -114,6 +114,11 @@ public class GlobalExceptionHandler {
         return buildResponse(HttpStatus.CONFLICT, ex.getMessage());
     }
 
+    @ExceptionHandler(InsufficientCreditsException.class)
+    public ResponseEntity<ErrorApi> handleInsufficientCredits(InsufficientCreditsException ex) {
+        return buildResponse(HttpStatus.UNPROCESSABLE_ENTITY, ex.getMessage());
+    }
+
     /**
      * Handles InvalidDeckException as a 422 Unprocessable Entity response
      * with the full list of rule violations so the client can display them.

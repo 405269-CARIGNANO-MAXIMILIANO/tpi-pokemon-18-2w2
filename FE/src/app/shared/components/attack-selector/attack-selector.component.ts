@@ -44,7 +44,8 @@ import type { AttackInfo } from '../../models/game-state.model';
             <!-- Energy cost -->
             <div class="flex gap-1 mb-1">
               <span *ngFor="let e of attack.energyCost"
-                    class="text-[8px]">⚡</span>
+                    class="text-[10px]"
+                    [title]="e">{{ energyEmoji(e) }}</span>
             </div>
 
             <!-- Effect -->
@@ -79,6 +80,25 @@ export class AttackSelectorComponent {
   @Input() attacks: AttackInfo[] = [];
   @Output() attackSelected = new EventEmitter<string>();
   @Output() cancelled      = new EventEmitter<void>();
+
+  private static readonly ENERGY_EMOJI: Record<string, string> = {
+    GRASS:     '🌿',
+    FIRE:      '🔥',
+    WATER:     '💧',
+    LIGHTNING: '⚡',
+    ELECTRIC:  '⚡',
+    PSYCHIC:   '🔮',
+    FIGHTING:  '👊',
+    DARKNESS:  '🌙',
+    METAL:     '⚙️',
+    COLORLESS: '⭐',
+    FAIRY:     '🧚',
+    DRAGON:    '🐉',
+  };
+
+  energyEmoji(type: string): string {
+    return AttackSelectorComponent.ENERGY_EMOJI[type?.toUpperCase()] ?? '⚡';
+  }
 
   onSelect(name: string) {
     this.attackSelected.emit(name);

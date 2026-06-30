@@ -28,10 +28,17 @@ public class AiPlayerService {
 
     /** If it is currently the AI opponent's turn, play it through to completion. */
     public void playAiTurnIfNeeded(UUID gameId) {
-        // The AI cannot choose interactively: if its Active was knocked out, promote the first
-        // Bench Pokémon before playing.
         autoPromoteAi(gameId);
-        turnDriver.advanceTurn(gameId, GameBootstrapService.AI_OPPONENT_ID, true, null, true);
+        UUID aiId = GameBootstrapService.AI_OPPONENT_ID;
+        // Pick the highest-damage usable attack so the AI never wastes its turn on a 0-damage move
+        // when a damaging attack is available.
+        String bestAttack = null;
+        try {
+            bestAttack = gameEngineService.findBestAttackName(gameId, aiId);
+        } catch (RuntimeException ex) {
+            log.debug("Could not determine best attack for AI: {}", ex.getMessage());
+        }
+        turnDriver.advanceTurn(gameId, aiId, true, bestAttack, true);
     }
 
     /** Promotes the AI's first Bench Pokémon when its Active slot is empty (no-op otherwise). */

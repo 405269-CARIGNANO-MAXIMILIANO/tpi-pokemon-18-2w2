@@ -11,22 +11,24 @@ $cream:  #FEF0BE;
 
 // ── OVERLAY ───────────────────────────────────────────────────────────────────
 .intro-overlay {
-  position: fixed;
-  inset: 0;
+  position: relative;
+  width: 100%;
+  min-height: calc(100vh - 48px); // fill content area (layout has p-6 = 24px top+bottom)
   display: flex;
   align-items: center;
   justify-content: center;
   flex-direction: column;
   gap: 24px;
-  z-index: 1000;
   font-family: 'Press Start 2P', monospace;
-  // Opaque loading screen: covers the page while the battlefield is assembled,
-  // then fades to reveal the board.
-  background: linear-gradient(to bottom, $yellow 0%, $cyan 100%);
+  background: transparent;
 }
 
 // ── 3DS SCENE (perspectiva para el efecto 3D de apertura) ─────────────────────
-.ds-scene { perspective: 900px; }
+.ds-scene {
+  transform: scale(1.2);
+  transform-origin: center top;
+  margin-bottom: 88px; // 440px total height × 0.2 overflow at bottom
+}
 
 .ds-wrapper {
   position: relative;
@@ -38,7 +40,7 @@ $cream:  #FEF0BE;
 
 // ── TOP LID ───────────────────────────────────────────────────────────────────
 .ds-lid {
-  width: 320px;
+  width: 340px; // igual al base para que al "cerrar" quede alineado
   height: 200px;
   background: $cream;
   border-radius: 18px 18px 4px 4px;
@@ -46,14 +48,59 @@ $cream:  #FEF0BE;
   box-shadow: 5px 3px #000000a3;
   position: relative;
   transform-origin: bottom center;
-  transform: rotateX(100deg);           // cerrada
-  transition: transform 0.9s cubic-bezier(.4, 0, .2, 1);
+  // Cerrada: baja para tapar el hinge + base (210px desde su posición natural).
+  transform: translateY(210px);
+  transition: transform 1s cubic-bezier(.4, 0, .2, 1);
   overflow: hidden;
-  z-index: 2;
+  z-index: 4; // encima del hinge (3) y base (1)
+
+  // Pseudo-elemento: simula la parte trasera de la tapa (crema sin pantalla).
+  // Se muestra cuando cerrado y se desvanece al abrir.
+  &::before {
+    content: '';
+    position: absolute;
+    inset: 0;
+    background: $cream;
+    z-index: 3;
+    transition: opacity 0.4s ease 0.5s; // se desvanece después de que el lid se levanta
+  }
+
+  // Pokéball dibujada en CSS, visible solo cuando la tapa está cerrada.
+  .pokeball-back {
+    position: absolute;
+    top: 50%;
+    left: 50%;
+    transform: translate(-50%, -50%);
+    width: 64px;
+    height: 64px;
+    border-radius: 50%;
+    border: 4px solid $black;
+    background: linear-gradient(to bottom, #e63946 0%, #e63946 46%, $black 46%, $black 54%, #fff 54%, #fff 100%);
+    z-index: 4;
+    transition: opacity 0.3s ease 0.4s;
+    box-shadow: 2px 2px 0 rgba(0,0,0,0.2);
+
+    // Centro blanco (botón central)
+    &::after {
+      content: '';
+      position: absolute;
+      top: 50%;
+      left: 50%;
+      transform: translate(-50%, -50%);
+      width: 18px;
+      height: 18px;
+      border-radius: 50%;
+      background: #fff;
+      border: 4px solid $black;
+      z-index: 5;
+    }
+  }
 
   &.open {
-    transform: rotateX(0deg);           // abierta
+    transform: translateY(0);
 
+    &::before { opacity: 0; }       // revela la pantalla oscura al abrir
+    .pokeball-back { opacity: 0; }
     .screen-content { opacity: 1; }
   }
 }
@@ -82,11 +129,25 @@ $cream:  #FEF0BE;
   .screen-content {
     opacity: 0;
     color: $cyan;
-    font-size: 7px;
-    text-align: center;
-    line-height: 1.8;
+    font-size: 10px;
+    text-align: left;
+    line-height: 2;
+    padding: 8px 12px;
     transition: opacity 0.5s ease 0.6s;
     text-shadow: 0 0 8px $cyan;
+    white-space: pre-wrap;
+    word-break: break-word;
+
+    ::ng-deep .cursor {
+      display: inline-block;
+      animation: cursorBlink 0.7s step-end infinite;
+      color: $cyan;
+    }
+  }
+
+  @keyframes cursorBlink {
+    0%, 100% { opacity: 1; }
+    50%       { opacity: 0; }
   }
 }
 
@@ -111,6 +172,14 @@ $cream:  #FEF0BE;
 
 // ── HINGE ─────────────────────────────────────────────────────────────────────
 .ds-hinge {
+  opacity: 0;
+  transition: opacity 0.3s ease 0.5s;
+}
+.device-open .ds-hinge {
+  opacity: 1;
+}
+
+.ds-hinge {
   width: 280px;
   height: 10px;
   background: color.adjust($cream, $lightness: -8%);
@@ -133,6 +202,15 @@ $cream:  #FEF0BE;
 }
 
 // ── BOTTOM BASE ───────────────────────────────────────────────────────────────
+// Oculto al inicio; aparece cuando el lid termina de levantarse.
+.ds-base {
+  opacity: 0;
+  transition: opacity 0.4s ease 0.6s; // delay para que aparezca mientras el lid sube
+}
+.device-open .ds-base {
+  opacity: 1;
+}
+
 .ds-base {
   width: 340px;
   height: 230px;
@@ -147,11 +225,11 @@ $cream:  #FEF0BE;
 
 .ds-screen-bottom {
   position: absolute;
-  top: 14px;
+  top: 12px;
   left: 50%;
   transform: translateX(-50%);
-  width: 200px;
-  height: 140px;
+  width: 215px;
+  height: 148px;
   background: $black;
   border-radius: 4px;
   border: 3px solid $black;
@@ -168,20 +246,26 @@ $cream:  #FEF0BE;
 
 // ── CARD DEALING ──────────────────────────────────────────────────────────────
 .card-deal-container {
-  position: relative;
+  display: grid;
+  grid-template-columns: repeat(5, 1fr);
+  grid-template-rows: repeat(2, 1fr);
+  gap: 5px;
   width: 100%;
   height: 100%;
+  padding: 8px;
+  box-sizing: border-box;
+  align-items: center;
+  justify-items: center;
 }
 
 .mini-card {
-  position: absolute;
-  width: 32px;
-  height: 50px;
+  width: 25px;
+  height: 38px;
   border-radius: 3px;
   border: 2px solid $black;
   opacity: 0;
+  position: relative;
 
-  // Borde interior decorativo
   &::after {
     content: '';
     position: absolute;
@@ -190,67 +274,30 @@ $cream:  #FEF0BE;
     border-radius: 2px;
   }
 
-  // Shine sweep al ser repartida
   &::before {
     content: '';
     position: absolute;
     inset: 0;
-    background: linear-gradient(
-      105deg,
-      transparent 40%,
-      rgba(255, 255, 255, 0.3) 50%,
-      transparent 60%
-    );
+    background: linear-gradient(105deg, transparent 40%, rgba(255,255,255,0.3) 50%, transparent 60%);
     border-radius: 3px;
   }
 
-  &.c1 {
-    background: linear-gradient(135deg, $cyan, color.adjust($cyan, $lightness: -12%));
-    animation: dealCard1 0.4s cubic-bezier(.34, 1.56, .64, 1) 1.1s both;
-    &::before { animation: cardShine 0.6s ease 1.1s both; }
-  }
-  &.c2 {
-    background: linear-gradient(135deg, $yellow, color.adjust($yellow, $lightness: -10%));
-    animation: dealCard2 0.4s cubic-bezier(.34, 1.56, .64, 1) 1.25s both;
-    &::before { animation: cardShine 0.6s ease 1.25s both; }
-  }
-  &.c3 {
-    background: linear-gradient(135deg, $mint, color.adjust($mint, $lightness: -10%));
-    animation: dealCard3 0.4s cubic-bezier(.34, 1.56, .64, 1) 1.4s both;
-    &::before { animation: cardShine 0.6s ease 1.4s both; }
-  }
-  &.c4 {
-    background: linear-gradient(135deg, #ff9a9e, #c0404a);
-    animation: dealCard4 0.4s cubic-bezier(.34, 1.56, .64, 1) 1.55s both;
-    &::before { animation: cardShine 0.6s ease 1.55s both; }
-  }
-  &.c5 {
-    background: linear-gradient(135deg, #a8edea, $cyan);
-    animation: dealCard5 0.4s cubic-bezier(.34, 1.56, .64, 1) 1.7s both;
-    &::before { animation: cardShine 0.6s ease 1.7s both; }
-  }
+  // --rot define la inclinación final de cada carta (efecto "repartida a mano")
+  &.c1  { --rot: -8deg;  background: linear-gradient(135deg, $cyan,    color.adjust($cyan,   $lightness: -12%)); animation: dealCard 0.6s cubic-bezier(.34,1.56,.64,1) 1.1s both; &::before { animation: cardShine 0.6s ease 1.1s both; } }
+  &.c2  { --rot:  4deg;  background: linear-gradient(135deg, $yellow,  color.adjust($yellow, $lightness: -10%)); animation: dealCard 0.6s cubic-bezier(.34,1.56,.64,1) 1.3s both; &::before { animation: cardShine 0.6s ease 1.3s both; } }
+  &.c3  { --rot: -3deg;  background: linear-gradient(135deg, $mint,    color.adjust($mint,   $lightness: -10%)); animation: dealCard 0.6s cubic-bezier(.34,1.56,.64,1) 1.5s both; &::before { animation: cardShine 0.6s ease 1.5s both; } }
+  &.c4  { --rot:  7deg;  background: linear-gradient(135deg, #ff9a9e,  #c0404a);                                 animation: dealCard 0.6s cubic-bezier(.34,1.56,.64,1) 1.7s both; &::before { animation: cardShine 0.6s ease 1.7s both; } }
+  &.c5  { --rot: -5deg;  background: linear-gradient(135deg, #a8edea,  $cyan);                                   animation: dealCard 0.6s cubic-bezier(.34,1.56,.64,1) 1.9s both; &::before { animation: cardShine 0.6s ease 1.9s both; } }
+  &.c6  { --rot:  6deg;  background: linear-gradient(135deg, #f9a825,  #e65100);                                 animation: dealCard 0.6s cubic-bezier(.34,1.56,.64,1) 2.1s both; &::before { animation: cardShine 0.6s ease 2.1s both; } }
+  &.c7  { --rot: -9deg;  background: linear-gradient(135deg, #ce93d8,  #7b1fa2);                                 animation: dealCard 0.6s cubic-bezier(.34,1.56,.64,1) 2.3s both; &::before { animation: cardShine 0.6s ease 2.3s both; } }
+  &.c8  { --rot:  2deg;  background: linear-gradient(135deg, #a5d6a7,  #2e7d32);                                 animation: dealCard 0.6s cubic-bezier(.34,1.56,.64,1) 2.5s both; &::before { animation: cardShine 0.6s ease 2.5s both; } }
+  &.c9  { --rot: -6deg;  background: linear-gradient(135deg, #90caf9,  #1565c0);                                 animation: dealCard 0.6s cubic-bezier(.34,1.56,.64,1) 2.7s both; &::before { animation: cardShine 0.6s ease 2.7s both; } }
+  &.c10 { --rot:  5deg;  background: linear-gradient(135deg, #f48fb1,  #880e4f);                                 animation: dealCard 0.6s cubic-bezier(.34,1.56,.64,1) 2.9s both; &::before { animation: cardShine 0.6s ease 2.9s both; } }
 }
 
-// Cada carta vuela desde el centro hacia su slot
-@keyframes dealCard1 {
-  from { opacity: 0; transform: translate(80px, 30px) scale(0.3) rotate(-30deg); }
-  to   { opacity: 1; transform: translate(4px, 10px)  scale(1)   rotate(-5deg); }
-}
-@keyframes dealCard2 {
-  from { opacity: 0; transform: translate(80px, 30px) scale(0.3) rotate(-30deg); }
-  to   { opacity: 1; transform: translate(44px, 8px)  scale(1)   rotate(0deg); }
-}
-@keyframes dealCard3 {
-  from { opacity: 0; transform: translate(80px, 30px) scale(0.3) rotate(-30deg); }
-  to   { opacity: 1; transform: translate(84px, 8px)  scale(1)   rotate(3deg); }
-}
-@keyframes dealCard4 {
-  from { opacity: 0; transform: translate(80px, 30px) scale(0.3) rotate(-30deg); }
-  to   { opacity: 1; transform: translate(124px, 10px) scale(1)  rotate(-2deg); }
-}
-@keyframes dealCard5 {
-  from { opacity: 0; transform: translate(80px, 30px) scale(0.3) rotate(-30deg); }
-  to   { opacity: 1; transform: translate(162px, 9px) scale(1)   rotate(5deg); }
+@keyframes dealCard {
+  from { opacity: 0; transform: translate(40px, 20px) scale(0.2) rotate(-25deg); }
+  to   { opacity: 1; transform: translate(0, 0) scale(1) rotate(var(--rot, 0deg)); }
 }
 
 @keyframes cardShine {
@@ -261,18 +308,21 @@ $cream:  #FEF0BE;
 // ── CIRCLE PAD ────────────────────────────────────────────────────────────────
 .circle-pad {
   position: absolute;
-  left: 18px;
-  top: 12px;
-  width: 30px; height: 30px;
-  background: color.adjust($yellow, $lightness: -15%);
+  left: 11px;
+  top: 19px;
+  width: 40px; height: 40px;
+  background: radial-gradient(circle at 35% 35%, color.adjust($cyan, $lightness: 15%), $cyan 60%, color.adjust($cyan, $lightness: -20%));
   border-radius: 50%;
-  border: 3px solid $black;
+  border: 4px solid #f0f0f0;
+  outline: 1px solid $black;
+  box-shadow: inset 0 0 0 1px $black, inset 0 1px 3px rgba(255,255,255,0.5);
+  animation: ledBlinkCyan 1.2s ease-in-out infinite;
 }
 
 // ── D-PAD ─────────────────────────────────────────────────────────────────────
 .dpad {
   position: absolute;
-  left: 20px;
+  left: 9px;
   bottom: 55px;
   width: 44px; height: 44px;
 }
@@ -298,7 +348,7 @@ $cream:  #FEF0BE;
 .abxy {
   position: absolute;
   right: 5px;
-  top: 12px;
+  top: 60px;
   width: 52px; height: 52px;
 }
 
@@ -342,18 +392,35 @@ $cream:  #FEF0BE;
 // ── POWER LED ─────────────────────────────────────────────────────────────────
 .power-led {
   position: absolute;
-  right: 14px;
-  bottom: 20px;
-  width: 6px; height: 6px;
-  background: #00ff88;
+  right: 24px;
+  bottom: 18px;
+  width: 14px; height: 14px;
+  background: #00e676;
   border-radius: 50%;
   border: 1px solid $black;
-  animation: ledBlink 1.5s ease infinite;
+  animation: ledBlinkGreen 1.5s ease-in-out infinite;
 }
 
-@keyframes ledBlink {
-  0%, 100% { opacity: 1; }
-  50%       { opacity: 0.4; }
+@keyframes ledBlinkCyan {
+  0%, 100% {
+    background: radial-gradient(circle at 35% 35%, color.adjust($cyan, $lightness: 15%), $cyan 60%, color.adjust($cyan, $lightness: -20%));
+    box-shadow: 0 0 5px 3px rgba(95, 219, 253, 0.8), 0 0 12px 6px rgba(95, 219, 253, 0.3), inset 0 0 0 1px $black;
+  }
+  50% {
+    background: radial-gradient(circle at 35% 35%, color.adjust($cyan, $lightness: -5%), color.adjust($cyan, $lightness: -20%) 60%, color.adjust($cyan, $lightness: -30%));
+    box-shadow: inset 0 0 0 1px $black;
+  }
+}
+
+@keyframes ledBlinkGreen {
+  0%, 100% {
+    background: #00e676;
+    box-shadow: 0 0 5px 3px rgba(0, 230, 118, 0.8), 0 0 12px 6px rgba(0, 230, 118, 0.3);
+  }
+  50% {
+    background: #007a3d;
+    box-shadow: none;
+  }
 }
 
 // ── VS TEXT ───────────────────────────────────────────────────────────────────

@@ -70,7 +70,7 @@ public class GameStateBroadcaster {
     public void sendError(UUID playerId, String message) {
         resolveUsername(playerId).ifPresent(username ->
                 messagingTemplate.convertAndSendToUser(
-                        username, ERROR_DESTINATION, new GameEventDto("ERROR", message, Map.of())));
+                        username, ERROR_DESTINATION, GameEventDto.of("ERROR", message)));
     }
 
     // ─── Internal helpers ────────────────────────────────────────────────────

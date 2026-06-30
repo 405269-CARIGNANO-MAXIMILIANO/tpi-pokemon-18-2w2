@@ -23,16 +23,19 @@ import type { CardInfo } from '../../models/game-state.model';
         </div>
 
         <div class="flex flex-col gap-2">
-          <button class="w-full py-2 px-4 bg-[#26a640] text-white font-['Press_Start_2P'] text-xs rounded border-2 border-black hover:brightness-110 transition-all"
+          <button class="w-full py-2 px-4 bg-[#26a640] text-white font-['Press_Start_2P'] text-xs rounded border-2 border-black hover:brightness-110 transition-all disabled:opacity-40 disabled:cursor-not-allowed"
+                  [disabled]="hasActivePokemon"
+                  [title]="hasActivePokemon ? 'You already have an Active Pokémon. Retreat it first to switch.' : ''"
                   (click)="onSelect('ACTIVE')">
             Play as Active
+            <span *ngIf="hasActivePokemon" class="block text-[6px] mt-0.5 opacity-70">Active slot occupied</span>
           </button>
-          
+
           <button class="w-full py-2 px-4 bg-[#52aff1] text-white font-['Press_Start_2P'] text-xs rounded border-2 border-black hover:brightness-110 transition-all"
                   (click)="onSelect('BENCH')">
             Play to Bench
           </button>
-          
+
           <button class="w-full py-2 px-4 bg-gray-400 text-white font-['Press_Start_2P'] text-xs rounded border-2 border-black hover:brightness-110 transition-all"
                   (click)="onCancel()">
             Cancel
@@ -44,6 +47,8 @@ import type { CardInfo } from '../../models/game-state.model';
 })
 export class CardTargetSelectorComponent {
   @Input() card!: CardInfo;
+  /** True when the player already has an Active Pokémon — disables the "Play as Active" option. */
+  @Input() hasActivePokemon = false;
   @Output() targetSelected = new EventEmitter<'ACTIVE' | 'BENCH'>();
   @Output() cancelled = new EventEmitter<void>();
 

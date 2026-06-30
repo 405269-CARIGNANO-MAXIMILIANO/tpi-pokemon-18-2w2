@@ -42,9 +42,9 @@ import { CARD_PLACEHOLDER } from '../../constants/assets';
       <!-- Attached energy -->
       <div class="absolute bottom-0.5 left-0.5 flex flex-wrap gap-0.5">
         <span *ngFor="let e of pokemon.attachedEnergies"
-              class="text-[8px]"
+              class="text-[9px]"
               [title]="e.name">
-          ⚡
+          {{ energyEmoji(e.name) }}
         </span>
       </div>
 
@@ -100,6 +100,25 @@ export class PokemonCardInPlayComponent {
 
   getCurrentHp(): number {
     return Math.max(0, this.pokemon.hp - this.pokemon.damageCounters * 10);
+  }
+
+  private static readonly ENERGY_EMOJI: Record<string, string> = {
+    GRASS:     '🌿',
+    FIRE:      '🔥',
+    WATER:     '💧',
+    LIGHTNING: '⚡',
+    ELECTRIC:  '⚡',
+    PSYCHIC:   '🔮',
+    FIGHTING:  '👊',
+    DARKNESS:  '🌙',
+    METAL:     '⚙️',
+    COLORLESS: '⭐',
+    FAIRY:     '🧚',
+    DRAGON:    '🐉',
+  };
+
+  energyEmoji(type: string): string {
+    return PokemonCardInPlayComponent.ENERGY_EMOJI[type?.toUpperCase()] ?? '⚡';
   }
 
   hasBurned():   boolean { return this.pokemon.stackableStatuses.includes('BURNED'); }

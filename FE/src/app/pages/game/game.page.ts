@@ -1,5 +1,6 @@
 import {
   ChangeDetectionStrategy,
+  ChangeDetectorRef,
   Component,
   DestroyRef,
   inject,
@@ -32,6 +33,7 @@ export class GamePage implements OnInit, OnDestroy {
   private readonly actions = inject(BattleActionService);
   private readonly notificationService = inject(NotificationService);
   private readonly destroyRef = inject(DestroyRef);
+  private readonly cdr = inject(ChangeDetectorRef);
 
   showIntro = true;
   gameId!: string;
@@ -45,6 +47,8 @@ export class GamePage implements OnInit, OnDestroy {
   ngOnInit(): void {
     this.gameId = this.route.snapshot.params['id'];
     this.actions.setGameId(this.gameId);
+    this.gs.restoreEvents(this.gameId);
+    this.notificationService.clearAll();
     this.ws.connect(this.gameId);
 
     // Incoming state → propagate (with event notifications).
@@ -57,6 +61,9 @@ export class GamePage implements OnInit, OnDestroy {
         this.gs.setMyPlayerId(this.myPlayerId);
       }
       this.actions.handleIncomingState(state, this.myPlayerId ?? '');
+      if (state.gameStatus === 'FINISHED' || state.gameStatus === 'ABANDONED') {
+        this.gs.clearPersistedEvents();
+      }
 
       // First state received → the battlefield is ready; let the intro finish.
       if (!this.stateReady) {
@@ -81,7 +88,10 @@ export class GamePage implements OnInit, OnDestroy {
     this.ws.getErrors().pipe(
       filter((msg): msg is string => msg !== null),
       takeUntilDestroyed(this.destroyRef),
-    ).subscribe(msg => this.notificationService.show('Error', msg, 'warning'));
+    ).subscribe(msg => {
+      this.gs.setActionPending(false);
+      this.notificationService.show('Error', msg, 'warning');
+    });
   }
 
   ngOnDestroy(): void {
@@ -97,8 +107,10 @@ export class GamePage implements OnInit, OnDestroy {
   /** Hides the intro only once the animation finished AND the first state has arrived. */
   private maybeFinishIntro(): void {
     if (this.introAnimationDone && this.stateReady) {
-      // small delay so the overlay fade-out completes before the board appears
-      setTimeout(() => { this.showIntro = false; }, 300);
+      setTimeout(() => {
+        this.showIntro = false;
+        this.cdr.markForCheck();
+      }, 300);
     }
   }
 }

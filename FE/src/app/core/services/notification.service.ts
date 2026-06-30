@@ -36,6 +36,10 @@ export class NotificationService {
     this.notifications$.next(current.filter(n => n.id !== id));
   }
 
+  clearAll(): void {
+    this.notifications$.next([]);
+  }
+
 
   showKO(pokemonName: string): void {
     this.show('KO!', `${pokemonName} was knocked out`, 'ko', 4000);
@@ -71,10 +75,29 @@ export class NotificationService {
   }
 
   showDisconnected(): void {
-    this.show('Disconnected', 'Reconnecting...', 'warning', 0);
+    this.showSingleton('conn', 'Disconnected', 'Reconnecting...', 'warning', 0);
   }
 
   showReconnected(): void {
+    this.removeSingleton('conn');
     this.show('Reconnected', "You're back in the game", 'success', 3000);
+  }
+
+  private showSingleton(tag: string, title: string, message: string, type: NotificationType, duration: number): void {
+    this.removeSingleton(tag);
+    const notification: Notification = {
+      id: `singleton-${tag}`,
+      title,
+      message,
+      type
+    };
+    const current = this.notifications$.getValue();
+    this.notifications$.next([...current, notification]);
+    if (duration > 0) setTimeout(() => this.remove(notification.id), duration);
+  }
+
+  private removeSingleton(tag: string): void {
+    const current = this.notifications$.getValue();
+    this.notifications$.next(current.filter(n => n.id !== `singleton-${tag}`));
   }
 }

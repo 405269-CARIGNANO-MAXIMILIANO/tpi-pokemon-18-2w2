@@ -111,24 +111,25 @@ export class LobbyPage {
   readonly experience = computed(() => this.progress()?.experience ?? 0);
   readonly experienceToNext = computed(() => this.progress()?.experienceToNext ?? 0);
 
-  /** Last 10 cards obtained from packs, newest pack first. */
-  readonly recentCards = computed<Card[]>(() => {
-    const cards: Card[] = [];
-    for (const entry of this.packHistory()) {
-      for (const pc of entry.cardsObtained) {
-        if (cards.length >= 10) break;
-        cards.push(this.packCardToCard(pc));
+  /** Last 10 cards obtained from packs, newest pack first. Each is tagged with the pack-opening
+   *  it came from, so the NEW badge only marks cards from the most recent pack — not every card
+   *  that happens to share an id with one of them. */
+  readonly recentCards = computed<{ key: string; card: Card; isNew: boolean }[]>(() => {
+    const items: { key: string; card: Card; isNew: boolean }[] = [];
+    const history = this.packHistory();
+    for (let entryIndex = 0; entryIndex < history.length; entryIndex++) {
+      const entry = history[entryIndex];
+      for (let i = 0; i < entry.cardsObtained.length; i++) {
+        if (items.length >= 10) break;
+        items.push({
+          key: `${entryIndex}-${i}`,
+          card: this.packCardToCard(entry.cardsObtained[i]),
+          isNew: entryIndex === 0,
+        });
       }
-      if (cards.length >= 10) break;
+      if (items.length >= 10) break;
     }
-    return cards;
-  });
-
-  /** IDs of cards from the most recently opened pack — shown with NEW badge. */
-  readonly newCardIds = computed<Set<string>>(() => {
-    const latest = this.packHistory()[0];
-    if (!latest) return new Set();
-    return new Set(latest.cardsObtained.map(c => c.id));
+    return items;
   });
 
   /** Count of pending (non‑CLAIMED) missions across daily + weekly. */
@@ -153,11 +154,15 @@ export class LobbyPage {
   readonly loading = computed(() => this.player() === null || this.progress() === null);
 
   constructor() {
-    /* Re‑fetch data on every navigation to the lobby — catches
-       changes made from other pages (opening packs, etc.). */
+    // Re-fetch on every navigation to /lobby.
     this.router.events.pipe(
       filter((e): e is NavigationEnd => e instanceof NavigationEnd),
       filter(e => e.urlAfterRedirects.endsWith('/lobby')),
+      takeUntilDestroyed(this.destroyRef),
+    ).subscribe(() => this.refresh.next());
+
+    // Also refresh immediately when any pack is opened (even from another page).
+    this.packService.packOpened$.pipe(
       takeUntilDestroyed(this.destroyRef),
     ).subscribe(() => this.refresh.next());
   }

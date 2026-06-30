@@ -1,8 +1,11 @@
 import {
+  AfterViewChecked,
   ChangeDetectionStrategy,
   Component,
   DestroyRef,
+  ElementRef,
   inject,
+  ViewChild,
 } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { FormsModule } from '@angular/forms';
@@ -47,7 +50,9 @@ import type { AttackInfo, CardInfo, PokemonInPlay } from '../../models/game-stat
   templateUrl: './board.component.html',
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
-export class BoardComponent {
+export class BoardComponent implements AfterViewChecked {
+
+  @ViewChild('logContainer') private logContainer?: ElementRef<HTMLElement>;
   private readonly gs = inject(GameStateService);
   private readonly actions = inject(BattleActionService);
   private readonly router = inject(Router);
@@ -61,9 +66,12 @@ export class BoardComponent {
   readonly events$ = this.gs.getEvents();
   readonly isGameOver$ = this.gs.isGameOver();
   readonly winner$ = this.gs.getWinner();
+  readonly actionPending$ = this.gs.isActionPending();
 
   myPlayerId = '';
   chatMessage = '';
+  /** True while a setup-active request is in flight — prevents double-submissions. */
+  settingUpActive = false;
 
   showAttackSelector = false;
   showReplacementSelector = false;
@@ -97,7 +105,7 @@ export class BoardComponent {
   private myActiveId: string | null = null;
   private myActiveAttacks: AttackInfo[] = [];
   private myHand: CardInfo[] = [];
-  private myActivePokemon: PokemonInPlay | null = null;
+  myActivePokemon: PokemonInPlay | null = null;
   private myBench: PokemonInPlay[] = [];
 
   constructor() {
@@ -136,6 +144,8 @@ export class BoardComponent {
 
   /** Confirms the chosen Basic as the initial Active (starts the match). */
   onChooseSetupActive(cardId: string): void {
+    if (this.settingUpActive) return;
+    this.settingUpActive = true;
     this.actions.chooseReplacement(cardId);
   }
 
@@ -396,5 +406,10 @@ export class BoardComponent {
 
   onExit(): void {
     this.router.navigate(['/battle-mode']);
+  }
+
+  ngAfterViewChecked(): void {
+    const el = this.logContainer?.nativeElement;
+    if (el) el.scrollTop = el.scrollHeight;
   }
 }

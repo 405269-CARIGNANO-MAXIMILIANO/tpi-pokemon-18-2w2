@@ -24,10 +24,15 @@ export class PlayerService {
     return this.me$;
   }
 
+  /** Always fetches fresh player data from the server, bypassing the shareReplay cache. */
+  getFreshMe(): Observable<Player> {
+    return this.http
+      .get<ApiResponse<Player>>(API_ROUTES.players.me)
+      .pipe(map(res => res.data));
+  }
+
   refreshMe(): void {
-    this.http.get<ApiResponse<Player>>(API_ROUTES.players.me)
-      .pipe(map(res => res.data))
-      .subscribe(player => this.creditsSubject.next(player.credits));
+    this.getFreshMe().subscribe(player => this.creditsSubject.next(player.credits));
   }
 
   getProgress(): Observable<PlayerProgress> {

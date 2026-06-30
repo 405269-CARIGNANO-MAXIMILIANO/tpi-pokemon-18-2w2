@@ -18,31 +18,37 @@ export class BattleActionService {
 
   attack(attackName: string, targetId: string): void {
     if (!this.gameId) return;
+    this.gameStateService.setActionPending(true);
     this.wsService.sendAttack(this.gameId, attackName, targetId);
   }
 
   attachEnergy(energyCardId: string, targetPokemonId: string): void {
     if (!this.gameId) return;
+    this.gameStateService.setActionPending(true);
     this.wsService.sendAttachEnergy(this.gameId, energyCardId, targetPokemonId);
   }
 
   retreat(replacementPokemonId: string): void {
     if (!this.gameId) return;
+    this.gameStateService.setActionPending(true);
     this.wsService.sendRetreat(this.gameId, replacementPokemonId);
   }
 
   playCard(cardId: string, targetId?: string, zone?: string): void {
     if (!this.gameId) return;
+    this.gameStateService.setActionPending(true);
     this.wsService.sendPlayCard(this.gameId, cardId, targetId, zone);
   }
 
   chooseReplacement(pokemonId: string): void {
     if (!this.gameId) return;
+    this.gameStateService.setActionPending(true);
     this.wsService.sendChooseReplacement(this.gameId, pokemonId);
   }
 
   endTurn(): void {
     if (!this.gameId) return;
+    this.gameStateService.setActionPending(true);
     this.wsService.sendEndTurn(this.gameId);
   }
 

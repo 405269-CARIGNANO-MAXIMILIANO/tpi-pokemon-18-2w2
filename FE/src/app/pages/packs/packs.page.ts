@@ -108,14 +108,13 @@ export class PacksPage implements OnInit, OnDestroy {
 
   private loadData(): void {
     this.loading = true;
+    this.playerService.refreshMe();
     forkJoin({
       pending:    this.packService.getPending(),
       freeStatus: this.packService.getFreeStatus(),
-      player:     this.playerService.getMe(),
     }).pipe(catchError(() => of(null))).subscribe(result => {
       if (result) {
-        this.credits      = result.player.credits;
-        this.freeStatus   = result.freeStatus;
+        this.freeStatus    = result.freeStatus;
         this.pendingGroups = this.groupByType(result.pending);
       }
       this.loading = false;

@@ -8,6 +8,7 @@ import ar.edu.utn.frc.tup.piii.dtos.response.PlayerProgressResponseDto;
 import ar.edu.utn.frc.tup.piii.dtos.response.PlayerSummaryDto;
 
 import java.util.List;
+import java.util.Optional;
 import java.util.UUID;
 
 public interface PlayerService {
@@ -19,4 +20,5 @@ public interface PlayerService {
     void deductCredits(UUID playerId, int amount);
     void addCredits(UUID playerId, int amount);
     List<PlayerCollectionCardDto> getPlayerCollection(UUID playerId);
+    Optional<UUID> findActiveGameId(UUID playerId);
 }

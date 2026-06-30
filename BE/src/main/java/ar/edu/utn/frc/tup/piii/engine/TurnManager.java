@@ -160,7 +160,9 @@ public class TurnManager {
                             "Transición rechazada: " + session.currentPhase.getPhaseType()
                             + " → " + result.getNextPhase());
                 }
-                return ActionResult.successWithTransition(result.getNextPhase());
+                return result.getMessage() != null
+                        ? ActionResult.successWithTransition(result.getNextPhase(), result.getMessage(), result.getExtraLogs())
+                        : ActionResult.successWithTransition(result.getNextPhase());
             }
 
             return result.getMessage() != null

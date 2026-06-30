@@ -20,13 +20,13 @@ public class RuleValidator {
     public ValidationResult validateAttack(PokemonCard attacker, Attack attack) {
         if (!statusEffectManager.canAttack(attacker)) {
             return ValidationResult.error(
-                attacker.getName() + " no puede atacar: " + attacker.getPrimaryStatus());
+                attacker.getName() + " cannot attack: " + attacker.getPrimaryStatus());
         }
         if (!energyValidator.hasEnoughEnergy(attacker, attack)) {
             return ValidationResult.error(
-                "Energía insuficiente para usar " + attack.getName()
-                + ". Requerido: " + energyValidator.getRequiredEnergyTypes(attack)
-                + ". Disponible: " + energyValidator.getCurrentEnergyTypes(attacker));
+                "Not enough energy to use " + attack.getName()
+                + ". Required: " + energyValidator.getRequiredEnergyTypes(attack)
+                + ". Available: " + energyValidator.getCurrentEnergyTypes(attacker));
         }
         return ValidationResult.ok();
     }
@@ -34,7 +34,7 @@ public class RuleValidator {
     public ValidationResult validateRetreat(PokemonCard pokemon) {
         if (!statusEffectManager.canRetreat(pokemon)) {
             return ValidationResult.error(
-                pokemon.getName() + " no puede retirarse: " + pokemon.getPrimaryStatus());
+                pokemon.getName() + " cannot retreat: " + pokemon.getPrimaryStatus());
         }
         return ValidationResult.ok();
     }
@@ -53,21 +53,21 @@ public class RuleValidator {
 
     public ValidationResult validateAttachEnergy(boolean energyAttachedThisTurn) {
         if (energyAttachedThisTurn) {
-            return ValidationResult.error("Ya uniste una Energía este turno.");
+            return ValidationResult.error("You already attached an Energy this turn.");
         }
         return ValidationResult.ok();
     }
 
     public ValidationResult validateSupporter(boolean supporterPlayedThisTurn) {
         if (supporterPlayedThisTurn) {
-            return ValidationResult.error("Ya jugaste un Partidario este turno.");
+            return ValidationResult.error("You already played a Supporter this turn.");
         }
         return ValidationResult.ok();
     }
 
     public ValidationResult validateRetreatAction(boolean retreatedThisTurn) {
         if (retreatedThisTurn) {
-            return ValidationResult.error("Ya retiraste tu Pokémon Activo este turno.");
+            return ValidationResult.error("You already retreated your Active Pokémon this turn.");
         }
         return ValidationResult.ok();
     }
@@ -79,7 +79,7 @@ public class RuleValidator {
     public ValidationResult validateTrainerPlay(TrainerCard card, ActiveState state) {
         if (card.getTrainerType() == TrainerTypeEnum.SUPPORTER
                 && state.isSupporterPlayedThisTurn()) {
-            return ValidationResult.error("Ya jugaste un Partidario este turno.");
+            return ValidationResult.error("You already played a Supporter this turn.");
         }
         return ValidationResult.ok();
     }
@@ -90,7 +90,7 @@ public class RuleValidator {
     public ValidationResult validateTool(PokemonCard target) {
         if (target.getEquippedTool() != null) {
             return ValidationResult.error(
-                    target.getName() + " ya tiene una Herramienta equipada.");
+                    target.getName() + " already has a Tool equipped.");
         }
         return ValidationResult.ok();
     }

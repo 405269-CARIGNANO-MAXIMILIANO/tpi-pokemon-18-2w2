@@ -52,7 +52,7 @@ export class ProfilePage implements OnInit, OnDestroy {
     });
 
     forkJoin({
-      player: this.playerService.getMe(),
+      player: this.playerService.getFreshMe(),
       progress: this.playerService.getProgress().pipe(catchError(() => of(null)))
     }).subscribe({
       next: ({ player, progress }) => {
