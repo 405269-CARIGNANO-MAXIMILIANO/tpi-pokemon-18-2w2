@@ -12,6 +12,7 @@ import ar.edu.utn.frc.tup.piii.enums.TurnPhaseTypeEnum;
 import ar.edu.utn.frc.tup.piii.enums.VictoryReasonEnum;
 import ar.edu.utn.frc.tup.piii.services.EventStoreService;
 import org.junit.jupiter.api.Test;
+import org.springframework.context.ApplicationEventPublisher;
 import org.junit.jupiter.api.extension.ExtendWith;
 import org.mockito.InjectMocks;
 import org.mockito.Mock;
@@ -26,6 +27,8 @@ class GameEventPublisherServiceImplTest {
 
     @Mock
     private EventStoreService eventStore;
+    @Mock
+    private ApplicationEventPublisher missionEventPublisher;
 
     @InjectMocks
     private GameEventPublisherServiceImpl service;

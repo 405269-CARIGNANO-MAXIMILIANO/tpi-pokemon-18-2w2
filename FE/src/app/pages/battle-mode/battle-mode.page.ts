@@ -1,4 +1,4 @@
-import { ChangeDetectionStrategy, Component, inject, OnDestroy, OnInit } from '@angular/core';
+import { ChangeDetectionStrategy, ChangeDetectorRef, Component, inject, OnDestroy, OnInit } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { Router } from '@angular/router';
 import { interval, Subscription, switchMap } from 'rxjs';
@@ -22,6 +22,7 @@ export class BattleModePage implements OnInit, OnDestroy {
   private readonly battleModeService = inject(BattleModeService);
   private readonly matchmaking = inject(MatchmakingService);
   private readonly router = inject(Router);
+  private readonly cdr = inject(ChangeDetectorRef);
 
   playerProgress: PlayerProgress | null = null;
   selectedDeck: Deck | null = null;
@@ -108,21 +109,21 @@ export class BattleModePage implements OnInit, OnDestroy {
   }
 
   private startBattle(mode: BattleMode, deckId: string): void {
-    // SOLO plays against the AI; RANDOM and VERSUS look for a human opponent via matchmaking.
     if (mode === 'SOLO') {
       this.starting = true;
+      this.cdr.markForCheck();
       this.battleModeService.startBattle(deckId, mode).subscribe({
         next: session => this.router.navigate(['/battle', session.gameId]),
-        error: () => { this.starting = false; }
+        error: () => { this.starting = false; this.cdr.markForCheck(); }
       });
       return;
     }
     this.startMatchmaking(deckId);
   }
 
-  /** Joins the PvP queue; navigates immediately if paired, otherwise polls until matched. */
   private startMatchmaking(deckId: string): void {
     this.starting = true;
+    this.cdr.markForCheck();
     this.matchmaking.join(deckId).subscribe({
       next: res => {
         this.starting = false;
@@ -132,8 +133,9 @@ export class BattleModePage implements OnInit, OnDestroy {
           this.searching = true;
           this.pollForMatch();
         }
+        this.cdr.markForCheck();
       },
-      error: () => { this.starting = false; }
+      error: () => { this.starting = false; this.cdr.markForCheck(); }
     });
   }
 

@@ -15,6 +15,7 @@ import ar.edu.utn.frc.tup.piii.repositories.DeckRepository;
 import ar.edu.utn.frc.tup.piii.services.CardCacheService;
 import ar.edu.utn.frc.tup.piii.validators.DeckValidator;
 import com.fasterxml.jackson.databind.ObjectMapper;
+import org.springframework.context.ApplicationEventPublisher;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Nested;
 import org.junit.jupiter.api.Test;
@@ -59,6 +60,9 @@ class DeckServiceImplTest {
 
     @Mock
     private DeckValidator deckValidator;
+
+    @Mock
+    private ApplicationEventPublisher eventPublisher;
 
     @Spy
     private ObjectMapper objectMapper = new ObjectMapper();

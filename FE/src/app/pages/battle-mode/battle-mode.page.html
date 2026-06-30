@@ -40,8 +40,9 @@
       </div>
       <button class="btn-select"
               [class.btn-selected]="isModeSelected('RANDOM')"
-              [disabled]="!isModeUnlocked('RANDOM')">
-        {{ isModeSelected('RANDOM') ? '▶ START' : 'SELECT' }}
+              [disabled]="!isModeUnlocked('RANDOM') || starting">
+        <span *ngIf="starting && isModeSelected('RANDOM')" class="btn-spinner"></span>
+        {{ starting && isModeSelected('RANDOM') ? 'LOADING...' : isModeSelected('RANDOM') ? '▶ START' : 'SELECT' }}
       </button>
     </div>
 
@@ -67,8 +68,9 @@
       </ng-container>
       <button class="btn-select"
               [class.btn-selected]="isModeSelected('VERSUS')"
-              [disabled]="!isModeUnlocked('VERSUS')">
-        {{ isModeSelected('VERSUS') ? '▶ START' : 'SELECT' }}
+              [disabled]="!isModeUnlocked('VERSUS') || starting">
+        <span *ngIf="starting && isModeSelected('VERSUS')" class="btn-spinner"></span>
+        {{ starting && isModeSelected('VERSUS') ? 'LOADING...' : isModeSelected('VERSUS') ? '▶ START' : 'SELECT' }}
       </button>
     </div>
 

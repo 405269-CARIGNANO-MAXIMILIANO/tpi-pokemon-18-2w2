@@ -1,4 +1,4 @@
-package ar.edu.utn.frc.tup.piii.services;
+package ar.edu.utn.frc.tup.piii.services.impl;
 
 import ar.edu.utn.frc.tup.piii.entities.MissionTemplateEntity;
 import ar.edu.utn.frc.tup.piii.entities.PlayerEntity;
@@ -33,13 +33,13 @@ import static org.mockito.Mockito.when;
 
 @ExtendWith(MockitoExtension.class)
 @DisplayName("MissionProgressUpdater")
-class MissionProgressUpdaterTest {
+class MissionProgressUpdaterImplTest {
 
     @Mock private PlayerMissionRepository playerMissionRepository;
     @Mock private MissionServiceImpl missionService;
 
     @InjectMocks
-    private MissionProgressUpdater updater;
+    private MissionProgressUpdaterImpl updater;
 
     private UUID playerId;
     private PlayerEntity player;

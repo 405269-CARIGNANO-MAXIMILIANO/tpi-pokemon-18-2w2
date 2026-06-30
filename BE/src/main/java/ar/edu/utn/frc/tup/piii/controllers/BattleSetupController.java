@@ -7,6 +7,7 @@ import ar.edu.utn.frc.tup.piii.dtos.response.DeckResponseDto;
 import ar.edu.utn.frc.tup.piii.entities.DeckEntity;
 import ar.edu.utn.frc.tup.piii.services.FieldSetupService;
 import ar.edu.utn.frc.tup.piii.services.GameBootstrapService;
+import ar.edu.utn.frc.tup.piii.services.GameEngineService;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.responses.ApiResponses;
 import jakarta.validation.Valid;
@@ -39,6 +40,7 @@ public class BattleSetupController {
 
     private final FieldSetupService fieldSetupService;
     private final GameBootstrapService gameBootstrapService;
+    private final GameEngineService gameEngineService;
 
     /**
      * Returns all valid decks (is_valid = true) owned by the authenticated player.
@@ -86,6 +88,18 @@ public class BattleSetupController {
     public ResponseEntity<ApiResponse<BattleStartResponseDto>> startBattle(
             @RequestAttribute("playerId") UUID playerId,
             @Valid @RequestBody BattleStartRequestDto request) {
+
+        UUID existingGameId = gameEngineService.findLiveActiveGameId(playerId).orElse(null);
+        if (existingGameId != null) {
+            BattleStartResponseDto body = new BattleStartResponseDto(
+                    existingGameId,
+                    "ACTIVE",
+                    playerId,
+                    GameBootstrapService.AI_OPPONENT_ID,
+                    "Partida activa existente reconectada."
+            );
+            return ResponseEntity.ok(ApiResponse.of(body));
+        }
 
         DeckEntity deck = fieldSetupService.selectDeckForBattle(
                 playerId, request.deckId(), true);

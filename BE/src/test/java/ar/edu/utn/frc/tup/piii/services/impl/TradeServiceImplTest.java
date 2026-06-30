@@ -1,4 +1,4 @@
-package ar.edu.utn.frc.tup.piii.services;
+package ar.edu.utn.frc.tup.piii.services.impl;
 
 import ar.edu.utn.frc.tup.piii.dtos.trades.CreateTradeRequest;
 import ar.edu.utn.frc.tup.piii.dtos.trades.TradeListResponse;
@@ -31,7 +31,7 @@ import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
 @ExtendWith(MockitoExtension.class)
-class TradeServiceTest {
+class TradeServiceImplTest {
 
     @Mock
     private TradeRepository tradeRepository;

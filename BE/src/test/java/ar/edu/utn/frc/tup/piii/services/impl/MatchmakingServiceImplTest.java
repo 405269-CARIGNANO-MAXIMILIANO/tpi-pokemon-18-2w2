@@ -1,4 +1,4 @@
-package ar.edu.utn.frc.tup.piii.services;
+package ar.edu.utn.frc.tup.piii.services.impl;
 
 import ar.edu.utn.frc.tup.piii.dtos.response.MatchmakingStatusDto;
 import ar.edu.utn.frc.tup.piii.entities.DeckEntity;
@@ -8,6 +8,7 @@ import ar.edu.utn.frc.tup.piii.enums.GameStatusEnum;
 import ar.edu.utn.frc.tup.piii.repositories.DeckRepository;
 import ar.edu.utn.frc.tup.piii.repositories.GameRepository;
 import ar.edu.utn.frc.tup.piii.repositories.PlayerRepository;
+import ar.edu.utn.frc.tup.piii.services.GameBootstrapService;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Nested;
@@ -31,14 +32,14 @@ import static org.mockito.Mockito.when;
 
 @ExtendWith(MockitoExtension.class)
 @DisplayName("MatchmakingService")
-class MatchmakingServiceTest {
+class MatchmakingServiceImplTest {
 
     @Mock DeckRepository deckRepository;
     @Mock PlayerRepository playerRepository;
     @Mock GameRepository gameRepository;
     @Mock GameBootstrapService gameBootstrapService;
 
-    @InjectMocks MatchmakingService matchmakingService;
+    @InjectMocks MatchmakingServiceImpl matchmakingService;
 
     private UUID player1Id;
     private UUID player2Id;

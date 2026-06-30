@@ -1,22 +1,8 @@
 package ar.edu.utn.frc.tup.piii.services;
 
-import lombok.RequiredArgsConstructor;
-import org.springframework.scheduling.annotation.Scheduled;
-import org.springframework.stereotype.Component;
+public interface MissionResetScheduler {
 
-@Component
-@RequiredArgsConstructor
-public class MissionResetScheduler {
+    void resetDaily();
 
-    private final MissionService missionService;
-
-    @Scheduled(cron = "0 0 0 * * *")
-    public void resetDaily() {
-        missionService.resetDailyMissions();
-    }
-
-    @Scheduled(cron = "0 0 0 * * MON")
-    public void resetWeekly() {
-        missionService.resetWeeklyMissions();
-    }
+    void resetWeekly();
 }

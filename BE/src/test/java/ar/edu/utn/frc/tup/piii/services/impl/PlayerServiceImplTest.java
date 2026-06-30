@@ -20,6 +20,7 @@ import org.junit.jupiter.api.extension.ExtendWith;
 import org.mockito.InjectMocks;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
+import org.springframework.context.ApplicationEventPublisher;
 import org.springframework.http.HttpStatus;
 import org.springframework.security.core.userdetails.UsernameNotFoundException;
 import org.springframework.web.server.ResponseStatusException;
@@ -45,6 +46,7 @@ class PlayerServiceImplTest {
     @Mock PlayerCollectionRepository playerCollectionRepository;
     @Mock CardCacheService cardCacheService;
     @Mock JwtUtil jwtUtil;
+    @Mock ApplicationEventPublisher eventPublisher;
 
     @InjectMocks PlayerServiceImpl playerService;
 

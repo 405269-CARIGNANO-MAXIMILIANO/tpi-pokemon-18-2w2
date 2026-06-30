@@ -19,7 +19,6 @@ import ar.edu.utn.frc.tup.piii.enums.GameStatusEnum;
 import ar.edu.utn.frc.tup.piii.enums.TurnPhaseTypeEnum;
 import ar.edu.utn.frc.tup.piii.repositories.GameRepository;
 import ar.edu.utn.frc.tup.piii.services.EventStoreService;
-import ar.edu.utn.frc.tup.piii.services.GameEngineService;
 import ar.edu.utn.frc.tup.piii.services.StateSnapshotService;
 import ar.edu.utn.frc.tup.piii.services.StatusEffectManagerService;
 import org.junit.jupiter.api.BeforeEach;
@@ -62,7 +61,7 @@ class GameEngineServiceImplTest {
     private GameRepository gameRepository;
 
     @InjectMocks
-    private GameEngineService service;
+    private GameEngineServiceImpl service;
 
     private UUID gameId;
     private UUID player1Id;
