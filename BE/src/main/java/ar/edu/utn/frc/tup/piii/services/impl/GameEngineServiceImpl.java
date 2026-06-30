@@ -138,6 +138,13 @@ public class GameEngineServiceImpl implements GameEngineService {
         requireGame(gameId);
         validateTurnOwnership(gameId, playerId);
 
+        // USE_ATTACK and SKIP_ATTACK are only valid in ATTACK phase.
+        // If the player is still in MAIN, transition via END_TURN first.
+        if (actionType == ActionTypeEnum.USE_ATTACK || actionType == ActionTypeEnum.SKIP_ATTACK) {
+            ActionResult ensure = ensureAttackPhase(gameId, playerId);
+            if (!ensure.isSuccess()) return ensure;
+        }
+
         log.info("Juego {} — jugador {} ejecuta {}", gameId, playerId, actionType);
         PlayerAction action = new PlayerAction(actionType, attackName, cardId, targetId);
         ActionResult result = turnManager.handleAction(gameId, action);
@@ -616,6 +623,23 @@ public class GameEngineServiceImpl implements GameEngineService {
             return executeAction(gameId, playerId, ActionTypeEnum.DRAW_CARD);
         }
         return ActionResult.failure("Cannot play cards in phase " + phase);
+    }
+
+    private ActionResult ensureAttackPhase(UUID gameId, UUID playerId) {
+        TurnPhaseTypeEnum phase = turnManager.getCurrentPhaseType(gameId);
+        if (phase == TurnPhaseTypeEnum.ATTACK) {
+            return ActionResult.success();
+        }
+        if (phase == TurnPhaseTypeEnum.MAIN) {
+            PlayerAction endTurn = new PlayerAction(ActionTypeEnum.END_TURN, null, null, null);
+            ActionResult result = turnManager.handleAction(gameId, endTurn);
+            if (result.isSuccess()) {
+                eventStore.appendEvent(gameId, EventTypeEnum.TURN_ENDED,
+                        Map.of("playerId", playerId, "action", ActionTypeEnum.END_TURN.name()));
+            }
+            return result;
+        }
+        return ActionResult.failure("Action " + ActionTypeEnum.USE_ATTACK + " is not valid in phase " + phase);
     }
 
     private GameState requireGame(UUID gameId) {

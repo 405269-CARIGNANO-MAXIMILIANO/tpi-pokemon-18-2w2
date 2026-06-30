@@ -266,6 +266,9 @@ class GameEngineServiceImplTest {
         addActiveGame(gameId, createActiveState(TurnPhaseTypeEnum.MAIN));
         setCurrentTurnPlayer(gameId, player1Id);
         ActionResult failure = ActionResult.failure("Cannot do that now");
+        // ensureAttackPhase checks current phase before dispatching USE_ATTACK
+        when(turnManager.getCurrentPhaseType(gameId)).thenReturn(TurnPhaseTypeEnum.MAIN);
+        // ensureAttackPhase fires END_TURN to transition MAIN→ATTACK; simulate failure
         when(turnManager.handleAction(eq(gameId), any())).thenReturn(failure);
 
         ActionResult result = service.executeAction(gameId, player1Id, ActionTypeEnum.USE_ATTACK);

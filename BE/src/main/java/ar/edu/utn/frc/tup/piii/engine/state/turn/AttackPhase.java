@@ -93,8 +93,12 @@ public class AttackPhase extends BaseTurnPhase {
 
     @Override
     public PhaseResult handleAction(GameState state, PlayerAction action) {
-        validateAction(state, action);
         ActiveState active = requireActiveState(state);
+        // Official rule: the player who goes first cannot attack on turn 1.
+        if (action.getActionType() == ActionTypeEnum.USE_ATTACK && active.getTurnNumber() == 1) {
+            return PhaseResult.failure("El jugador que empieza no puede atacar en el primer turno.");
+        }
+        validateAction(state, action);
 
         ActionTypeEnum type = action.getActionType();
 
@@ -114,6 +118,9 @@ public class AttackPhase extends BaseTurnPhase {
 
     @Override
     public Set<ActionTypeEnum> getValidActions(GameState state) {
+        if (state instanceof ActiveState active && active.getTurnNumber() == 1) {
+            return Set.of(ActionTypeEnum.SKIP_ATTACK);
+        }
         return Set.of(ActionTypeEnum.USE_ATTACK, ActionTypeEnum.SKIP_ATTACK);
     }
 
