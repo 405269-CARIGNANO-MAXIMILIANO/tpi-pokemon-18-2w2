@@ -19,6 +19,7 @@ import ar.edu.utn.frc.tup.piii.enums.GameStatusEnum;
 import ar.edu.utn.frc.tup.piii.enums.TurnPhaseTypeEnum;
 import ar.edu.utn.frc.tup.piii.repositories.GameRepository;
 import ar.edu.utn.frc.tup.piii.services.EventStoreService;
+import ar.edu.utn.frc.tup.piii.services.LevelService;
 import ar.edu.utn.frc.tup.piii.services.StateSnapshotService;
 import ar.edu.utn.frc.tup.piii.services.StatusEffectManagerService;
 import org.junit.jupiter.api.BeforeEach;
@@ -59,6 +60,8 @@ class GameEngineServiceImplTest {
     private StateSnapshotService snapshotService;
     @Mock
     private GameRepository gameRepository;
+    @Mock
+    private LevelService levelService;
 
     @InjectMocks
     private GameEngineServiceImpl service;
@@ -453,5 +456,93 @@ class GameEngineServiceImplTest {
     void checkVictory_ShouldThrowWhenGameNotFound() {
         assertThrows(IllegalArgumentException.class,
                 () -> service.checkVictory(gameId, player1Id, player2Id));
+    }
+
+    // ══════════════════════════════════════════════════════════════════════════
+    //  ensureAttackPhase (via executeAction with USE_ATTACK / SKIP_ATTACK)
+    // ══════════════════════════════════════════════════════════════════════════
+
+    @Test
+    void executeAction_UseAttack_WhenPhaseIsAttack_ShouldProceedDirectly() {
+        addActiveGame(gameId, createActiveState(TurnPhaseTypeEnum.ATTACK));
+        setCurrentTurnPlayer(gameId, player1Id);
+        when(turnManager.getCurrentPhaseType(gameId)).thenReturn(TurnPhaseTypeEnum.ATTACK);
+        ActionResult success = ActionResult.success();
+        when(turnManager.handleAction(eq(gameId), any())).thenReturn(success);
+
+        ActionResult result = service.executeAction(gameId, player1Id, ActionTypeEnum.USE_ATTACK);
+
+        assertTrue(result.isSuccess());
+    }
+
+    @Test
+    void executeAction_UseAttack_WhenPhaseIsOther_ShouldReturnFailure() {
+        addActiveGame(gameId, createActiveState(TurnPhaseTypeEnum.DRAW));
+        setCurrentTurnPlayer(gameId, player1Id);
+        when(turnManager.getCurrentPhaseType(gameId)).thenReturn(TurnPhaseTypeEnum.DRAW);
+
+        ActionResult result = service.executeAction(gameId, player1Id, ActionTypeEnum.USE_ATTACK);
+
+        assertFalse(result.isSuccess());
+        assertTrue(result.getMessage().contains("USE_ATTACK"));
+    }
+
+    @Test
+    void executeAction_SkipAttack_WhenPhaseIsMain_ShouldExecuteEndTurnFirst() {
+        addActiveGame(gameId, createActiveState(TurnPhaseTypeEnum.MAIN));
+        setCurrentTurnPlayer(gameId, player1Id);
+        when(turnManager.getCurrentPhaseType(gameId)).thenReturn(TurnPhaseTypeEnum.MAIN);
+        ActionResult endTurnResult = ActionResult.success();
+        ActionResult skipResult = ActionResult.success();
+        when(turnManager.handleAction(eq(gameId), any()))
+                .thenReturn(endTurnResult)
+                .thenReturn(skipResult);
+
+        ActionResult result = service.executeAction(gameId, player1Id, ActionTypeEnum.SKIP_ATTACK);
+
+        assertTrue(result.isSuccess());
+    }
+
+    // ══════════════════════════════════════════════════════════════════════════
+    //  findLiveActiveGameId
+    // ══════════════════════════════════════════════════════════════════════════
+
+    @Test
+    void findLiveActiveGameId_WhenGameInMemory_ShouldReturnId() {
+        GameEntity entity = GameEntity.builder()
+                .id(gameId).player1Id(player1Id).player2Id(player2Id)
+                .gameState(GameStatusEnum.ACTIVE).build();
+        when(gameRepository.findOngoingGamesByPlayer(player1Id)).thenReturn(List.of(entity));
+        addActiveGame(gameId, createActiveState(TurnPhaseTypeEnum.MAIN));
+
+        Optional<UUID> result = service.findLiveActiveGameId(player1Id);
+
+        assertTrue(result.isPresent());
+        assertEquals(gameId, result.get());
+    }
+
+    @Test
+    void findLiveActiveGameId_WhenGameNotInMemory_ShouldAbandonAndReturnEmpty() {
+        GameEntity entity = GameEntity.builder()
+                .id(gameId).player1Id(player1Id).player2Id(player2Id)
+                .gameState(GameStatusEnum.ACTIVE).build();
+        when(gameRepository.findOngoingGamesByPlayer(player1Id)).thenReturn(List.of(entity));
+        when(gameRepository.save(any(GameEntity.class))).thenReturn(entity);
+        // NOT adding to activeGames — simulates stale game
+
+        Optional<UUID> result = service.findLiveActiveGameId(player1Id);
+
+        assertTrue(result.isEmpty());
+        verify(gameRepository).save(entity);
+        assertEquals(GameStatusEnum.ABANDONED, entity.getGameState());
+    }
+
+    @Test
+    void findLiveActiveGameId_WhenNoOngoingGames_ShouldReturnEmpty() {
+        when(gameRepository.findOngoingGamesByPlayer(player1Id)).thenReturn(List.of());
+
+        Optional<UUID> result = service.findLiveActiveGameId(player1Id);
+
+        assertTrue(result.isEmpty());
     }
 }
