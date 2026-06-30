@@ -90,7 +90,7 @@ public class BattleWebSocketController {
         // skipping the turn; only on success does the human's attack run and end the turn.
         requireSuccess(gameEngineService.validateAttack(gameId, playerId, command.attackName()));
         // Attack resolves first, then we broadcast turn-end so the log reads:
-        // "X used Y for Z damage" → "Your turn ended" → bot actions.
+        // "X used Y for Z damage" → "{player}'s turn ended" → bot actions.
         // In solo the AI plays immediately after; in PvP control passes to the other human.
         ActionResult attackResult = gameEngineService.executeAction(
                 gameId, playerId, ActionTypeEnum.USE_ATTACK, command.attackName());
@@ -102,7 +102,7 @@ public class BattleWebSocketController {
             broadcaster.broadcastState(gameId, GameEventDto.of("KNOCKOUT", extraLog, playerId));
         }
         broadcaster.broadcastState(gameId,
-                GameEventDto.of("TURN_ENDED", "Your turn ended after attacking", playerId));
+                GameEventDto.of("TURN_ENDED", principal.getName() + "'s turn ended after attacking", playerId));
         if (gameEngineService.isSoloGame(gameId)) {
             aiPlayerService.playAiTurnIfNeeded(gameId);
         }
@@ -142,14 +142,17 @@ public class BattleWebSocketController {
         registerSession(headers, gameId, playerId);
         // Broadcast skip + turn-end BEFORE the bot plays so the log order is correct.
         broadcaster.broadcastState(gameId,
-                GameEventDto.of("TURN_ENDED", "You skipped your attack.", playerId));
+                GameEventDto.of("TURN_ENDED", principal.getName() + " skipped their attack.", playerId));
         broadcaster.broadcastState(gameId,
-                GameEventDto.of("TURN_ENDED", "Your turn ended.", playerId));
+                GameEventDto.of("TURN_ENDED", principal.getName() + "'s turn ended.", playerId));
         // Passes the human's turn. In solo the AI then plays; in PvP control passes to the other human.
         if (gameEngineService.isSoloGame(gameId)) {
             aiPlayerService.endHumanTurn(gameId, playerId);
         } else {
             turnDriver.advanceTurn(gameId, playerId, false, null);
+            // advanceTurn advances the engine state but does not broadcast — push the new state
+            // so both clients see the turn switch immediately without requiring a second press.
+            broadcaster.broadcastState(gameId);
         }
     }
 
